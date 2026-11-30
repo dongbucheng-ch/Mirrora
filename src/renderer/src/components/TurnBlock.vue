@@ -1,17 +1,4 @@
 <script setup lang="ts">
-/**
- * 一条「轮次」—— 这是本风格的核心结构。
- *
- * 参考图里没有气泡，靠三件事区分说话人：
- *   1. 员工位置：面试官在左，你在右（右对齐胶囊）
- *   2. 网格线：左侧一条 1px 竖线贯穿面试官正文（"引用栏"）
- *   3. 文字亮度：面试官正文 --text-1，元信息 --text-3
- *
- * 所以一个 turn 渲染成：
- *   [圆形头像/题号]  标题行（阶段 · 题号 · 时长 · 折叠箭头）
- *   │               正文（面试官的话）
- *   │               你的回答 → 右对齐胶囊按钮
- */
 import { ref, computed } from 'vue'
 import type { Message } from '../types'
 import { PHASE_META } from '../types'
@@ -22,11 +9,6 @@ const collapsed = ref(false)
 const isMe = computed(() => props.message.role === 'candidate')
 const meta = computed(() => (props.message.phase ? PHASE_META[props.message.phase] : null))
 
-/**
- * 把正文按「引用范围」切成三段，中间那段加高亮。
- * 用途：报告里点证据 → 回到这题，把面试官引用的那句话高亮出来。
- * 用纯字符串切分，不引 markdown 解析器。
- */
 const segments = computed(() => {
   const t = props.message.text
   const q = props.message.highlight
@@ -42,7 +24,6 @@ const segments = computed(() => {
 </script>
 
 <template>
-  <!-- 你的发言：右对齐胶囊，模仿参考图里的 "Get a detailed report" -->
   <div v-if="isMe" class="mine">
     <div class="mine__bubble">
       <p class="mine__text">{{ message.text }}</p>
@@ -52,10 +33,8 @@ const segments = computed(() => {
     </div>
   </div>
 
-  <!-- 面试官发言：头像 + 引用栏 + 正文 -->
   <section v-else class="theirs">
     <button class="theirs__head tap" @click="collapsed = !collapsed">
-      <!-- 圆形头像：录制中显示转圈，其余显示题号 -->
       <span class="avatar" :class="{ 'avatar--live': message.streaming }">
         <span v-if="!message.streaming" class="avatar__num tnum">{{
           String(message.turn ?? index).padStart(2, '0')
@@ -67,20 +46,30 @@ const segments = computed(() => {
 
       <span v-if="message.turn" class="chip-sm tnum">第 {{ message.turn }} 题</span>
 
-      <svg class="theirs__chev" :class="{ 'theirs__chev--up': !collapsed }" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-        <path d="m2.6 4.6 3.4 3.4 3.4-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      <svg
+        class="theirs__chev"
+        :class="{ 'theirs__chev--up': !collapsed }"
+        viewBox="0 0 12 12"
+        width="11"
+        height="11"
+        aria-hidden="true"
+      >
+        <path
+          d="m2.6 4.6 3.4 3.4 3.4-3.4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
 
     <div class="theirs__body" :class="{ 'theirs__body--collapsed': collapsed }">
       <p class="theirs__text">
         <template v-if="!message.streaming">
-          <span
-            v-for="(seg, i) in segments"
-            :key="i"
-            :class="{ 'hl': seg.mark }"
-            >{{ seg.text }}</span
-          >
+          <span v-for="(seg, i) in segments" :key="i" :class="{ hl: seg.mark }">{{
+            seg.text
+          }}</span>
         </template>
         <template v-else>{{ message.text }}</template>
         <span v-if="message.streaming" class="caret" />
@@ -90,7 +79,6 @@ const segments = computed(() => {
 </template>
 
 <style scoped>
-/* ---------- 你的发言 ---------- */
 .mine {
   display: flex;
   justify-content: flex-end;
@@ -98,8 +86,6 @@ const segments = computed(() => {
   animation: rise 0.34s var(--ease);
 }
 
-/* 右对齐胶囊：宽度随内容，上限 82% —— 对应参考图右侧的短胶囊 */
-/* 关键：用 fit-content 让胶囊宽度跟随文字，而不是撑满 82% */
 .mine__bubble {
   width: fit-content;
   max-width: 78%;
@@ -125,7 +111,6 @@ const segments = computed(() => {
   color: var(--warn);
 }
 
-/* ---------- 面试官发言 ---------- */
 .theirs {
   padding: 10px 0 14px;
   animation: rise 0.34s var(--ease);
@@ -145,7 +130,6 @@ const segments = computed(() => {
   color: var(--text-1);
 }
 
-/* 头像：24px 圆，虚线描边 */
 .avatar {
   position: relative;
   display: grid;
@@ -168,7 +152,6 @@ const segments = computed(() => {
   letter-spacing: 0;
 }
 
-/* 生成中的旋转弧 */
 .avatar__ring {
   width: 14px;
   height: 14px;
@@ -208,14 +191,15 @@ const segments = computed(() => {
   transform: rotate(180deg);
 }
 
-/* 正文：左侧 1px 竖线，缩进对齐标题文字 */
 .theirs__body {
   position: relative;
   margin: 4px 0 0 11.5px;
   padding: 2px 0 0 20px;
   border-left: 1px solid var(--stroke-2);
   overflow: hidden;
-  transition: max-height 0.32s var(--ease), opacity 0.24s var(--ease);
+  transition:
+    max-height 0.32s var(--ease),
+    opacity 0.24s var(--ease);
 }
 
 .theirs__body--collapsed {
@@ -233,7 +217,6 @@ const segments = computed(() => {
   user-select: text;
 }
 
-/* 引用高亮：蓝色底 + 蓝色字，与参照图的选中态一致 */
 .hl {
   background: rgba(74, 158, 255, 0.18);
   color: var(--accent-hi);
@@ -254,9 +237,6 @@ const segments = computed(() => {
   animation: blink 1s step-end infinite;
 }
 
-/* 只动 transform，不动 opacity。
-   原因：动画若因窗口在后台 / 合成器休眠而不推进，from 帧的 opacity:0 会让内容
-   永久看不见。位移的入场感保留，可见性不受动画时钟影响。 */
 @keyframes rise {
   from {
     transform: translateY(6px);

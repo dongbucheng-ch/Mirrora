@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 通用设置：窗口行为、外观、面试偏好 */
 import { computed, onMounted, ref } from 'vue'
 import { settings } from '../../stores/settings'
 import SettingGroup from '../../components/ui/SettingGroup.vue'
@@ -20,19 +19,6 @@ const PRESETS = [
   { value: 'standard', label: '标准 · 15 题 · 约 25 分钟' }
 ]
 
-/**
- * 麦克风设备列表。
- *
- * 为什么要显式选：
- *   系统里常有多个输入（内置麦克风 / iPhone 连续互通 / 外接声卡）。
- *   Chrome/Electron 默认取系统默认设备，而默认可能是一个不在身边的设备
- *   （比如连着但放到客厅的 iPhone）——那样录到的就是纯静音，
- *   表现为"说了话但一个字都识别不出"。实测踩过。
- *
- * 为什么要先 getUserMedia 才能拿到 label：
- *   浏览器在用户授权前会把 deviceId 和 label 都遮成空字符串（隐私保护）。
- *   所以这里在挂载时先申请一次权限，再枚举。
- */
 const micDevices = ref<{ value: string; label: string }[]>([
   { value: 'default', label: '系统默认' }
 ])
@@ -40,7 +26,6 @@ const micError = ref<string | null>(null)
 
 async function loadMicDevices(): Promise<void> {
   try {
-    // 先拿权限，否则 label 为空
     const s = await navigator.mediaDevices.getUserMedia({ audio: true })
     s.getTracks().forEach((t) => t.stop())
 
@@ -68,7 +53,6 @@ const FOLLOWUP = [
 
 onMounted(() => void loadMicDevices())
 
-/** 这些开关在没有后端时只改状态，接上后端后由 IPC 真正生效 */
 const stealthHint = computed(() =>
   settings.general.stealthMode
     ? '截屏与录屏时窗口内容将被遮挡，适合边工作边练习'
@@ -128,13 +112,14 @@ const stealthHint = computed(() =>
       </SettingRow>
 
       <SettingRow title="朗读音色">
-        <Select v-model="settings.general.ttsVoice" :options="VOICES" :disabled="!settings.general.ttsEnabled" />
+        <Select
+          v-model="settings.general.ttsVoice"
+          :options="VOICES"
+          :disabled="!settings.general.ttsEnabled"
+        />
       </SettingRow>
 
-      <SettingRow
-        title="麦克风"
-        :desc="micError ?? '选错了会录不到声音，识别为空'"
-      >
+      <SettingRow title="麦克风" :desc="micError ?? '选错了会录不到声音，识别为空'">
         <Select v-model="settings.general.micDeviceId" :options="micDevices" />
       </SettingRow>
     </SettingGroup>

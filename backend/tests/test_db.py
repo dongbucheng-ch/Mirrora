@@ -1,7 +1,3 @@
-"""db 层单测：迁移、幂等、PRAGMA、外键级联。
-
-全部用临时文件库，不碰用户数据。
-"""
 
 from __future__ import annotations
 
@@ -47,7 +43,6 @@ def conn(db_path: Path):
     c.close()
 
 
-# ---------------- 连接 ----------------
 
 
 def test_connect_rejects_relative_path() -> None:
@@ -76,7 +71,6 @@ def test_busy_timeout_set(conn: sqlite3.Connection) -> None:
     assert conn.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
 
 
-# ---------------- 迁移 ----------------
 
 
 def test_migrate_creates_all_tables(conn: sqlite3.Connection) -> None:
@@ -109,7 +103,7 @@ def test_user_version_recorded(conn: sqlite3.Connection) -> None:
 
 def test_integrity_after_migrate(conn: sqlite3.Connection) -> None:
     migrate(conn)
-    check_integrity(conn)  # 不抛异常即通过
+    check_integrity(conn)  
 
 
 def test_migrations_dir_exists() -> None:
@@ -117,11 +111,9 @@ def test_migrations_dir_exists() -> None:
     assert (MIGRATIONS_DIR / "001_init.sql").is_file()
 
 
-# ---------------- 外键级联 ----------------
 
 
 def test_delete_profile_cascades(conn: sqlite3.Connection) -> None:
-    """删档案必须连带删掉 documents / chunks / sessions。"""
     migrate(conn)
     conn.execute(
         "INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?,?,?,?)",
@@ -145,7 +137,6 @@ def test_delete_profile_cascades(conn: sqlite3.Connection) -> None:
 
 
 def test_check_constraint_rejects_bad_kind(conn: sqlite3.Connection) -> None:
-    """documents.kind 只允许 jd / resume / qa。"""
     migrate(conn)
     conn.execute(
         "INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?,?,?,?)",
@@ -160,7 +151,6 @@ def test_check_constraint_rejects_bad_kind(conn: sqlite3.Connection) -> None:
 
 
 def test_turn_unique_session_idx(conn: sqlite3.Connection) -> None:
-    """同一会话内 idx 必须唯一。"""
     migrate(conn)
     conn.execute(
         "INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?,?,?,?)",
@@ -181,12 +171,10 @@ def test_turn_unique_session_idx(conn: sqlite3.Connection) -> None:
         )
 
 
-# ---------------- 工具函数 ----------------
 
 
 def test_now_iso_format() -> None:
     s = now_iso()
-    # 形如 2026-11-26T16:03:32+08:00
     assert "T" in s
     assert len(s) >= 19
     assert s[4] == "-" and s[7] == "-"

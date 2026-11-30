@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 网络代理设置 */
 import { computed } from 'vue'
 import { settings } from '../../stores/settings'
 import SettingGroup from '../../components/ui/SettingGroup.vue'
@@ -44,14 +43,27 @@ const preview = computed(() => {
       </SettingRow>
 
       <SettingRow title="账号" desc="需要认证的代理才填">
-        <input v-model="settings.proxy.username" class="input input--sm" spellcheck="false" autocomplete="off" />
+        <input
+          v-model="settings.proxy.username"
+          class="input input--sm"
+          spellcheck="false"
+          autocomplete="off"
+        />
       </SettingRow>
 
       <SettingRow title="密码">
-        <input v-model="settings.proxy.password" class="input input--sm" type="password" autocomplete="off" />
+        <input
+          v-model="settings.proxy.password"
+          class="input input--sm"
+          type="password"
+          autocomplete="off"
+        />
       </SettingRow>
 
-      <SettingRow title="本机地址直连" desc="127.0.0.1、localhost 等不走代理，避免本地 sidecar 被劫持">
+      <SettingRow
+        title="本机地址直连"
+        desc="127.0.0.1、localhost 等不走代理，避免本地 sidecar 被劫持"
+      >
         <Toggle v-model="settings.proxy.bypassLocal" :disabled="!settings.proxy.enabled" />
       </SettingRow>
 

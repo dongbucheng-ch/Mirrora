@@ -1,19 +1,3 @@
-/**
- * 面试状态机 —— 纯函数 reduce(snapshot, action) → { next, effects }。
- *
- * ── 三条硬约束（来自 docs/04）──────────────────────────────
- *   1. 不带任何 IO。TTS/ASR/LLM 调用全部通过 effects 声明，
- *      由 runner 去执行。这样才能在不联网的情况下把每条路径测一遍。
- *   2. 不可变。每次返回新的 snapshot，不修改入参。
- *      断点恢复只需要序列化这一个对象。
- *   3. 非法迁移一律「记日志 + 忽略」并推一条 notice，绝不把状态搞乱。
- *      典型场景：用户双击「跳过」，第二个事件到达时状态已经变了。
- *
- * ── 为什么 reducer 要返回 effects 而不是自己执行 ─────────────
- *   如果 reducer 里直接 await tts.speak()，单测就必须 mock TTS。
- *   现在 reducer 是 (state, action) → (state, [effects]) 的纯映射，
- *   测试直接断言 effects 数组即可。
- */
 import {
   type Phase,
   type ReduceResult,
@@ -24,10 +8,6 @@ import {
 } from './types'
 import { decideFollowup, isQuotaFull, nextPhase, plannedTurnsOf } from './planner'
 import { followupEnabled, scoringEnabled } from './flags'
-
-/* ============================================================
-   初始化
-   ============================================================ */
 
 export function createSnapshot(args: {
   sessionId: string
@@ -53,12 +33,7 @@ export function createSnapshot(args: {
   }
 }
 
-/* ============================================================
-   reduce
-   ============================================================ */
-
 export function reduce(snapshot: SessionSnapshot, action: SessionAction): ReduceResult {
-  // 终态：除了 ERROR 之外什么都不接受
   if (snapshot.state === 'finished' || snapshot.state === 'aborted') {
     if (action.type === 'ERROR') {
       return {
@@ -74,19 +49,16 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
   }
 
   switch (action.type) {
-    /* ---------------- 开始 ---------------- */
     case 'START': {
       if (snapshot.state !== 'created') {
         return ignore(snapshot, action, `START 只在 created 有效，当前 ${snapshot.state}`)
       }
       return {
         next: { ...snapshot, state: 'preparing' },
-        // 载入资料 + 生成第一题由 runner 负责（要调 LLM 与引擎）
         effects: []
       }
     }
 
-    /* ---------------- 第一题就绪 ---------------- */
     case 'PREPARED': {
       if (snapshot.state !== 'preparing') {
         return ignore(snapshot, action, `PREPARED 只在 preparing 有效，当前 ${snapshot.state}`)
@@ -108,7 +80,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- TTS 播完 → 开麦 ---------------- */
     case 'TTS_DONE': {
       if (snapshot.state !== 'asking') {
         return ignore(snapshot, action, `TTS_DONE 只在 asking 有效，当前 ${snapshot.state}`)
@@ -116,8 +87,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       if (action.turnId !== snapshot.currentTurnId) {
         return ignore(snapshot, action, 'TTS_DONE 的 turnId 与当前题不符')
       }
-      // 无语音模式直接进 scoring 的入口是 TYPE_ANSWER；
-      // 这里 TTS_DONE 只负责"解锁"，是否开麦由 withVoice 决定
       if (!snapshot.withVoice) {
         return { next: { ...snapshot, state: 'listening' }, effects: [] }
       }
@@ -127,23 +96,7 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- 按住说话 ---------------- */
     case 'PTT_DOWN': {
-      /*
-       * 抢话（barge-in）。
-       *
-       * ── 为什么允许在 asking 按下 ────────────────────────────
-       *   面试官还在念题，用户就已经开口 —— 真人对话里这是常态。
-       *   原实现把 asking 的 PTT 直接忽略，用户按着没反应，
-       *   只能等 8 秒题目念完，体感像"卡住"。
-       *
-       *   这里把 asking 直接推进到 listening 并掐掉 TTS：
-       *   状态机不必等 TTS_DONE —— 声音已经停了，再等只是在
-       *   等一个永远不来的 ack（自己造成的死锁）。
-       *
-       *   为什么要 stopSpeak 而不是让渲染层自己停：
-       *   TTS 子进程还在按 seq 吐音频，不停会产生"已闭嘴又冒半句"。
-       */
       if (snapshot.state === 'asking') {
         return {
           next: { ...snapshot, state: 'listening' },
@@ -157,7 +110,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
           `PTT_DOWN 只在 listening/asking 有效，当前 ${snapshot.state}`
         )
       }
-      // 只记时间戳防双击，状态不变
       return { next: snapshot, effects: [] }
     }
 
@@ -171,13 +123,11 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- ASR 结果 ---------------- */
     case 'ASR_FINAL': {
       if (snapshot.state !== 'transcribing') {
         return ignore(snapshot, action, `ASR_FINAL 只在 transcribing 有效，当前 ${snapshot.state}`)
       }
       const text = action.text.trim()
-      // 空字符串不算一题，回到 listening 并提示
       if (!text) {
         return {
           next: { ...snapshot, state: 'listening' },
@@ -190,7 +140,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       return commitAnswer(snapshot, action.turnId, text, 'voice', action.displayText)
     }
 
-    /* ---------------- 打字作答（跳过 listening/transcribing）---------------- */
     case 'TYPE_ANSWER': {
       if (snapshot.state !== 'listening' && snapshot.state !== 'asking') {
         return ignore(
@@ -206,7 +155,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       return commitAnswer(snapshot, action.turnId, text, 'text', action.displayText)
     }
 
-    /* ---------------- 评分结果 ---------------- */
     case 'SCORED': {
       if (snapshot.state !== 'scoring') {
         return ignore(snapshot, action, `SCORED 只在 scoring 有效，当前 ${snapshot.state}`)
@@ -214,7 +162,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       return afterScore(snapshot, action.turnId, action.score)
     }
 
-    /* ---------------- 追问 ---------------- */
     case 'FOLLOWUP': {
       if (snapshot.state !== 'scoring' && snapshot.state !== 'asking') {
         return ignore(snapshot, action, `FOLLOWUP 只在 scoring/asking 有效，当前 ${snapshot.state}`)
@@ -225,7 +172,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       const followupTurn: Turn = {
         id: `${current.id}-f${current.followupDepth + 1}`,
         sessionId: snapshot.sessionId,
-        // 追问与原题同 idx（报告里归到同一题）
         idx: current.idx,
         phase: current.phase,
         question: action.question,
@@ -251,7 +197,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- 下一题 ---------------- */
     case 'NEXT_TURN': {
       const turn = action.turn
       return {
@@ -262,7 +207,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
           turns: [...snapshot.turns, turn],
           currentTurnId: turn.id,
           phaseUsed: bumpPhaseUsed(snapshot.phaseUsed, turn.phase),
-          // 进入新的一题，追问连环计数归零
           consecutiveFollowups: 0
         },
         effects: [
@@ -272,7 +216,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- 跳过 ---------------- */
     case 'SKIP': {
       if (snapshot.state !== 'asking' && snapshot.state !== 'listening') {
         return ignore(snapshot, action, `SKIP 只在 asking/listening 有效，当前 ${snapshot.state}`)
@@ -289,7 +232,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- 结束 ---------------- */
     case 'FINISH': {
       return {
         next: {
@@ -314,7 +256,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    /* ---------------- 错误 ---------------- */
     case 'ERROR': {
       return {
         next: {
@@ -331,11 +272,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
   }
 }
 
-/* ============================================================
-   内部工具
-   ============================================================ */
-
-/** 非法迁移：保持快照不变，推一条 notice（docs/04 §3 的约定） */
 function ignore(snapshot: SessionSnapshot, action: SessionAction, why: string): ReduceResult {
   return {
     next: snapshot,
@@ -351,7 +287,6 @@ function bumpPhaseUsed(used: Record<Phase, number>, phase: Phase): Record<Phase,
   return { ...used, [phase]: (used[phase] ?? 0) + 1 }
 }
 
-/** 把答案写进对应 turn，并进入 scoring */
 function commitAnswer(
   snapshot: SessionSnapshot,
   turnId: string,
@@ -364,8 +299,6 @@ function commitAnswer(
       ? {
           ...t,
           answer: text,
-          // answerDisplay 必须在这里写进快照 —— effect 'scoreAsync' 会立刻读它，
-          // dispatch 之后再改 snapshot 是来不及的
           answerDisplay: displayText ?? text,
           answerSource: source
         }
@@ -376,57 +309,20 @@ function commitAnswer(
     return ignore(snapshot, { type: 'ASR_FINAL', turnId, text }, '找不到对应题目')
   }
 
-  /*
-   * 提交答案后的路径：先做规则决策，评分留给旁路。
-   *
-   * ── 为什么不再派发 'score' effect ───────────────────────────
-   *   原流程：commitAnswer → scoring 态 → 等 5-10 秒评分 → afterScore 决策。
-   *   实测每轮要 7-11 秒，其中评分占 80%，而 7 次决策里评分一次都没用上
-   *   （全是规则 1「深度到顶」和规则 5「回答太短」决定的）。
-   *
-   *   现在：立刻用规则决定追问或下一题（<1ms），
-   *   评分改由 runner 在旁路跑（effect 'scoreAsync'），只写进报告。
-   */
-  /*
-   * 关键：必须先把 turns 合并进快照，再交给 decideWithoutScore。
-   *
-   * ── 踩过的坑 ────────────────────────────────────────────
-   *   最初写的是 decideWithoutScore(snapshot, turn) —— 传的是**旧快照**，
-   *   而 turns 只是局部变量。decideWithoutScore 返回的 next 用的是
-   *   snapshot.turns（不含刚写入的 answer），于是：
-   *     · turn.answer 丢失  → 证据校验无原文可比
-   *     · answerDisplay 丢失 → 界面显示不出纠正后的文本
-   *     · 报告里这题是空的
-   *   症状是"日志显示纠错成功，但界面还是错的"。
-   */
   const withAnswer: SessionSnapshot = { ...snapshot, turns }
   const decided = decideWithoutScore(withAnswer, turn)
 
   return {
     next: decided.next,
     effects: [
-      // 必须先推答案再出下一题：否则界面上的候选人气泡会晚于面试官的问题出现
       { kind: 'commitAnswer' as const, turn },
-      // 评分旁路：不阻塞对话，只落库供报告用。
-      // 调语音链路时关掉（MIRRORA_INTERVIEW_SCORE 未设），省掉每轮 5-10 秒。
       ...(scoringEnabled ? [{ kind: 'scoreAsync' as const, turn }] : []),
       ...decided.effects
     ]
   }
 }
 
-/**
- * 只用品规则决定"追问还是下一题"。
- *
- * 与 afterScore 的区别：不接收评分，因此规则 2（答得好不追）和
- * 规则 6（低分换角度重问）不生效。代价是那两类追问不会触发 ——
- * 实测它们命中率是 0/7，可以接受。
- *
- * 补偿：评分结果仍然落库，报告生成时（T14）可以据此标出
- * "这题你答得偏弱"，把实时损失移到事后反馈。
- */
 function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult {
-  // ① 配额满 → 结束（优先于追问）
   if (isQuotaFull(snapshot.turns, snapshot.plannedTurns)) {
     return {
       next: {
@@ -439,7 +335,6 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
     }
   }
 
-  // ② 追问决策。关闭时直接跳下一题（MIRRORA_INTERVIEW_FOLLOWUP 未设）。
   if (!followupEnabled) {
     const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
     return {
@@ -476,7 +371,6 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
     }
   }
 
-  // ③ 下一题
   const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
   return {
     next: { ...snapshot, state: 'asking', phase },
@@ -484,33 +378,12 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
   }
 }
 
-/**
- * 评分完成后的分支：结束 / 追问 / 下一题。
- *
- * 这是整个状态机最复杂的一处，所以单独抽出来。
- *
- * 判定顺序（**配额必须在追问之前**）：
- *   1. 记录分数
- *   2. 配额满了？→ FINISH
- *   3. 追问？→ FOLLOWUP（同题延伸）
- *   4. 否则 → NEXT_TURN
- *
- * 为什么配额要先判（踩过的坑）：
- *   最初我把追问放在前面，结果"最后一题答完自动 FINISH"永远不会触发 ——
- *   最后一题如果回答含糊，会一直追问下去，用户被卡在循环里出不来。
- *   docs/04 §7 的清单里「最后一题答完 → 自动 FINISH，不用手动结束」
- *   隐含了这条优先级：面试的结束权高于追问权。
- *
- *   代价是最后一题可能不追问。这是可接受的产品取舍 ——
- *   一场 8 轮的面试已经够了，用户想继续可以再开一场。
- */
 function afterScore(snapshot: SessionSnapshot, turnId: string, score: TurnScore): ReduceResult {
   const turn = findTurn(snapshot, turnId)
   if (!turn) return ignore(snapshot, { type: 'SCORED', turnId, score }, '找不到对应题目')
 
   const scores = [...snapshot.scores.filter((s) => s.turnId !== turnId), score]
 
-  // ① 配额满 → 结束。必须在追问之前判，否则最后一题会无限追问。
   if (isQuotaFull(snapshot.turns, snapshot.plannedTurns)) {
     return {
       next: {
@@ -524,7 +397,6 @@ function afterScore(snapshot: SessionSnapshot, turnId: string, score: TurnScore)
     }
   }
 
-  // ② 追问
   const decision = decideFollowup({
     turn,
     score,
@@ -551,7 +423,6 @@ function afterScore(snapshot: SessionSnapshot, turnId: string, score: TurnScore)
     }
   }
 
-  // 下一题
   const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
   return {
     next: { ...snapshot, scores, state: 'asking', phase },

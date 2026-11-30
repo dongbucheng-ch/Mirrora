@@ -1,9 +1,3 @@
-/**
- * 渲染层 ↔ 主进程 的 IPC 类型。
- *
- * 与 docs/03 §2 对应，但当前只实现了一部分 —— 边写边补。
- */
-
 export type ErrorCode =
   | 'NO_API_KEY'
   | 'AUTH_FAILED'

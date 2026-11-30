@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * 设置页外壳。
- * 结构：左侧竖向导航（图标 + 文字）+ 右侧内容区（独立滚动）+ 底部动作条。
- * 与面试页共用同一套令牌，视觉上属于同一个应用。
- */
 import { ref, computed, watch } from 'vue'
 import { isDirty, markSaved, revertAll } from '../stores/settings'
 import ModelPage from './settings/ModelPage.vue'
@@ -37,7 +32,6 @@ const COMPONENTS = {
 const current = computed(() => TABS.find((t) => t.id === active.value)!)
 const dirty = computed(() => isDirty())
 
-/** 支持 ?tab=general 直接打开某一页（开发期与未来深链都用得上） */
 const initial = new URLSearchParams(location.search).get('tab') as TabId | null
 if (initial && TABS.some((t) => t.id === initial)) active.value = initial
 
@@ -47,7 +41,6 @@ watch(active, () => {
 
 function save(): void {
   markSaved()
-  // 接后端后：await window.api.setSettings(settings)
 }
 
 function cancel(): void {
@@ -61,12 +54,18 @@ function cancel(): void {
 
 <template>
   <div class="settings">
-    <!-- 左侧导航 -->
     <nav class="side">
       <div class="side__head">
         <button class="side__back tap" title="返回面试" @click="emit('close')">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M10 3.4 5.4 8l4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M10 3.4 5.4 8l4.6 4.6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </button>
         <span class="side__title">设置</span>
@@ -88,7 +87,6 @@ function cancel(): void {
       <p class="side__foot tiny">mirrora 0.1.0</p>
     </nav>
 
-    <!-- 右侧内容 -->
     <main class="main">
       <header class="head">
         <h1 class="head__title">{{ current.label }}</h1>
@@ -100,9 +98,7 @@ function cancel(): void {
       </div>
 
       <footer class="foot">
-        <span v-if="dirty" class="foot__dirty">
-          <span class="dot dot--ok" /> 有未保存的改动
-        </span>
+        <span v-if="dirty" class="foot__dirty"> <span class="dot dot--ok" /> 有未保存的改动 </span>
         <span v-else class="foot__clean">所有改动已保存</span>
 
         <span class="foot__gap" />
@@ -123,7 +119,6 @@ function cancel(): void {
   min-height: 0;
 }
 
-/* ---------- 左栏 ---------- */
 .side {
   flex: 0 0 176px;
   display: flex;
@@ -137,8 +132,6 @@ function cancel(): void {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 标题栏已横跨全宽，这里不再需要 app-region: drag，
-     高度也从 titlebar-h 改为普通行高，避免多出一段空白头部。 */
   height: 40px;
   padding: 0 4px;
   flex: 0 0 auto;
@@ -189,7 +182,9 @@ function cancel(): void {
   color: var(--text-2);
   font-size: 13px;
   text-align: left;
-  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+  transition:
+    background-color 0.15s var(--ease),
+    color 0.15s var(--ease);
 }
 
 .side__item:hover {
@@ -203,7 +198,6 @@ function cancel(): void {
   font-weight: 500;
 }
 
-/* 选中态左侧小圆点，不用背景块抢视线 */
 .side__dot {
   width: 5px;
   height: 5px;
@@ -228,7 +222,6 @@ function cancel(): void {
   padding: 0 9px;
 }
 
-/* ---------- 右栏 ---------- */
 .main {
   flex: 1 1 auto;
   display: flex;
@@ -261,7 +254,6 @@ function cancel(): void {
   padding: 0 22px;
 }
 
-/* ---------- 底栏 ---------- */
 .foot {
   flex: 0 0 auto;
   display: flex;

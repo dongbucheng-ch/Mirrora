@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** AI 模型设置 */
 import { computed, onMounted, ref } from 'vue'
 import { settings } from '../../stores/settings'
 import { type ThinkingLevel } from '../../types'
@@ -68,15 +67,6 @@ function onProvider(v: string): void {
   settings.model.modelScore = CHAT_MODELS.value[CHAT_MODELS.value.length - 1].value
 }
 
-/* ---------------- 与主进程同步 ---------------- */
-
-/**
- * 引擎侧（main）的真实配置状态。
- *
- * 为什么不能只用 settings.model.apiKey：
- *   API Key 存在 main（safeStorage 加密），渲染层拿不到明文。
- *   这里只保存 hasApiKey，用来显示"已配置/未配置"。
- */
 const llmState = ref<{
   loaded: boolean
   hasApiKey: boolean
@@ -85,10 +75,8 @@ const llmState = ref<{
   lastTest: { ok: boolean; message: string; at: number } | null
 }>({ loaded: false, hasApiKey: false, saving: false, testing: false, lastTest: null })
 
-/** 用户在输入框里新填的 key。只在本次会话内存里，保存后清空。 */
 const newApiKey = ref('')
 
-/** 从 main 拉当前配置（不含 key） */
 async function loadLlm(): Promise<void> {
   const res = await window.api.settingsGetLlm()
   if (!res.ok) {
@@ -98,7 +86,6 @@ async function loadLlm(): Promise<void> {
   llmState.value.loaded = true
   llmState.value.hasApiKey = res.data.hasApiKey
 
-  // 把非敏感项同步到界面
   settings.model.baseUrl = res.data.baseUrl
   settings.model.modelChat = res.data.modelChat
   settings.model.modelScore = res.data.modelScore
@@ -106,12 +93,6 @@ async function loadLlm(): Promise<void> {
   settings.model.thinkingScore = res.data.thinkingScore
 }
 
-/**
- * 保存到 main。
- *
- * apiKey 只在用户填了新值时才传 —— 传空字符串表示"不改"，
- * 否则每次保存都会把已加密的 key 覆盖成空。
- */
 async function persistLlm(): Promise<void> {
   llmState.value.saving = true
   try {
@@ -141,19 +122,12 @@ async function persistLlm(): Promise<void> {
   }
 }
 
-/**
- * 测试连接（真实打 /models）。
- *
- * 与之前"演示版"的区别：这里真的发请求。
- * 所以有 loading 态，且失败时给出具体原因（Key 无效 / 网络不通）。
- */
 async function testConnection(): Promise<void> {
   llmState.value.testing = true
   llmState.value.lastTest = null
   try {
     const res = await window.api.settingsTestKey({
       baseUrl: settings.model.baseUrl,
-      // 优先测用户刚填的 key，其次用已保存的
       apiKey: newApiKey.value.trim() || undefined
     })
 
@@ -163,7 +137,6 @@ async function testConnection(): Promise<void> {
         message: `连接成功，可用模型 ${res.data.models.length} 个`,
         at: Date.now()
       }
-      // 用真实模型列表更新下拉框
       if (res.data.models.length > 0) {
         discoveredModels.value = res.data.models
       }
@@ -175,10 +148,8 @@ async function testConnection(): Promise<void> {
   }
 }
 
-/** 从 /models 拉到的真实模型列表。空表示还没测过。 */
 const discoveredModels = ref<string[]>([])
 
-/** 优先用真实列表，其次用内置预设 */
 const chatModelOptions = computed(() => {
   if (discoveredModels.value.length > 0) {
     return discoveredModels.value.map((m) => ({ value: m, label: m }))

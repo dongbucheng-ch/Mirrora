@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * 知识库设置：档案与资料列表。
- *
- * 与主页面 RagPage 的区别：这里按「档案 × 类型」聚合，
- * 主页面按「文档」平铺。两者读的是同一份 store。
- */
 import { computed, onMounted } from 'vue'
 import { state, totals, activeProfile, loadProfiles, deleteDocument } from '../../stores/documents'
 import type { DocKind } from '../../types'
@@ -14,10 +8,6 @@ import Toggle from '../../components/ui/Toggle.vue'
 
 const KB_KIND_LABEL: Record<DocKind, string> = { jd: 'JD', resume: '简历', qa: '问答库' }
 
-/**
- * 按 kind 聚合当前档案下的文档。
- * 为什么聚合而不是平铺：设置页关心「三件套齐不齐」，不关心具体文件名。
- */
 const byKind = computed(() => {
   const acc: Record<DocKind, { docCount: number; chunkCount: number; latest: string }> = {
     jd: { docCount: 0, chunkCount: 0, latest: '' },
@@ -47,7 +37,6 @@ function ago(iso: string): string {
 }
 
 async function removeKind(kind: DocKind): Promise<void> {
-  // 删除该类型下所有文档（设置页的操作粒度是类型）
   for (const d of state.documents.filter((x) => x.kind === kind)) {
     await deleteDocument(d.id)
   }

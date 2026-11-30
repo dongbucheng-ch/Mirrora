@@ -1,14 +1,3 @@
-"""evidence 单测。
-
-测试重点（对应 docs/05 §7 的五条硬规则）：
-1. evidence 为空 → 维度整个作废
-2. candidate 的 quote 必须是 answer 子串
-3. qa 对题库答案，jd/resume 对基准片段
-4. 无有效证据 → comment 改写为约定文案
-5. accuracy/structure 全废 → turnFailed
-
-外加：normalize 规则、与 TS 共享的 fixture。
-"""
 
 from __future__ import annotations
 
@@ -46,9 +35,6 @@ def ev(quote: str, source: str = "candidate") -> dict:
     return {"quote": quote, "source": source, "sourceRef": source}
 
 
-# ============================================================
-# normalize
-# ============================================================
 
 
 def test_normalize_strips_punctuation() -> None:
@@ -69,10 +55,6 @@ def test_normalize_empty() -> None:
 
 
 def test_normalize_shared_fixture() -> None:
-    """与 TS 侧共用的 fixture —— 两边规则必须完全一致（docs/05 §2）。
-
-    fixture 不存在时跳过，避免在 fixture 还没建时红一片。
-    """
     path = FIXTURES / "normalize_cases.json"
     if not path.exists():
         pytest.skip("normalize_cases.json 尚未创建")
@@ -82,9 +64,6 @@ def test_normalize_shared_fixture() -> None:
         assert normalize(case["in"]) == case["out"], f"输入 {case['in']!r}"
 
 
-# ============================================================
-# 规则 1 / 4：空证据 → 作废
-# ============================================================
 
 
 def test_empty_evidence_invalidates_dimension() -> None:
@@ -101,9 +80,6 @@ def test_missing_evidence_key_invalidates() -> None:
     assert r["dimensions"][0]["invalid"] is True
 
 
-# ============================================================
-# 规则 2：candidate 必须是 answer 子串
-# ============================================================
 
 
 def test_candidate_exact_quote_passes() -> None:
@@ -113,7 +89,6 @@ def test_candidate_exact_quote_passes() -> None:
 
 
 def test_candidate_quote_with_different_punctuation_passes() -> None:
-    """模型经常只差一个逗号 —— 归一化后应通过。"""
     r = validate_evidence(ANSWER, [dim("accuracy", [ev("我把 RT 从 800ms 降到 120ms。")])], CHUNKS, QA)
     assert r["dimensions"][0]["invalid"] is False
 
@@ -127,7 +102,6 @@ def test_fabricated_candidate_quote_dropped() -> None:
 
 
 def test_short_quote_dropped() -> None:
-    """「嗯」这种口头语归一化后只有 1 字，无法构成证据。"""
     r = validate_evidence(ANSWER, [dim("accuracy", [ev("嗯")])], CHUNKS, QA)
     assert r["dimensions"][0]["invalid"] is True
     assert "过短" in r["dropped"][0]["reason"]
@@ -138,9 +112,6 @@ def test_empty_quote_dropped() -> None:
     assert "为空" in r["dropped"][0]["reason"]
 
 
-# ============================================================
-# 规则 3：qa / jd / resume
-# ============================================================
 
 
 def test_qa_quote_passes_when_hit() -> None:
@@ -149,7 +120,6 @@ def test_qa_quote_passes_when_hit() -> None:
 
 
 def test_qa_quote_rejected_when_no_qa_hit() -> None:
-    """未命中题库时，模型不该给出 source=qa 的证据。"""
     r = validate_evidence(ANSWER, [dim("accuracy", [ev("使用多级缓存", "qa")])], CHUNKS, None)
     assert r["dimensions"][0]["invalid"] is True
     assert "未命中题库" in r["dropped"][0]["reason"]
@@ -186,9 +156,6 @@ def test_invalid_source_dropped() -> None:
     assert "source 非法" in r["dropped"][0]["reason"]
 
 
-# ============================================================
-# 规则 5：turnFailed
-# ============================================================
 
 
 def test_turn_failed_when_both_critical_invalid() -> None:
@@ -220,7 +187,6 @@ def test_turn_ok_when_structure_valid() -> None:
 
 
 def test_turn_failed_when_only_non_critical_valid() -> None:
-    """jd_fit / conciseness 有效不算数 —— 必须有 accuracy 或 structure。"""
     dims = [
         dim("accuracy", []),
         dim("structure", []),
@@ -231,13 +197,9 @@ def test_turn_failed_when_only_non_critical_valid() -> None:
     assert r["turnFailed"] is True
 
 
-# ============================================================
-# 部分有效
-# ============================================================
 
 
 def test_partial_evidence_keeps_valid_ones() -> None:
-    """部分证据无效时，维度保留但只留有效证据。"""
     dims = [dim("accuracy", [
         ev("我把RT从800ms降到120ms"),
         ev("我说过我会 Kafka"),
@@ -255,13 +217,9 @@ def test_has_valid_evidence_helper() -> None:
     assert has_valid_evidence({"invalid": True}) is False
 
 
-# ============================================================
-# 边界
-# ============================================================
 
 
 def test_empty_answer() -> None:
-    """回答为空时，所有 candidate 证据都应作废。"""
     r = validate_evidence("", [dim("accuracy", [ev("我把RT从800ms降到120ms")])], CHUNKS, QA)
     assert r["dimensions"][0]["invalid"] is True
 
@@ -279,7 +237,6 @@ def test_non_dict_evidence_dropped() -> None:
 
 
 def test_deterministic() -> None:
-    """同输入两次结果完全一致 —— 报告可复现的前提。"""
     dims = [dim("accuracy", [ev("我把RT从800ms降到120ms"), ev("编造")])]
     a = validate_evidence(ANSWER, dims, CHUNKS, QA)
     b = validate_evidence(ANSWER, dims, CHUNKS, QA)

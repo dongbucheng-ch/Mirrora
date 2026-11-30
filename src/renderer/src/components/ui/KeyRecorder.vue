@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * 快捷键录制器。
- * 点一下进入录制态，按下组合键即写入；Esc 取消，Backspace 清空。
- * 只负责「把按键翻译成 accelerator 字符串」，冲突检测交给父组件。
- */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps<{ modelValue: string; disabled?: boolean }>()
@@ -11,7 +6,6 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
 const recording = ref(false)
 
-/** 把 KeyboardEvent 翻译成 Electron accelerator */
 function toAccelerator(e: KeyboardEvent): string | null {
   const mods: string[] = []
   if (e.metaKey) mods.push('Command')
@@ -20,9 +14,7 @@ function toAccelerator(e: KeyboardEvent): string | null {
   if (e.shiftKey) mods.push('Shift')
 
   const k = e.key
-  // 只按修饰键时不算完成
   if (['Meta', 'Control', 'Alt', 'Shift'].includes(k)) return null
-  // 空格是按住说话，不能用 meta 组合，单独特判
   if (k === ' ') return mods.length ? null : 'Space'
 
   let key = k
@@ -37,7 +29,6 @@ function toAccelerator(e: KeyboardEvent): string | null {
   return [...mods, key].join('+')
 }
 
-/** 展示用：把 accelerator 拆成一个个键帽 */
 function keys(): string[] {
   if (!props.modelValue) return []
   return props.modelValue.replace('CommandOrControl', 'Cmd').split('+')
@@ -104,7 +95,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
   border-radius: 8px;
   background: var(--chip);
   border: 1px solid var(--stroke-1);
-  transition: border-color 0.18s var(--ease), background-color 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    background-color 0.18s var(--ease);
 }
 
 .rec:hover {

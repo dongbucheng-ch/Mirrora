@@ -2,25 +2,16 @@ export type Role = 'interviewer' | 'candidate'
 
 export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
 
-export type InterviewerState =
-  | 'idle'
-  | 'thinking'
-  | 'speaking'
-  | 'listening'
-  | 'transcribing'
+export type InterviewerState = 'idle' | 'thinking' | 'speaking' | 'listening' | 'transcribing'
 
 export interface Message {
   id: string
   role: Role
   text: string
   phase?: Phase
-  /** 你的回答被识别置信度，低于 0.5 显示警示 */
   confidence?: number
-  /** 面试官正在流式吐字 */
   streaming?: boolean
-  /** 这一条属于第几题，用于题号角标 */
   turn?: number
-  /** 需要在正文里高亮的片段（报告跳转回来时用） */
   highlight?: string
 }
 
@@ -31,16 +22,6 @@ export const PHASE_META: Record<Phase, { label: string; code: string }> = {
   behavior: { label: '行为协作', code: '04' },
   closing: { label: '候选人反问', code: '05' }
 }
-
-/* ==========================================================
-   设置相关类型 —— 与 docs/03 的 SettingsPublic 对齐，
-   额外补了本文件新增的窗口/快捷键分组。
-   ========================================================== */
-
-/* ==========================================================
-   会话（一次面试的完整准备上下文）
-   一个会话 = 名字 + 岗位 + JD/简历/补充资料 + 面试配置
-   ========================================================== */
 
 export type SessionStatus = 'draft' | 'ready' | 'finished'
 
@@ -59,13 +40,10 @@ export interface InterviewSession {
   preset: Preset
   status: SessionStatus
   docs: SessionDocs
-  /** 历史最高分 */
   lastScore?: number
-  /** 已跑过的场次数 */
   runs: number
 }
 
-/** 引导流程中待上传的文件（前端本地模型，接后端后换成 DocumentMeta） */
 export interface PendingFile {
   id: string
   kind: UploadKind
@@ -94,7 +72,6 @@ export interface ModelSettings {
   thinkingScore: ThinkingLevel
   temperature: number
   maxTokens: number
-  /** 连接测试结果 */
   lastTest?: { ok: boolean; message: string; models?: string[]; at: number }
 }
 
@@ -105,19 +82,12 @@ export interface ProxySettings {
   port: number
   username: string
   password: string
-  /** 不走代理的域名，逗号分隔 */
   bypass: string
-  /** localhost 直连 */
   bypassLocal: boolean
 }
 
-/** 落库后的资料类型 */
 export type DocKind = 'jd' | 'resume' | 'qa'
 
-/**
- * 上传时用户看到的槽位。与 DocKind 不是一一对应：
- * 「其他资料」允许混放问答库和项目复盘，入库后再按内容归类。
- */
 export type UploadKind = 'jd' | 'resume' | 'extra'
 
 export interface KnowledgeBase {
@@ -131,16 +101,11 @@ export interface KnowledgeBase {
 }
 
 export interface GeneralSettings {
-  /** 窗口透明度 0.6 - 1 */
   opacity: number
   alwaysOnTop: boolean
-  /** 鼠标穿透：点击穿过窗口 */
   mouseThrough: boolean
-  /** 隐身模式：截屏/录屏时隐藏内容 */
   stealthMode: boolean
-  /** 隐藏 Dock 图标 */
   hideDock: boolean
-  /** 隐藏菜单栏状态图标 */
   hideTray: boolean
   launchAtLogin: boolean
   language: 'zh-CN' | 'en-US'
@@ -155,9 +120,7 @@ export interface GeneralSettings {
 export interface ShortcutItem {
   id: string
   label: string
-  /** Electron accelerator 字符串 */
   accelerator: string
-  /** 分组，用于界面分栏 */
   group: 'global' | 'interview'
 }
 
@@ -211,7 +174,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
     { id: 'ptt', label: '按住说话', accelerator: 'Space', group: 'interview' },
     { id: 'skip', label: '跳过当前题', accelerator: 'CommandOrControl+Right', group: 'interview' },
     { id: 'finish', label: '结束面试', accelerator: 'CommandOrControl+Enter', group: 'interview' },
-    { id: 'toggleWindow', label: '显示 / 隐藏窗口', accelerator: 'CommandOrControl+Shift+M', group: 'global' },
+    {
+      id: 'toggleWindow',
+      label: '显示 / 隐藏窗口',
+      accelerator: 'CommandOrControl+Shift+M',
+      group: 'global'
+    },
     { id: 'newSession', label: '开始新面试', accelerator: 'CommandOrControl+N', group: 'global' },
     { id: 'settings', label: '打开设置', accelerator: 'CommandOrControl+,', group: 'global' }
   ]

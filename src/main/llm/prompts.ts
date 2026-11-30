@@ -1,25 +1,4 @@
-/**
- * 全部 Prompt 模板（docs/06）。
- *
- * 为什么集中在一个文件：
- *   Prompt 是产品逻辑，不是随手拼的字符串。散落在业务代码里的话，
- *   改一句措辞要翻遍 src/main/，而且没法统一审阅。
- *
- * 约定（docs/06 §1，每个模板都遵守）：
- *   1. 角色锚定：system 第一句是身份，第二句是输出格式
- *   2. 信息边界：只能依据给定资料，没有就说没有
- *   3. 禁止话术：不说"很好的问题"、"作为一个AI"
- *   4. 长度约束：提问 ≤ 60 字，点评 ≤ 60 字
- *   5. 资料用 <ctx> 包裹并标 id，模型必须回传 id
- *
- * 所有模板都是纯函数：输入数据 → 输出字符串。不读环境、不调 API。
- * 这样能直接对 prompt 做快照测试，也方便对比不同版本的措辞效果。
- */
 import type { FollowupLevel, Phase, Turn } from '../interview/types'
-
-/* ============================================================
-   常量
-   ============================================================ */
 
 export const PHASE_LABEL: Record<Phase, string> = {
   intro: '自我介绍',
@@ -29,7 +8,6 @@ export const PHASE_LABEL: Record<Phase, string> = {
   closing: '候选人反问'
 }
 
-/** 分阶段的出题指导（docs/06 §4） */
 export const PHASE_INSTRUCTION: Record<Phase, string> = {
   intro:
     '让候选人做 1 分钟自我介绍，明确指出希望听到「与这个岗位最相关的两段经历」。只问这一个问题。',
@@ -41,7 +19,6 @@ export const PHASE_INSTRUCTION: Record<Phase, string> = {
   closing: '问「你有什么想问我的吗」，这是最后一题，之后面试结束。'
 }
 
-/** 追问原因 → 给模型的指令（docs/06 §5） */
 export const FOLLOWUP_INSTRUCTION: Record<string, string> = {
   vague: '候选人的表述含糊，追出具体指标与数值区间。',
   noBaseline: '有数字但没有对比基准，追出「和什么比、怎么测的」。',
@@ -49,17 +26,6 @@ export const FOLLOWUP_INSTRUCTION: Record<string, string> = {
   lowScore: '回答偏离要点，换一个角度重问同一知识点，不要原样重复。'
 }
 
-/* ============================================================
-   P_SYSTEM_INTERVIEWER
-   ============================================================ */
-
-/**
- * 面试官人格。每个请求都带（docs/06 §3）。
- *
- * 为什么把阶段信息也放进来：
- *   同一份 system prompt 配不同 phaseLabel，模型就能自然切换语气，
- *   不需要为每个阶段写一套 system。
- */
 export function systemInterviewer(args: {
   phase: Phase
   turnIdx: number
@@ -88,26 +54,12 @@ ${levelHint}
 当前阶段：${PHASE_LABEL[args.phase]}（第 ${args.turnIdx}/${args.plannedTurns} 题）`
 }
 
-/* ============================================================
-   P_PLAN_QUESTION
-   ============================================================ */
-
 export interface PromptChunk {
-  /** chunk id，模型必须原样回传 */
   id: string
   kind: string
   text: string
 }
 
-/**
- * 出题（docs/06 §4）。
- *
- * 关于 chunk 截断：
- *   docs/06 §9 的优化手段提到「单 chunk 截断到 600 字」，但 §9 末尾又明确
- *   「别在 Node 侧二次裁 chunk 文本」—— 截断应该发生在 Python 的 chunker 里
- *   （按句边界）。这里**不截断**，避免截出半句话导致证据校验失败。
- *   如果上下文超预算，正确做法是减少 topK，而不是砍文本。
- */
 export function planQuestion(args: {
   phase: Phase
   chunks: PromptChunk[]
@@ -141,16 +93,6 @@ ${PHASE_INSTRUCTION[args.phase]}
 - question 不超过 60 字，口语化。`
 }
 
-/* ============================================================
-   P_FOLLOWUP
-   ============================================================ */
-
-/**
- * 追问句生成（docs/06 §5）。
- *
- * 独立于出题的原因：追问要引用候选人原话，而出题不需要。
- * 两者混在一个 prompt 里会让模型分不清"问新题"还是"追问"。
- */
 export function planFollowup(args: { turn: Turn; reason: string; hint: string }): string {
   const instruction = FOLLOWUP_INSTRUCTION[args.reason] ?? '追出一个更具体的细节。'
 
@@ -170,26 +112,12 @@ export function planFollowup(args: { turn: Turn; reason: string; hint: string })
 {"question": "追问文本", "focus": "想追出什么"}`
 }
 
-/* ============================================================
-   P_SCORE_TURN
-   ============================================================ */
-
 export interface ScoreBaseline {
-  /** 命中题库时为标准答案 */
   qaAnswer?: string | null
-  /** 未命中题库时的 JD/简历片段 */
   baseChunks: { id: string; text: string }[]
-  /** 题库要点列表（命中时才有） */
   keyPoints?: string[]
 }
 
-/**
- * 单题四维评分 + 证据（docs/06 §6）。
- *
- * 这是最关键的 prompt —— 它决定了报告里每条扣分是否有依据。
- * 证据规则写得啰嗦是故意的：证据校验失败会直接作废该维度，
- * 而重试一次的代价是几秒钟的等待。
- */
 export function scoreTurn(args: {
   question: string
   answer: string
@@ -238,16 +166,6 @@ ${baseline}
 }`
 }
 
-/* ============================================================
-   P_REPORT_SUMMARY
-   ============================================================ */
-
-/**
- * 报告的三条改进建议（docs/06 §7）。
- *
- * 要求「不许写鼓励话术」是产品判断：用户要的是能改的东西，
- * "答得不错"这类句子只会稀释信号。
- */
 export function reportSummary(args: {
   scoresJson: string
   coverage: number
@@ -270,16 +188,6 @@ ${args.scoresJson}
 {"topWeaknesses":[{"dimension":"accuracy","problem":"...","fix":"..."}],"nextSuggestion":"下一场重点练什么，一句话"}`
 }
 
-/* ============================================================
-   P_EXTRACT_META
-   ============================================================ */
-
-/**
- * 从 JD 抽岗位名与关键词（docs/06 §8）。
- *
- * 用途：填 profiles.target_role、给检索加权重词、报告抬头。
- * JD 前 2000 字足够 —— 岗位要求都在开头，后面的公司介绍没用。
- */
 export function extractMeta(jdText: string): string {
   const head = jdText.slice(0, 2000)
 

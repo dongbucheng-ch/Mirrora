@@ -1,9 +1,3 @@
-"""入库编排：解析 → 切片 → 分词 → 写库。
-
-解析/切片 → 调 parser / chunker（纯函数）
-写库       → 调 repository
-进度       → 调 emit_progress（由 core/protocol 注入 sink）
-"""
 
 from __future__ import annotations
 
@@ -21,7 +15,6 @@ from . import repository as repo
 from .chunker import chunk_text
 from .parser import parse_file
 
-# 合法的 kind 值，与 documents 表的 CHECK 约束一致
 VALID_KINDS = frozenset({"jd", "resume", "qa"})
 
 _MIME_BY_SUFFIX = {
@@ -47,16 +40,6 @@ class IngestResult:
 def ingest_file(
     cfg: RuntimeConfig, *, profile_id: str, kind: str, path: Path
 ) -> IngestResult:
-    """把一个文件入库。
-
-    状态机（documents.status）：
-        indexing → ready
-        ↘ failed（任何阶段异常）
-
-    事务边界：写库三步（insert_document / insert_chunks / mark_ready）
-    在一个事务里，中途失败则回滚 —— 不会留下半个文档。
-    解析和切片在事务外做（它们慢，不该占着写锁）。
-    """
     conn = connect(cfg.db_path)
     doc_id = str(uuid.uuid4())
     created = now_iso()
@@ -70,13 +53,11 @@ def ingest_file(
 
         emit_progress({"status": "parsing", "percent": 0.05})
 
-        # ---- 解析（事务外，慢）----
         text = parse_file(path, max_bytes=cfg.limits.max_file_bytes)
         char_count = len(text)
 
         emit_progress({"status": "chunking", "percent": 0.35})
 
-        # ---- 切片（事务外，慢）----
         chunk_texts = chunk_text(text, cfg.chunk)
         if not chunk_texts:
             raise BadParams(f"文件切片后为空: {filename}")
@@ -88,7 +69,6 @@ def ingest_file(
 
         emit_progress({"status": "indexing", "percent": 0.7})
 
-        # ---- 写库（事务内）----
         _write_in_transaction(
             conn,
             doc_id=doc_id,
@@ -113,7 +93,7 @@ def ingest_file(
         return IngestResult(
             document_id=doc_id,
             chunk_count=len(chunk_texts),
-            qa_count=0,  # 题库抽取是 T07，现在恒 0
+            qa_count=0,  
             char_count=char_count,
         )
 
@@ -184,7 +164,6 @@ def _record_failure(
     created: str,
     exc: Exception,
 ) -> None:
-    """尽力记录失败。本身抛异常不能影响原异常的传播。"""
     try:
         repo.mark_failed(
             conn,

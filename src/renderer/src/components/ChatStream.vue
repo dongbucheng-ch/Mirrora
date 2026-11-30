@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * 消息流容器。
- * 结构来自参考图：所有内容在一条垂直中轴上，右侧留出胶囊的呼吸。
- * 滚动行为：吸底 + 用户上滑 90px 后解除（iOS/桌面 IM 通用）。
- */
 import { ref, watch, nextTick, onMounted } from 'vue'
 import type { Message } from '../types'
 import TurnBlock from './TurnBlock.vue'
@@ -43,12 +38,10 @@ defineExpose({ toBottom })
 <template>
   <div ref="scroller" class="stream scroll-thin" @scroll.passive="onScroll">
     <div class="stream__inner">
-      <!-- 顶部留白，让第一条不贴住标题栏 -->
       <div class="stream__lead" />
 
       <TurnBlock v-for="(m, i) in messages" :key="m.id" :message="m" :index="i + 1" />
 
-      <!-- 思考中：与面试官区块同构，只是正文换成一个"生成中"行 -->
       <section v-if="thinking" class="thinking">
         <div class="thinking__head">
           <span class="thinking__ring" />
@@ -86,7 +79,6 @@ defineExpose({ toBottom })
   height: 10px;
 }
 
-/* 思考中 */
 .thinking {
   padding: 8px 0 14px;
 }

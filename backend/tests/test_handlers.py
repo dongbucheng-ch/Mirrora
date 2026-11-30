@@ -1,10 +1,3 @@
-"""doc.* / profile.* / retrieval.search 的集成测试。
-
-这些 handler 要碰真实的 SQLite 文件，所以用 tmp_path 建临时库，
-每个测试独立 —— 不共享 db，避免顺序依赖。
-
-pdf/docx 用 tests/fixtures 下的真实文件，txt/md 现场造。
-"""
 
 from __future__ import annotations
 
@@ -24,14 +17,10 @@ DOCX = FIXTURES / "sample_resume.docx"
 MAX = 20 * 1024 * 1024
 
 
-# ============================================================
-# 固定装置
-# ============================================================
 
 
 @pytest.fixture()
 def db(tmp_path: Path) -> str:
-    """建一个已迁移的空库，返回绝对路径。"""
     path = tmp_path / "test.db"
     conn = connect(path)
     migrate(conn)
@@ -41,7 +30,6 @@ def db(tmp_path: Path) -> str:
 
 @pytest.fixture()
 def profile_id(db: str) -> str:
-    """建一个档案，返回 id。"""
     res = dispatch(
         {
             "id": "p",
@@ -54,7 +42,6 @@ def profile_id(db: str) -> str:
 
 
 def call(db: str, method: str, params: dict | None = None, req_id: str = "1") -> dict:
-    """发一个请求，返回信封。"""
     merged = {"dbPath": db}
     if params:
         merged.update(params)
@@ -65,9 +52,6 @@ def ingest(db: str, pid: str, path: Path, kind: str = "resume") -> dict:
     return call(db, "doc.ingest", {"profileId": pid, "kind": kind, "path": str(path)})
 
 
-# ============================================================
-# profile.*
-# ============================================================
 
 
 def test_profile_save_creates(db: str) -> None:
@@ -98,7 +82,6 @@ def test_profile_save_requires_name(db: str) -> None:
 
 
 def test_profile_list_reports_completeness(db: str, profile_id: str) -> None:
-    """资料齐全度：只有 ready 的文档才计入。"""
     res = call(db, "profile.list")
     assert res["ok"]
     p = res["data"]["profiles"][0]
@@ -110,9 +93,6 @@ def test_profile_list_empty(db: str) -> None:
     assert call(db, "profile.list")["data"]["profiles"] == []
 
 
-# ============================================================
-# doc.ingest
-# ============================================================
 
 
 def test_ingest_txt(db: str, profile_id: str, tmp_path: Path) -> None:
@@ -124,7 +104,7 @@ def test_ingest_txt(db: str, profile_id: str, tmp_path: Path) -> None:
     data = res["data"]
     assert data["chunkCount"] >= 1
     assert data["charCount"] > 0
-    assert data["qaCount"] == 0   # T07 之前恒 0
+    assert data["qaCount"] == 0   
 
 
 def test_ingest_pdf(db: str, profile_id: str) -> None:
@@ -165,10 +145,6 @@ def test_ingest_relative_path_rejected(db: str, profile_id: str) -> None:
 
 
 def test_ingest_missing_file_records_failure(db: str, profile_id: str, tmp_path: Path) -> None:
-    """失败也要在 documents 表留一条 failed，不能静默消失。
-
-    docs/07 验收 B3：失败必须可见，而不是"什么都没发生"。
-    """
     res = call(
         db,
         "doc.ingest",
@@ -183,7 +159,6 @@ def test_ingest_missing_file_records_failure(db: str, profile_id: str, tmp_path:
 
 
 def test_ingest_scan_pdf_records_failure(db: str, profile_id: str, tmp_path: Path) -> None:
-    """无文字层 PDF → PARSE_FAILED + failed 记录。"""
     pytest.importorskip("PIL.Image")
     from PIL import Image
 
@@ -198,7 +173,6 @@ def test_ingest_scan_pdf_records_failure(db: str, profile_id: str, tmp_path: Pat
 
 
 def test_ingest_jd_replaces_previous(db: str, profile_id: str, tmp_path: Path) -> None:
-    """JD 只允许一份，新的覆盖旧的（docs/01 §F2）。"""
     a = tmp_path / "jd1.txt"
     a.write_text("第一个 JD", encoding="utf-8")
     b = tmp_path / "jd2.txt"
@@ -216,7 +190,6 @@ def test_ingest_jd_replaces_previous(db: str, profile_id: str, tmp_path: Path) -
 
 
 def test_ingest_resume_does_not_replace(db: str, profile_id: str, tmp_path: Path) -> None:
-    """简历允许多份 —— 不被覆盖。"""
     for name in ("r1.txt", "r2.txt"):
         f = tmp_path / name
         f.write_text(f"{name} 内容", encoding="utf-8")
@@ -227,18 +200,11 @@ def test_ingest_resume_does_not_replace(db: str, profile_id: str, tmp_path: Path
 
 
 def test_ingest_emits_progress(db: str, profile_id: str, tmp_path: Path) -> None:
-    """中间事件：dispatch 只在有 sink 时发，这里验证不崩即可。
-
-    emit_progress 在单测环境没有 sink，静默忽略（protocol.py 的设计）。
-    """
     f = tmp_path / "a.txt"
     f.write_text("内容" * 50, encoding="utf-8")
     assert ingest(db, profile_id, f)["ok"]
 
 
-# ============================================================
-# doc.list / doc.preview / doc.delete
-# ============================================================
 
 
 def test_doc_list_returns_meta(db: str, profile_id: str, tmp_path: Path) -> None:
@@ -268,7 +234,6 @@ def test_doc_preview_returns_chunks(db: str, profile_id: str, tmp_path: Path) ->
     chunks = res["data"]["chunks"]
     assert len(chunks) >= 1
     assert all("ordinal" in c and "text" in c for c in chunks)
-    # ordinal 必须从 0 连续递增
     assert [c["ordinal"] for c in chunks] == list(range(len(chunks)))
 
 
@@ -298,7 +263,6 @@ def test_doc_preview_missing_doc(db: str) -> None:
 
 
 def test_doc_delete_cascades_chunks(db: str, profile_id: str, tmp_path: Path) -> None:
-    """删除文档必须级联删除其 chunks（外键 ON DELETE CASCADE）。"""
     f = tmp_path / "a.txt"
     f.write_text("一些内容", encoding="utf-8")
     ingest(db, profile_id, f)
@@ -322,9 +286,6 @@ def test_doc_delete_missing(db: str) -> None:
     assert res["error"]["code"] == "NOT_FOUND"
 
 
-# ============================================================
-# retrieval.search
-# ============================================================
 
 
 def test_search_returns_chunks(db: str, profile_id: str, tmp_path: Path) -> None:
@@ -344,7 +305,6 @@ def test_search_returns_chunks(db: str, profile_id: str, tmp_path: Path) -> None
 
 
 def test_search_empty_profile(db: str, profile_id: str) -> None:
-    """空档案返回空列表，不是错误。"""
     res = call(db, "retrieval.search", {"profileId": profile_id, "query": "索引"})
     assert res["ok"]
     assert res["data"]["chunks"] == []
@@ -374,7 +334,6 @@ def test_search_top_k(db: str, profile_id: str, tmp_path: Path) -> None:
 
 
 def test_search_kinds_filter(db: str, profile_id: str, tmp_path: Path) -> None:
-    """kinds 过滤：只在指定类型里检索。"""
     jd = tmp_path / "jd.txt"
     jd.write_text("索引优化 岗位要求", encoding="utf-8")
     resume = tmp_path / "resume.txt"
@@ -400,7 +359,6 @@ def test_search_invalid_top_k(db: str, profile_id: str) -> None:
 
 
 def test_search_rank_is_sequential(db: str, profile_id: str, tmp_path: Path) -> None:
-    """rank 从 1 开始且连续 —— RRF 融合依赖它。"""
     for i in range(3):
         f = tmp_path / f"d{i}.txt"
         f.write_text(f"索引优化 内容 {i}", encoding="utf-8")
@@ -421,13 +379,9 @@ def test_search_deterministic(db: str, profile_id: str, tmp_path: Path) -> None:
     assert [(c["chunkId"], c["score"]) for c in a] == [(c["chunkId"], c["score"]) for c in b]
 
 
-# ============================================================
-# 隔离性
-# ============================================================
 
 
 def test_search_isolated_between_profiles(db: str, tmp_path: Path) -> None:
-    """profile 之间必须隔离 —— 不能检索到别人档案的切片。"""
     p1 = call(db, "profile.save", {"profile": {"name": "档案1"}})["data"]["profile"]["id"]
     p2 = call(db, "profile.save", {"profile": {"name": "档案2"}})["data"]["profile"]["id"]
 

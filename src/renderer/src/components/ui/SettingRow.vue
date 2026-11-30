@@ -1,14 +1,8 @@
 <script setup lang="ts">
-/**
- * 设置项行：左标题 + 副标题，右侧控件插槽。
- * 所有设置页都用它，保证行高与间距一致。
- */
 defineProps<{
   title: string
   desc?: string
-  /** 独占一行显示控件（用于滑杆、快捷键录制） */
   block?: boolean
-  /** 危险操作：标题用警示色 */
   danger?: boolean
 }>()
 </script>
@@ -41,7 +35,6 @@ defineProps<{
   background: rgba(255, 255, 255, 0.028);
 }
 
-/* 独占行：文字在上，控件在下 */
 .row--block {
   flex-direction: column;
   align-items: stretch;

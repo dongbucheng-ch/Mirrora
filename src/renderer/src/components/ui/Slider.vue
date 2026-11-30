@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 滑杆：原生 range 重绘。左侧已填充部分用 accent，右侧为低透明白。 */
 const props = defineProps<{
   modelValue: number
   min?: number
@@ -21,7 +20,9 @@ function pct(): number {
 }
 
 function display(): string {
-  return props.format ? props.format(props.modelValue) : String(props.modelValue) + (props.suffix ?? '')
+  return props.format
+    ? props.format(props.modelValue)
+    : String(props.modelValue) + (props.suffix ?? '')
 }
 </script>
 

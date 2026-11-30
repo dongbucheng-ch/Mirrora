@@ -1,6 +1,4 @@
-<script setup lang="ts">
-/** 布局层：隐身模式遮罩。截屏/录屏时挡住内容。 */
-</script>
+<script setup lang="ts"></script>
 
 <template>
   <div class="stealth">

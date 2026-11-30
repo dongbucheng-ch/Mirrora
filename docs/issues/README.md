@@ -1,0 +1,21 @@
+# 本地缺陷清单
+
+`mirrora` 无远端仓库、无 issue tracker（见 `docs/process/playbook.md` §2.6），
+因此缺陷以本地文件记录。编号递增，不复用。
+
+来源：2026-11-30 注释清扫时识别出的「Excuse 类注释」——注释声称某问题已处理，
+代码实际未处理或处理不当。注释已按 ADR-0003 删除，缺陷记录在此。
+
+| 编号 | 标题 | 严重度 | 状态 |
+|---|---|---|---|
+| [0001](0001-asr-relay-callback-overwritten.md) | `asr.start()` 二次调用覆盖中继回调 | 高 | 待修 |
+| [0002](0002-tts-hardcoded-absolute-paths.md) | TTS 硬编码本机绝对路径 | 高 | 待修 |
+| [0003](0003-dead-blocking-score-branch.md) | 阻塞式评分分支为死代码 | 低 | 待修 |
+| [0004](0004-qa-parser-unimplemented.md) | 题库（`qa`）解析未实现 | 中 | 待修 |
+| [0005](0005-stale-doc-references.md) | 注释大量引用不存在的文档 | 中 | 本次清除 |
+| [0006](0006-method-manifest-not-enforced.md) | 引擎方法清单自检未落地 | 中 | 待修 |
+| [0007](0007-setup-wizard-mock-ingest.md) | 引导向导为模拟入库 | 中 | 待修 |
+| [0008](0008-tts-dev-flag-wrong.md) | `tts.ts` 自定 `IS_DEV` 判据错误 | 高 | 待修 |
+| [0009](0009-migrations-dir-alias.md) | `MIGRATIONS_DIR` 兼容别名长期保留 | 低 | 待确认 |
+| [0010](0010-rag-upload-kind-hardcoded.md) | RAG 页入库类型固定为 resume | 中 | 待修 |
+| [0011](0011-ptt-level-simulated.md) | PTT 电平为随机模拟 | 低 | 待修 |

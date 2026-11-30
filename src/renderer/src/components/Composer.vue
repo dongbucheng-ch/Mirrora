@@ -1,12 +1,4 @@
 <script setup lang="ts">
-/**
- * 底部输入区 —— 只有一个「按住说话」按钮。
- *
- * 设计演变（踩过的坑）：
- *   第一版有输入框 + 底部工具条（模型选择、设置、更多、发送）。
- *   实际用下来这些全是噪音：配置都在设置页，面试中用户只需要说话。
- *   所以现在只剩一个大按钮，三种态：静止 / 按住（波形+计时）/ 锁定。
- */
 import { computed } from 'vue'
 import Waveform from './Waveform.vue'
 
@@ -15,7 +7,6 @@ const props = defineProps<{
   level: number
   locked: boolean
   lockedReason?: 'thinking' | 'speaking'
-  /** 已按住毫秒数，用于显示计时 */
   heldMs: number
 }>()
 
@@ -39,11 +30,6 @@ function up(): void {
 
 <template>
   <div class="composer">
-    <!--
-      只有一个「按住说话」按钮。
-      上下文 chip、底部工具条（模型/设置/更多/发送）全部去掉 ——
-      这些配置都在设置页，面试中不需要出现（用户要求）。
-    -->
     <button
       class="ptt"
       :class="{ 'ptt--holding': holding, 'ptt--locked': locked }"
@@ -135,7 +121,6 @@ function up(): void {
   border-color: transparent;
 }
 
-/* 按住时：红点绝对定位在左，计时绝对定位在右，波形真正居中 */
 .ptt__dot {
   position: absolute;
   left: 16px;

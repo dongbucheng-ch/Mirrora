@@ -1,12 +1,3 @@
-"""doc.* 的 controller 层：参数校验 → 调 service/repository → 组装响应。
-
-职责边界（这一层应该很薄）：
-    ✅ 解析 params、校验类型与取值范围
-    ✅ 调 service / repository
-    ✅ 把结果转成契约要求的字段名（camelCase）
-
-每个 handler 控制在 25 行以内 —— 超过说明又混进了业务逻辑。
-"""
 
 from __future__ import annotations
 
@@ -30,16 +21,6 @@ def _require_str(params: dict, key: str) -> str:
 
 @method("doc.ingest")
 def doc_ingest(params: dict) -> dict:
-    """解析文件、切片、建索引，写进 SQLite。
-
-    params: {dbPath, profileId, kind, path}
-    returns: {documentId, chunkCount, qaCount, charCount}
-
-    中间事件（同 id，带 event 字段）：
-        {"status":"parsing","percent":0.05}
-        {"status":"chunking","percent":0.35}
-        {"status":"indexing","percent":0.7}
-    """
     cfg = RuntimeConfig.from_params(params)
     profile_id = _require_str(params, "profileId")
     kind = _require_str(params, "kind")
@@ -64,11 +45,6 @@ def doc_ingest(params: dict) -> dict:
 
 @method("doc.delete")
 def doc_delete(params: dict) -> dict:
-    """删除文档，级联删除其所有 chunks。
-
-    params: {dbPath, documentId}
-    returns: {deleted: true}
-    """
     cfg = RuntimeConfig.from_params(params)
     document_id = _require_str(params, "documentId")
 
@@ -84,11 +60,6 @@ def doc_delete(params: dict) -> dict:
 
 @method("doc.preview")
 def doc_preview(params: dict) -> dict:
-    """预览文档切片（不返回 term_freqs，界面用不上）。
-
-    params: {dbPath, documentId, limit?}
-    returns: {chunks: [{ordinal, text}]}
-    """
     cfg = RuntimeConfig.from_params(params)
     document_id = _require_str(params, "documentId")
 
@@ -108,11 +79,6 @@ def doc_preview(params: dict) -> dict:
 
 @method("doc.list")
 def doc_list(params: dict) -> dict:
-    """列出某档案下的所有文档。
-
-    params: {dbPath, profileId}
-    returns: {documents: DocumentMeta[]}
-    """
     cfg = RuntimeConfig.from_params(params)
     profile_id = _require_str(params, "profileId")
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 自绘下拉：原生 select 的弹层无法跟随深色主题，所以用按钮 + 浮层实现 */
 import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 
 const props = defineProps<{
@@ -33,7 +32,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
     <button class="sel__btn tap" :class="{ 'sel__btn--open': open }" @click="open = !open">
       <span class="sel__label">{{ current }}</span>
       <svg class="sel__chev" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-        <path d="m2.6 4.6 3.4 3.4 3.4-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        <path
+          d="m2.6 4.6 3.4 3.4 3.4-3.4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
 
@@ -47,8 +52,21 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
           @click="pick(o.value)"
         >
           <span>{{ o.label }}</span>
-          <svg v-if="o.value === modelValue" viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
-            <path d="m2.8 7.4 2.8 2.8 5.8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <svg
+            v-if="o.value === modelValue"
+            viewBox="0 0 14 14"
+            width="13"
+            height="13"
+            aria-hidden="true"
+          >
+            <path
+              d="m2.8 7.4 2.8 2.8 5.8-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </li>
       </ul>
@@ -136,7 +154,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 .pop-enter-active,
 .pop-leave-active {
-  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease);
+  transition:
+    opacity 0.16s var(--ease),
+    transform 0.16s var(--ease);
 }
 
 .pop-enter-from,

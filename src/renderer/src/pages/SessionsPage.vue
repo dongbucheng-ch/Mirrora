@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * 会话页：所有面试准备的入口。
- *
- * 数据来源：stores/sessions.ts —— 它是 profiles 的派生视图。
- * 这个页面只做「把列表画出来 + 把手势变成动作」。
- */
 import { computed, onMounted } from 'vue'
 import { sessions, selectSession, removeSession, activeId } from '../stores/sessions'
 import { state, loadProfiles } from '../stores/documents'
@@ -20,7 +14,6 @@ const sorted = computed(() => [...sessions.value].sort((a, b) => b.updatedAt - a
 
 const readyCount = computed(() => sessions.value.filter((s) => s.status === 'ready').length)
 
-/** 删除前确认 —— 会级联删掉该档案下的所有文档与切片，不可撤销 */
 async function confirmRemove(s: InterviewSession): Promise<void> {
   const ok = window.confirm(
     `删除「${s.name}」？\n\n这会同时删除该档案下的 ${s.docs.jd + s.docs.resume + s.docs.extra} 份资料、\n所有切片与索引，无法撤销。`
@@ -48,7 +41,6 @@ function docTotal(s: InterviewSession): number {
 }
 
 onMounted(() => {
-  // 直接从 ?view=rag 之类的入口进来时，profiles 可能还没加载
   if (!state.profiles.length) void loadProfiles()
 })
 </script>
@@ -56,7 +48,6 @@ onMounted(() => {
 <template>
   <div class="page scroll-thin">
     <div class="inner">
-      <!-- 抬头 -->
       <header class="hero">
         <h1 class="hero__title">mirrora</h1>
         <p class="hero__sub">
@@ -66,7 +57,6 @@ onMounted(() => {
       </header>
 
       <div class="grid">
-        <!-- 左列：启动 -->
         <section class="col">
           <h2 class="col__title">启动</h2>
 
@@ -135,7 +125,6 @@ onMounted(() => {
           </p>
         </section>
 
-        <!-- 右列：最近 -->
         <section class="col">
           <h2 class="col__title">最近</h2>
 
@@ -206,7 +195,6 @@ onMounted(() => {
 .inner {
   max-width: 940px;
   margin: 0 auto;
-  /* 上下留白加大：原来 18px 顶部让标题贴着标题栏 */
   padding: 28px 40px 56px;
 }
 
@@ -231,7 +219,6 @@ onMounted(() => {
 .grid {
   display: grid;
   grid-template-columns: 1fr 1.1fr;
-  /* 双栏间距 44 → 64：原来两列文字离得太近，读起来像一张表 */
   gap: 64px;
   align-items: start;
 }
@@ -251,7 +238,6 @@ onMounted(() => {
   color: var(--text-1);
 }
 
-/* ---------- 启动动作 ---------- */
 .act {
   display: flex;
   align-items: center;
@@ -271,7 +257,6 @@ onMounted(() => {
   color: var(--text-1);
 }
 
-/* 主操作：只有它带边框，视觉上排第一 */
 .act--primary {
   background: var(--chip);
   border: 1px solid var(--stroke-2);
@@ -310,8 +295,6 @@ onMounted(() => {
   color: var(--text-1);
 }
 
-/* 副说明放次行，不再挤在同一行右侧 —— 原来右侧的 "上传 JD、简历..." 
-   和主文案在视觉上同等显眼，削弱了主操作 */
 .act__hint {
   display: block;
   margin-top: 2px;
@@ -320,7 +303,6 @@ onMounted(() => {
   color: var(--text-3);
 }
 
-/* ---------- 会话列表 ---------- */
 .list {
   margin: 0;
   padding: 0;
@@ -429,8 +411,6 @@ onMounted(() => {
   color: var(--danger);
 }
 
-/* 说明文字：不用气泡/边框，靠留白与字号区分层级。
-   原来那个蓝色描边气泡抢了「新建面试」的视觉重心。 */
 .footnote {
   margin: 22px 0 0;
   padding-left: 11px;

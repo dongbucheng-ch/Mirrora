@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 快捷键设置：录制 + 冲突检测 + 恢复默认 */
 import { computed } from 'vue'
 import { settings } from '../../stores/settings'
 import { DEFAULT_SETTINGS } from '../../types'
@@ -12,7 +11,6 @@ const groups = [
   { key: 'interview' as const, title: '面试内快捷键', desc: '只在面试页生效' }
 ]
 
-/** 找出重复绑定的 accelerator */
 const conflicts = computed(() => {
   const seen = new Map<string, string[]>()
   for (const s of settings.shortcuts) {
@@ -55,12 +53,7 @@ function restore(section: 'all' | 'group', key?: string): void {
       </span>
     </aside>
 
-    <SettingGroup
-      v-for="g in groups"
-      :key="g.key"
-      :title="g.title"
-      :desc="g.desc"
-    >
+    <SettingGroup v-for="g in groups" :key="g.key" :title="g.title" :desc="g.desc">
       <SettingRow
         v-for="s in settings.shortcuts.filter((x) => x.group === g.key)"
         :key="s.id"

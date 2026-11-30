@@ -1,7 +1,3 @@
-"""protocol 层单测。
-
-只测纯函数，不碰 stdin/stdout —— 管道行为用 echo 手工验证更直接。
-"""
 
 from __future__ import annotations
 
@@ -43,7 +39,7 @@ def test_params_must_be_object() -> None:
 def test_response_is_json_serializable_and_keeps_chinese() -> None:
     res = dispatch({"id": "5", "method": "nope", "params": {}})
     encoded = json.dumps(res, ensure_ascii=False)
-    assert "未知方法" in encoded  # 中文没被转义
+    assert "未知方法" in encoded  
 
 
 def test_ping_is_registered() -> None:
@@ -51,7 +47,6 @@ def test_ping_is_registered() -> None:
 
 
 def test_empty_list_params_is_rejected() -> None:
-    """回归测试：params 为 [] 曾被 or {} 骗过类型检查，静默执行成功。"""
     res = dispatch({"id": "6", "method": "ping", "params": []})
     assert res["ok"] is False
     assert res["error"]["code"] == "BAD_PARAMS"

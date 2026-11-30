@@ -74,23 +74,18 @@ export type SessionEventPayload =
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
 
 export interface RendererApi {
-  /* 窗口 */
   setFillScreen(on: boolean): Promise<{ ok: boolean; on: boolean }>
   getFillScreen(): Promise<{ on: boolean }>
   onFillScreenChange(cb: (on: boolean) => void): () => void
 
-  /* engine */
   enginePing(): Promise<Result<{ pong: true }>>
   engineMigrate(dbPath: string): Promise<Result<{ userVersion: number; tables: string[] }>>
   engineIsAvailable(): Promise<boolean>
 
-  /* dialog */
   pickFiles(): Promise<Result<{ paths: string[] }>>
 
-  /** 开发期调试：把渲染层的 console.log 转到主进程终端 */
   __engineLog(line: string): void
 
-  /* profile —— 契约见 docs/03 §2：均返回裸数组/裸对象 */
   profileList(): Promise<Result<ProfileSummary[]>>
   profileCreate(input: { name: string; targetRole?: string }): Promise<Result<ProfileSummary>>
   profileUpdate(input: {
@@ -100,7 +95,6 @@ export interface RendererApi {
   }): Promise<Result<ProfileSummary>>
   profileDelete(profileId: string): Promise<Result<{ deleted: true }>>
 
-  /* doc —— docList 返回裸数组 */
   docList(profileId: string): Promise<Result<DocumentMeta[]>>
   docIngest(input: {
     profileId: string
@@ -111,7 +105,6 @@ export interface RendererApi {
   docPreview(documentId: string): Promise<Result<{ chars: string[]; chunkCount: number }>>
   onDocProgress(cb: (e: DocProgressEvent) => void): () => void
 
-  /* retrieval */
   retrievalSearch(input: {
     profileId: string
     query: string
@@ -119,7 +112,6 @@ export interface RendererApi {
     topK?: number
   }): Promise<Result<{ chunks: RetrievedChunk[] }>>
 
-  /* scoring */
   validateEvidence(input: {
     answer: string
     dimensions: DimensionScore[]
@@ -133,7 +125,6 @@ export interface RendererApi {
     }>
   >
 
-  /* session */
   sessionStart(input: {
     profileId: string
     preset: 'quick' | 'standard'
@@ -155,7 +146,6 @@ export interface RendererApi {
   }): Promise<Result<{ accepted: true; state: string | null }>>
   onSessionEvent(cb: (e: SessionEventPayload) => void): () => void
 
-  /* voice */
   asrStart(locale?: string): Promise<Result<{ format: string }>>
   asrWarmup(): Promise<Result<{ ready: boolean }>>
   asrIsReady(): Promise<{ ready: boolean }>
@@ -165,7 +155,6 @@ export interface RendererApi {
   onAsrTranscript(cb: (e: { text: string; isFinal: boolean }) => void): () => void
   onAsrError(cb: (e: { message: string }) => void): () => void
 
-  /* tts（面试官播报） */
   ttsWarmup(): Promise<Result<{ ready: boolean; engine: 'sovits' | 'cosyvoice2' | 'say' | null }>>
   ttsStatus(): Promise<
     Result<{ ready: boolean; engine: 'sovits' | 'cosyvoice2' | 'say' | null; error: string | null }>
@@ -175,9 +164,7 @@ export interface RendererApi {
     text: string
   }): Promise<Result<{ spoken: boolean; seq: number; estimatedMs: number }>>
   ttsInterrupt(): Promise<Result<{ interrupted: true }>>
-  /** 播放队列放空后回执，主进程据此推进状态机（asking → listening） */
   ttsPlaybackDone(input: { turnId: string }): void
-  /** 渲染层诊断（打到主进程终端），用于定位"面试官不出声" */
   ttsDebug(message: string): void
   onTtsAudio(
     cb: (e: { seq: number; turnId: string; pcmBase64: string; sampleRate: number }) => void
@@ -186,7 +173,6 @@ export interface RendererApi {
   onTtsPhase(cb: (e: { phase: string; message?: string }) => void): () => void
   onTtsError(cb: (e: { message: string }) => void): () => void
 
-  /* settings (LLM) */
   settingsGetLlm(): Promise<Result<PublicLlmConfig>>
   settingsSetLlm(patch: Partial<LlmConfigInput>): Promise<Result<PublicLlmConfig>>
   settingsClearKey(): Promise<Result<{ cleared: true }>>

@@ -1,4 +1,3 @@
-"""profile 的业务逻辑：新建/更新 + 资料齐全度聚合。"""
 
 from __future__ import annotations
 
@@ -23,7 +22,6 @@ def _to_dict(row) -> dict:
 def save_profile(
     cfg: RuntimeConfig, *, profile_id: str | None, name: str, target_role: str | None
 ) -> dict:
-    """有 id 就更新，没有就新建。返回 profile 字典。"""
     conn = connect(cfg.db_path)
     ts = now_iso()
 
@@ -40,14 +38,13 @@ def save_profile(
             )
 
         row = repo.get_profile(conn, profile_id)
-        assert row is not None   # 刚插入/更新过，必然存在
+        assert row is not None   
         return _to_dict(row)
     finally:
         conn.close()
 
 
 def list_profiles(cfg: RuntimeConfig) -> list[dict]:
-    """列出所有档案，带资料齐全度（docs/01 §F1）。"""
     conn = connect(cfg.db_path)
     try:
         out = []
@@ -67,7 +64,6 @@ def list_profiles(cfg: RuntimeConfig) -> list[dict]:
 
 
 def delete_profile_by_id(cfg: RuntimeConfig, profile_id: str) -> None:
-    """删除档案及其全部资料。不存在时抛 NotFound。"""
     conn = connect(cfg.db_path)
     try:
         if repo.delete_profile(conn, profile_id) == 0:

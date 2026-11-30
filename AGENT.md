@@ -147,7 +147,21 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 
 ### 注释
 
-本项目注释以「为什么这么做」为主，记录踩过的坑与实测数据。修改相关模块时保留这类注释，不要压缩成一句功能描述。
+**源码里不写说明性注释**（ADR-0003）。理由、实测数据与被否决的方案写进 `docs/decisions/`，
+代码只表达「做什么」。改代码要查「为什么」时先翻对应 ADR，别在代码里补注释。
+
+允许且仅允许功能性指令：`/// <reference>`、`@ts-ignore`、`eslint-disable`、`noqa`、
+`type: ignore`、`pragma: no cover`、`fmt:`。
+
+执行方式：
+
+| 语言 | 检查 | 配置 |
+|---|---|---|
+| TS / Vue | `npx eslint src`（规则 `mirrora/no-comments`） | `eslint-rules/no-comments.js` |
+| Python | `.venv/bin/python scripts/comment-audit/check_py.py` | 标准库实现，不新增依赖 |
+
+采取 ratchet：`eslint-comments-baseline.json` 记录每个文件允许残留的条数，**只降不升**。
+清理注释用 `/delete-comment`（`.claude/skills/delete-comment/SKILL.md`）。
 
 ### Skills 索引
 
@@ -256,7 +270,7 @@ cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
 
 - 环境若带 `ELECTRON_RUN_AS_NODE`，Electron 会被当普通 Node 进程跑。
 - 必须用 `.dev-app` bundle 启动，否则麦克风权限的 TCC 记录会错乱（`scripts/ensure-dev-app.sh` 负责重建 bundle 与签名）。
-- 依据：`package.json` scripts、`src/main/index.ts` 权限注释。
+- 依据：`package.json` scripts、ADR-0014 D2。
 
 ### 2. `IS_DEV` 不能用 `app.isPackaged` 判断
 
@@ -278,9 +292,9 @@ cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
 
 ### 5. ASR 子进程：`ready` 前发音频会直接打挂进程
 
-协议是：`init` → `status:starting` → `ready` → 才能送 `audio`。`native/apple-speech/main.swift` 对非法消息直接 throw 退出。
+协议是：`init` → `status:starting` → `ready` → 才能送 `audio`。`asr-local` 对非法消息直接 throw 退出。
 
-依据：`src/main/voice/asr.ts` 顶部协议注释。
+依据：ADR-0004 D1。
 
 ### 6. ASR 历史重放：新 session 会重放上一轮全文
 
@@ -308,7 +322,7 @@ Apple SpeechAnalyzer 在 `flush` 后内部时间轴不清零，新 session 会�
 
 ### 11. 必须用 `ScriptProcessorNode`，不能用 `AudioWorklet`
 
-渲染层 CSP 是 `script-src 'self'`，拒绝 `blob:` 与 `data:`，`AudioWorklet.addModule()` 会静默失败（getUserMedia 成功但后面全卡住）。`useRecorder.ts` 顶部有完整说明。
+渲染层 CSP 是 `script-src 'self'`，拒绝 `blob:` 与 `data:`，`AudioWorklet.addModule()` 会静默失败（getUserMedia 成功但后面全卡住）。
 
 ### 12. 录音降采样的位置必须是「跨回调累加的绝对位置」
 
@@ -334,21 +348,17 @@ preload 用 `ipcRenderer.send`，main 若写成 `ipcMain.handle` 会静默丢弃
 
 `backend/app/scoring/evidence.py` 的 `normalize()` 去掉所有非单词字符并转小写，否则模型引用差一个逗号就被判编造。
 
-若开启了 LLM 纠错，**纠错结果只用于界面展示**；证据校验始终比对原始转写，且 LLM 纠错不得改写语义（只修正同音字/错字/漏字）。依据：`DEC-011`。
+若开启了 LLM 纠错，**纠错结果只用于界面展示**；证据校验始终比对原始转写，且 LLM 纠错不得改写语义（只修正同音字/错字/漏字）。依据：ADR-0009 D4。
 
-### 18. 两个 `10-` 前缀文档
-
-`docs/` 下同时存在 `10-视觉规范.md` 与 `10-tts语音方案与音色微调.md`。按编号找文件时必须先 `ls docs/`，不要假设编号唯一。
-
-### 19. `resources/asr-local` 与 `tts-local` 需要 `asarUnpack`
+### 18. `resources/asr-local` 与 `tts-local` 需要 `asarUnpack`
 
 打包后必须从 `app.asar.unpacked` 下的真实路径启动，不能用 `app.getAppPath()` 拼路径。`electron-builder.yml` 的 `asarUnpack` 需要覆盖这两个资源。
 
-### 20. 数据库迁移文件名不合规会直接报错
+### 19. 数据库迁移文件名不合规会直接报错
 
 `backend/app/store/migrate.py`：文件名须匹配 `^(\d{3})_.+\.sql$`，版本号重复也报错。不会静默跳过——这是刻意的（避免「加了迁移却没生效」）。
 
-### 21. 前端零测试，不要假设 `npm test` 可用
+### 20. 前端零测试，不要假设 `npm test` 可用
 
 `package.json` 无 test 脚本，`devDependencies` 无任何前端测试框架，`tests/unit`、`tests/e2e`、`tests/fixtures` 三个目录均为空。
 

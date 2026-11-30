@@ -1,10 +1,3 @@
-/**
- * 文档（doc）的引擎封装。
- *
- * 关键设计：ingestDocument 是唯一需要传 onProgress 的方法。
- *   docs/03 §4.3 明确「Python 侧实现全部在 ingest/，Node 只剩薄封装」。
- *   这里不重复任何解析/切片逻辑，只补 dbPath 并转发进度。
- */
 import { call, LONG_TIMEOUT_MS } from './client'
 import { dbPath } from './paths'
 import type { DocKind, DocStatus } from '../../shared/engine'
@@ -34,7 +27,6 @@ export interface IngestProgress {
   percent: number
 }
 
-/** Python 侧发的进度事件，percent 是 0-1，这里转成 0-100 给界面 */
 function toProgress(raw: unknown): IngestProgress | null {
   if (typeof raw !== 'object' || raw === null) return null
   const p = raw as Record<string, unknown>

@@ -1,4 +1,3 @@
-"""profiles 表的读写。数据层唯一的 SQL 出口。"""
 
 from __future__ import annotations
 
@@ -50,10 +49,6 @@ def update_profile(
 
 
 def doc_counts_by_kind(conn: sqlite3.Connection, profile_id: str) -> dict[str, int]:
-    """统计该档案下 ready 状态的各类型文档数。
-
-    只算 ready —— 失败的文档不构成「资料齐全」（docs/01 §F1）。
-    """
     rows = conn.execute(
         "SELECT kind, COUNT(*) AS n FROM documents "
         "WHERE profile_id = ? AND status = 'ready' GROUP BY kind",
@@ -66,6 +61,5 @@ def doc_counts_by_kind(conn: sqlite3.Connection, profile_id: str) -> dict[str, i
 
 
 def delete_profile(conn: sqlite3.Connection, profile_id: str) -> int:
-    """删除档案。documents / chunks / qa_items / sessions 由外键 CASCADE 带走。"""
     cur = conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
     return cur.rowcount

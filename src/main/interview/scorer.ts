@@ -1,25 +1,8 @@
-/**
- * 评分 —— LLM 打分 + 证据校验。
- *
- * ── 这一环为什么最复杂 ──────────────────────────────────────
- *   docs/05 §7 说证据校验是「整个产品最关键的约束」。
- *   模型很爱编引用（差一个逗号、改写半句话、把两处拼一起），
- *   所以每一条 evidence 都要拿去 Python 的 evidence.validate 过一遍，
- *   不合格的维度直接作废（score 置 0，comment 改写）。
- *
- * ── 为什么要重试一次 ────────────────────────────────────────
- *   docs/05 §7 的降级链：
- *     全部维度作废 → 重试 1 次（提示词追加"必须逐字引用"）
- *     → 再失败则该题 scoringFailed
- *   重试的意义在于：第一次失败往往是因为模型没意识到"逐字"的要求，
- *   明确提示一次通常就能过。
- */
 import type { LlmConfig } from '../llm/deepseek'
 import { chat, parseJson } from '../llm/deepseek'
 import { scoreTurn, type ScoreBaseline } from '../llm/prompts'
 import type { DimensionScore, Turn, TurnScore } from './types'
 
-/** 模型返回的评分结构（docs/06 §6） */
 interface RawScoreResult {
   dimensions?: {
     dimension?: string
@@ -34,15 +17,6 @@ interface RawScoreResult {
 const VALID_DIMENSIONS = new Set(['accuracy', 'structure', 'jd_fit', 'conciseness'])
 const VALID_SOURCES = new Set(['candidate', 'qa', 'jd', 'resume'])
 
-/**
- * 把模型输出规整成内部结构。
- *
- * 为什么要规整而不是直接用：
- *   模型会写出 score: "3.5"（字符串）、dimension: "Accuracy"（大小写）、
- *   甚至多给一个不存在的维度。这些都要在进入证据校验之前修掉，
- *   否则 Python 侧会因为 source 非法而把整条证据丢掉，
- *   而我们本来可以救回来。
- */
 function normalize(raw: RawScoreResult): DimensionScore[] {
   const out: DimensionScore[] = []
 
@@ -75,16 +49,10 @@ function normalize(raw: RawScoreResult): DimensionScore[] {
   return out
 }
 
-/**
- * 对单题打分。
- *
- * @returns 已过证据校验的 TurnScore；LLM 调用失败返回 null（调用方应重试或标记失败）
- */
 export async function scoreOneTurn(args: {
   cfg: LlmConfig
   turn: Turn
   baseline: ScoreBaseline
-  /** 证据校验函数。由 runner 注入（它持有引擎客户端）*/
   validateEvidence: (input: {
     answer: string
     dimensions: DimensionScore[]
@@ -98,7 +66,6 @@ export async function scoreOneTurn(args: {
 }): Promise<TurnScore | null> {
   const answer = args.turn.answer ?? ''
   if (!answer.trim()) {
-    // 跳过的题不打分
     return {
       turnId: args.turn.id,
       dimensions: [],
@@ -107,7 +74,6 @@ export async function scoreOneTurn(args: {
     }
   }
 
-  // 第一次尝试
   let result = await attemptScore(args, answer, false)
   if (!result) return null
 
@@ -118,7 +84,6 @@ export async function scoreOneTurn(args: {
     qaAnswer: args.baseline.qaAnswer ?? null
   })
 
-  // 全部作废 → 重试 1 次，追加"必须逐字引用"
   if (validated.turnFailed) {
     console.warn('[score] 证据全部作废，重试一次')
     const retry = await attemptScore(args, answer, true)
@@ -141,8 +106,6 @@ export async function scoreOneTurn(args: {
     dimensions: validated.dimensions,
     keyPoints: result.keyPoints,
     qaHit: !!args.baseline.qaAnswer,
-    // turnFailed 是「accuracy 与 structure 都无效」
-    // → 整题 scoring_failed，不计入总分但出现在报告里（docs/05 §7 第 5 条）
     scoringFailed: validated.turnFailed
   }
 }
@@ -164,19 +127,6 @@ async function attemptScore(
 
   try {
     const __t = Date.now()
-    /*
-     * thinking 必须是 'high'。
-     *
-     * 实测反证（3 题样本）：
-     *   high → 6636 / 6066 / 5042 / 3508 ms
-     *   low  → 13009 / 10075 / 7433 ms        ← 慢了近 2 倍！
-     *
-     * 原先假设"逐字引用是检索匹配、不需要推理"，错了。
-     * 降档后反而更慢，且证据校验更容易失败（触发重试会更慢）。
-     * 这个参数不要再动。
-     */
-    // thinking 用 cfg 里的（由 settings 的 thinkingScore 决定），
-    // 这里不硬编码 —— 硬编码会让设置页的选项失效。
     const res = await chat({ ...args.cfg, jsonMode: true }, [
       {
         role: 'system',

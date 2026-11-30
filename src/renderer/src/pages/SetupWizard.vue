@@ -1,14 +1,4 @@
 <script setup lang="ts">
-/**
- * 首次初始化向导 —— 三步，不可跳过关键项。
- *
- *   1 资料    传 JD（必需）、简历（必需）、其他（可选）
- *   2 配置    岗位名、面试长度、追问强度
- *   3 命名    给这次面试起个名字 → 开启
- *
- * 为什么必须三步：会话名是后续所有报告的主键，资料是出题与评分的依据。
- * 缺任何一项，面试都会退化成空对话，所以宁可多两步也不能省。
- */
 import { ref, computed } from 'vue'
 import type { PendingFile, Preset, FollowupLevel, UploadKind, InterviewSession } from '../types'
 import { createSession } from '../stores/sessions'
@@ -21,7 +11,6 @@ const emit = defineEmits<{
 const step = ref(0)
 const STEPS = ['上传资料', '面试配置', '命名并开始']
 
-/* ---------------- 资料 ---------------- */
 const files = ref<PendingFile[]>([])
 let uid = 0
 
@@ -32,7 +21,6 @@ const KIND_META: Record<UploadKind, { label: string; hint: string; required: boo
 }
 
 function addFiles(kind: UploadKind): void {
-  // 前端演示：直接生成一条虚拟文件记录，并模拟解析进度
   const names: Record<UploadKind, string[]> = {
     jd: ['字节-后端开发-JD.pdf', 'JD-补充说明.docx'],
     resume: ['张三-后端-2026校招.pdf', '张三-社招版.docx'],
@@ -52,7 +40,6 @@ function addFiles(kind: UploadKind): void {
   simulate(f)
 }
 
-/** 模拟解析 → 切片 → 就绪。接后端后换成 doc:progress 事件 */
 function simulate(f: PendingFile): void {
   let p = 0
   const tick = window.setInterval(() => {
@@ -84,7 +71,6 @@ function kb(size: number): string {
     : Math.round(size / 1024) + ' KB'
 }
 
-/* ---------------- 配置 ---------------- */
 const role = ref('')
 const preset = ref<Preset>('quick')
 const followup = ref<FollowupLevel>('standard')
@@ -100,13 +86,11 @@ const FOLLOWUP = [
   { value: 'pressure' as FollowupLevel, label: '压力', desc: '最多追 3 层' }
 ]
 
-/* ---------------- 命名 ---------------- */
 const name = ref('')
 const nameTouched = ref(false)
 const submitting = ref(false)
 const error = ref<string | null>(null)
 
-/** 自动建议名：岗位 + JD 文件名推断，用户可改 */
 const suggested = computed(() => {
   if (role.value) {
     const d = new Date()
@@ -126,7 +110,6 @@ const nameError = computed(() => {
 
 const canFinish = computed(() => !nameError.value)
 
-/* ---------------- 流程控制 ---------------- */
 function next(): void {
   if (step.value === 0 && !canNext1.value) return
   if (step.value === 1 && !role.value.trim()) return
@@ -138,15 +121,6 @@ function back(): void {
   else step.value -= 1
 }
 
-/**
- * 完成引导：新建档案，然后把它设为当前档案。
- *
- * 注意：资料计数不在这里手动写。
- * 之前那版是 createSession 后 updateSession({docs: {...}})，
- * 但 docs 是引擎算出来的派生值（profile.list 的 hasJd/resumeCount/qaCount），
- * 前端自己写一遍必然与库里不一致 —— 用户重启后数字就变了。
- * 现在只建档案，计数由引擎在下次 loadProfiles 时给。
- */
 async function finish(): Promise<void> {
   if (!canFinish.value || submitting.value) return
   submitting.value = true
@@ -176,18 +150,20 @@ function onNameFocus(): void {
 
 <template>
   <div class="wizard">
-    <!-- 步骤条 -->
     <nav class="steps">
-      <div v-for="(s, i) in STEPS" :key="s" class="steps__item"
-        :class="{ 'steps__item--on': i === step, 'steps__item--done': i < step }">
+      <div
+        v-for="(s, i) in STEPS"
+        :key="s"
+        class="steps__item"
+        :class="{ 'steps__item--on': i === step, 'steps__item--done': i < step }"
+      >
         <span class="steps__num tnum">{{ i < step ? '✓' : i + 1 }}</span>
-            <span class="steps__label">{{ s }}</span>
-            <span v-if="i < STEPS.length - 1" class="steps__line" />
+        <span class="steps__label">{{ s }}</span>
+        <span v-if="i < STEPS.length - 1" class="steps__line" />
       </div>
     </nav>
 
     <div class="body scroll-thin">
-      <!-- ============ 1 资料 ============ -->
       <div v-if="step === 0" class="pane">
         <header class="pane__head">
           <h2 class="pane__title">上传这次面试要用的资料</h2>
@@ -197,8 +173,12 @@ function onNameFocus(): void {
         </header>
 
         <div class="slots">
-          <section v-for="(meta, kind) in KIND_META" :key="kind" class="slot"
-            :class="{ 'slot--empty': countOf(kind) === 0 }">
+          <section
+            v-for="(meta, kind) in KIND_META"
+            :key="kind"
+            class="slot"
+            :class="{ 'slot--empty': countOf(kind) === 0 }"
+          >
             <div class="slot__head">
               <span class="slot__label">
                 {{ meta.label }}
@@ -207,7 +187,12 @@ function onNameFocus(): void {
               <span class="slot__hint">{{ meta.hint }}</span>
               <button class="slot__add tap" @click="addFiles(kind)">
                 <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                  <path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                  <path
+                    d="M7 2.6v8.8M2.6 7h8.8"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  />
                 </svg>
                 选择文件
               </button>
@@ -216,13 +201,33 @@ function onNameFocus(): void {
             <ul v-if="countOf(kind)" class="files">
               <li v-for="f in files.filter((x) => x.kind === kind)" :key="f.id" class="file">
                 <span class="file__ico" :data-status="f.status">
-                  <svg v-if="f.status === 'ready'" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                    <path d="m3 7.4 2.8 2.8L11 4.4" fill="none" stroke="currentColor" stroke-width="1.8"
-                      stroke-linecap="round" stroke-linejoin="round" />
+                  <svg
+                    v-if="f.status === 'ready'"
+                    viewBox="0 0 14 14"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m3 7.4 2.8 2.8L11 4.4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
                   </svg>
                   <svg v-else viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                    <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5"
-                      stroke-dasharray="22 10" stroke-linecap="round" />
+                    <circle
+                      cx="7"
+                      cy="7"
+                      r="5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-dasharray="22 10"
+                      stroke-linecap="round"
+                    />
                   </svg>
                 </span>
 
@@ -234,7 +239,12 @@ function onNameFocus(): void {
 
                 <button class="file__del tap" title="移除" @click="delFile(f.id)">
                   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-                    <path d="m3 3 6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    <path
+                      d="m3 3 6 6M9 3l-6 6"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                    />
                   </svg>
                 </button>
               </li>
@@ -255,7 +265,6 @@ function onNameFocus(): void {
         </p>
       </div>
 
-      <!-- ============ 2 配置 ============ -->
       <div v-else-if="step === 1" class="pane">
         <header class="pane__head">
           <h2 class="pane__title">这次面试怎么进行</h2>
@@ -264,10 +273,20 @@ function onNameFocus(): void {
 
         <div class="field">
           <label class="field__label">岗位名称</label>
-          <input v-model="role" class="input field__input" placeholder="例如：后端开发工程师" spellcheck="false" />
+          <input
+            v-model="role"
+            class="input field__input"
+            placeholder="例如：后端开发工程师"
+            spellcheck="false"
+          />
           <div class="chips">
-            <button v-for="r in ROLE_PRESETS" :key="r" class="chips__item" :class="{ 'chips__item--on': role === r }"
-              @click="role = r">
+            <button
+              v-for="r in ROLE_PRESETS"
+              :key="r"
+              class="chips__item"
+              :class="{ 'chips__item--on': role === r }"
+              @click="role = r"
+            >
               {{ r }}
             </button>
           </div>
@@ -276,8 +295,13 @@ function onNameFocus(): void {
         <div class="field">
           <label class="field__label">面试长度</label>
           <div class="cards">
-            <button v-for="p in PRESETS" :key="p.value" class="card" :class="{ 'card--on': preset === p.value }"
-              @click="preset = p.value">
+            <button
+              v-for="p in PRESETS"
+              :key="p.value"
+              class="card"
+              :class="{ 'card--on': preset === p.value }"
+              @click="preset = p.value"
+            >
               <span class="card__title">{{ p.label }}</span>
               <span class="card__desc">{{ p.desc }}</span>
             </button>
@@ -287,8 +311,13 @@ function onNameFocus(): void {
         <div class="field">
           <label class="field__label">追问强度</label>
           <div class="cards">
-            <button v-for="f in FOLLOWUP" :key="f.value" class="card" :class="{ 'card--on': followup === f.value }"
-              @click="followup = f.value">
+            <button
+              v-for="f in FOLLOWUP"
+              :key="f.value"
+              class="card"
+              :class="{ 'card--on': followup === f.value }"
+              @click="followup = f.value"
+            >
               <span class="card__title">{{ f.label }}</span>
               <span class="card__desc">{{ f.desc }}</span>
             </button>
@@ -296,7 +325,6 @@ function onNameFocus(): void {
         </div>
       </div>
 
-      <!-- ============ 3 命名 ============ -->
       <div v-else class="pane">
         <header class="pane__head">
           <h2 class="pane__title">给这次面试起个名字</h2>
@@ -305,14 +333,18 @@ function onNameFocus(): void {
 
         <div class="field">
           <label class="field__label">会话名称</label>
-          <input v-model="name" class="input field__input field__input--lg"
-            :class="{ 'field__input--bad': nameTouched && nameError }" :placeholder="suggested || '例如：字节 · 后端开发'"
-            spellcheck="false" @focus="onNameFocus" />
+          <input
+            v-model="name"
+            class="input field__input field__input--lg"
+            :class="{ 'field__input--bad': nameTouched && nameError }"
+            :placeholder="suggested || '例如：字节 · 后端开发'"
+            spellcheck="false"
+            @focus="onNameFocus"
+          />
           <p v-if="nameTouched && nameError" class="field__err">{{ nameError }}</p>
           <p v-else class="field__hint">最多 24 个字</p>
         </div>
 
-        <!-- 摘要：让用户最后确认一次自己选了什么都 -->
         <div class="summary">
           <div class="summary__row">
             <span class="summary__k">岗位</span>
@@ -327,30 +359,33 @@ function onNameFocus(): void {
           <div class="summary__row">
             <span class="summary__k">长度</span>
             <span class="summary__v">
-              {{PRESETS.find((p) => p.value === preset)?.label}}
-              · {{PRESETS.find((p) => p.value === preset)?.desc}}
+              {{ PRESETS.find((p) => p.value === preset)?.label }}
+              · {{ PRESETS.find((p) => p.value === preset)?.desc }}
             </span>
           </div>
           <div class="summary__row">
             <span class="summary__k">追问</span>
             <span class="summary__v">
-              {{FOLLOWUP.find((f) => f.value === followup)?.label}}
-              · {{FOLLOWUP.find((f) => f.value === followup)?.desc}}
+              {{ FOLLOWUP.find((f) => f.value === followup)?.label }}
+              · {{ FOLLOWUP.find((f) => f.value === followup)?.desc }}
             </span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 底部动作 -->
     <footer class="foot">
       <button class="btn btn--ghost" @click="back">
         {{ step === 0 ? '取消' : '上一步' }}
       </button>
       <span class="foot__gap" />
       <span class="foot__step tnum">第 {{ step + 1 }} / 3 步</span>
-      <button v-if="step < 2" class="btn btn--primary"
-        :disabled="(step === 0 && !canNext1) || (step === 1 && !role.trim())" @click="next">
+      <button
+        v-if="step < 2"
+        class="btn btn--primary"
+        :disabled="(step === 0 && !canNext1) || (step === 1 && !role.trim())"
+        @click="next"
+      >
         下一步
       </button>
       <button v-else class="btn btn--primary" :disabled="!canFinish" @click="finish">
@@ -368,7 +403,6 @@ function onNameFocus(): void {
   min-height: 0;
 }
 
-/* ---------- 步骤条 ---------- */
 .steps {
   display: flex;
   align-items: center;
@@ -436,7 +470,6 @@ function onNameFocus(): void {
   flex: 0 0 auto;
 }
 
-/* ---------- 主体 ---------- */
 .body {
   flex: 1 1 auto;
   min-height: 0;
@@ -466,7 +499,6 @@ function onNameFocus(): void {
   color: var(--text-3);
 }
 
-/* ---------- 资料槽 ---------- */
 .slots {
   display: flex;
   flex-direction: column;
@@ -645,7 +677,6 @@ function onNameFocus(): void {
   color: var(--text-2);
 }
 
-/* ---------- 配置字段 ---------- */
 .field {
   margin-bottom: 22px;
 }
@@ -716,7 +747,6 @@ function onNameFocus(): void {
   box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
-/* 选项卡片 */
 .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -761,7 +791,6 @@ function onNameFocus(): void {
   color: var(--text-3);
 }
 
-/* ---------- 摘要 ---------- */
 .summary {
   border-radius: var(--r-card);
   background: var(--bg-inset);
@@ -794,7 +823,6 @@ function onNameFocus(): void {
   text-align: right;
 }
 
-/* ---------- 底部 ---------- */
 .foot {
   flex: 0 0 auto;
   display: flex;

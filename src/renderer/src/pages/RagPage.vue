@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * RAG 资料库页 —— 所有会话共享的文档中心。
- *
- * 数据来源：Python 引擎（stores/documents.ts）。
- * 这个页面只做「把 store 的状态画出来 + 把手势变成 store 的方法调用」，
- * 不含业务判断（docs/17 的页面层约定）。
- */
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { DocKind } from '../types'
 import {
@@ -37,7 +30,6 @@ const STATUS_META: Record<string, { label: string; tone: string }> = {
 
 const query = ref('')
 const filter = ref<'all' | DocKind>('all')
-/** 入库进度（0-100）。null 表示当前没有任务在跑。 */
 const progress = ref<{ status: string; percent: number } | null>(null)
 const busy = ref(false)
 
@@ -57,7 +49,6 @@ const FILTERS: { value: 'all' | DocKind; label: string }[] = [
   { value: 'qa', label: '问答' }
 ]
 
-/** 订阅入库进度。主进程推过来的是 { path, status, progress } */
 let unsubscribe: (() => void) | null = null
 onMounted(() => {
   unsubscribe = window.api.onDocProgress((e) => {
@@ -68,7 +59,6 @@ onMounted(() => {
 onUnmounted(() => unsubscribe?.())
 
 function ago(iso: string): string {
-  // 引擎返回 ISO8601 带时区（'2026-11-27T01:49:13+08:00'）
   const ts = Date.parse(iso)
   if (Number.isNaN(ts)) return ''
   const h = Math.floor((Date.now() - ts) / 3600000)
@@ -81,7 +71,6 @@ function ago(iso: string): string {
 async function add(): Promise<void> {
   if (busy.value) return
 
-  // 没有档案时先建一个 —— 否则引擎返回 NOT_FOUND
   if (!state.activeProfileId) {
     const ok = await createProfile('默认档案')
     if (!ok) return
@@ -93,8 +82,6 @@ async function add(): Promise<void> {
   busy.value = true
   progress.value = { status: 'parsing', percent: 0 }
   try {
-    // TODO(界面): 让用户选 kind（JD/简历/问答）。当前统一按 resume 入库，
-    // 用户可在行上看到类型标签。引擎支持三种 kind，只是这里还没做选择器。
     const res = await ingestDocuments('resume', picked.data.paths)
     if (!res.ok) state.error = res.message ?? '入库失败'
   } finally {
@@ -164,7 +151,6 @@ async function remove(id: string): Promise<void> {
       </div>
     </header>
 
-    <!-- 入库进度。只有 busy 时出现 -->
     <div v-if="progress" class="progress">
       <div class="progress__bar" :style="{ width: (progress.percent || 0) + '%' }" />
       <span class="progress__label">
@@ -172,7 +158,6 @@ async function remove(id: string): Promise<void> {
       </span>
     </div>
 
-    <!-- 引擎错误。不自动消失 —— 用户需要能读到失败原因 -->
     <div v-if="state.error" class="err">
       <span class="err__text">{{ state.error }}</span>
       <button class="err__close" @click="state.error = null">×</button>
@@ -345,7 +330,6 @@ async function remove(id: string): Promise<void> {
   border-color: var(--accent-line);
 }
 
-/* 筛选 */
 .filters {
   display: flex;
   align-items: center;
@@ -389,7 +373,6 @@ async function remove(id: string): Promise<void> {
   color: var(--accent-hi);
 }
 
-/* 列表 */
 .content {
   flex: 1 1 auto;
   min-height: 0;

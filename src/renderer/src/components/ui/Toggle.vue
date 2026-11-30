@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** iOS/桌面通用开关：40×24 胶囊，关闭态为灰，开启态用 accent */
 const props = defineProps<{ modelValue: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
 

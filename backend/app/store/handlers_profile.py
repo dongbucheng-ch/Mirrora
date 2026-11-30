@@ -1,4 +1,3 @@
-"""profile.* 的 controller 层。"""
 
 from __future__ import annotations
 
@@ -17,11 +16,6 @@ def _require_str(params: dict, key: str) -> str:
 
 @method("profile.save")
 def profile_save(params: dict) -> dict:
-    """新建或更新档案（有 id 就更新，没有就新建）。
-
-    params: {dbPath, profile: {id?, name, targetRole?}}
-    returns: {profile: {...}}
-    """
     cfg = RuntimeConfig.from_params(params)
 
     raw = params.get("profile")
@@ -47,22 +41,12 @@ def profile_save(params: dict) -> dict:
 
 @method("profile.list")
 def profile_list(params: dict) -> dict:
-    """列出所有档案，带资料齐全度。
-
-    params: {dbPath}
-    returns: {profiles: [...]}
-    """
     cfg = RuntimeConfig.from_params(params)
     return {"profiles": list_profiles(cfg)}
 
 
 @method("profile.delete")
 def profile_delete(params: dict) -> dict:
-    """删除档案，级联删除其文档、切片、题库与会话。
-
-    params: {dbPath, profileId}
-    returns: {deleted: true}
-    """
     cfg = RuntimeConfig.from_params(params)
     profile_id = _require_str(params, "profileId")
     delete_profile_by_id(cfg, profile_id)

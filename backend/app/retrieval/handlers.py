@@ -1,4 +1,3 @@
-"""retrieval.search 的 controller 层：参数校验 → 调 service。"""
 
 from __future__ import annotations
 
@@ -7,7 +6,6 @@ from ..core.errors import BadParams
 from ..core.protocol import method
 from .service import DEFAULT_TOP_K, search_chunks
 
-# 与 documents 表的 CHECK 约束一致
 VALID_KINDS = frozenset({"jd", "resume", "qa"})
 
 
@@ -20,11 +18,6 @@ def _require_str(params: dict, key: str) -> str:
 
 @method("retrieval.search")
 def retrieval_search(params: dict) -> dict:
-    """按 query 检索某档案下的切片。
-
-    params: {dbPath, profileId, query, kinds?, topK?}
-    returns: {chunks: [{chunkId, text, kind, score, rank, source}]}
-    """
     cfg = RuntimeConfig.from_params(params)
     profile_id = _require_str(params, "profileId")
     query = _require_str(params, "query")

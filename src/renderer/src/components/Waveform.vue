@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 电平波形：22 根细条，正弦包络，颜色继承父级 */
 import { computed } from 'vue'
 
 const props = defineProps<{ level: number; active: boolean }>()
@@ -41,7 +40,9 @@ const bars = computed(() => {
   border-radius: 1px;
   background: currentColor;
   opacity: 0.4;
-  transition: height 0.08s linear, opacity 0.18s var(--ease);
+  transition:
+    height 0.08s linear,
+    opacity 0.18s var(--ease);
 }
 
 .wave--on .wave__bar {

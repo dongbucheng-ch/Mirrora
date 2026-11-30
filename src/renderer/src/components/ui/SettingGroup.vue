@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** 设置分组：卡片 + 组标题 + 分隔线由行自身负责 */
 defineProps<{ title?: string; desc?: string }>()
 </script>
 
