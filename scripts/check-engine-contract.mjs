@@ -15,15 +15,25 @@ if (!block) {
 const tsMethods = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
 
 const venv = resolve(root, '.venv/bin/python')
-const python = existsSync(venv) ? venv : 'python3'
+const python = process.env.PYTHON || (existsSync(venv) ? venv : 'python3')
 
-const out = execFileSync(python, ['-m', 'app'], {
-  cwd: resolve(root, 'backend'),
-  input: JSON.stringify({ id: '1', method: 'engine.manifest', params: {} }) + '\n',
-  encoding: 'utf8',
-  timeout: 120_000,
-  stdio: ['pipe', 'pipe', 'pipe']
-})
+let out
+try {
+  out = execFileSync(python, ['-m', 'app'], {
+    cwd: resolve(root, 'backend'),
+    input: JSON.stringify({ id: '1', method: 'engine.manifest', params: {} }) + '\n',
+    encoding: 'utf8',
+    timeout: 120_000,
+    stdio: ['pipe', 'pipe', 'pipe']
+  })
+} catch (err) {
+  const stderr = String(err.stderr ?? '')
+  const lastLine = stderr.trim().split('\n').pop() ?? ''
+  console.error(`check-engine-contract: 无法启动 Python 引擎（${python}）`)
+  if (lastLine) console.error('  ' + lastLine)
+  console.error('  需要 Python 3.11+，并安装 backend/requirements.txt')
+  process.exit(1)
+}
 
 const line = out.split('\n').find((l) => l.trim().startsWith('{'))
 if (!line) {
