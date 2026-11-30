@@ -1,0 +1,9 @@
+[core]
+project_name = "mirrora"
+output_folder = "{project-root}/_bmad-output"
+
+[modules.core-tools]
+design_system = "src/renderer/src/styles/theme.css"
+
+[modules.method]
+repo_topology = "monorepo"
