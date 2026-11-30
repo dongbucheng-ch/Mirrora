@@ -38,7 +38,7 @@ mode: freeform
 | 文档与指令卫生 | **破损** | `AGENTS.md` 三段里两段是错的；`README.md` 约 40% 路径不存在 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
 | 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
-| 反馈回路与守卫 | **摩擦** | 无前端测试、契约自检从未被调用；lint 与 CI 已于 2026-11-30 补齐 |
+| 反馈回路与守卫 | **摩擦** | 契约自检从未被调用；lint / CI / `reduce` 测试已于 2026-11-30 补齐 |
 
 ### 三处最耗注意力的泄漏
 
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 2 —— 前端测试设施与首批特征测试。** lint（Slice 0）与 CI（Slice 1）已完成；下一个缺口是 6,785 行渲染层代码零测试。
+**Slice 3 —— 契约类型单一来源（AD-1）。** Slice 0–2 已完成；下一个缺口是 5 种契约类型散在 2–4 处各自漂移。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -78,7 +78,7 @@ mode: freeform
 | 类型检查 | `npm run typecheck` | **通过** —— 0 error |
 | Lint | `npm run lint` | **通过** —— 0 error / 7 warning（2026-11-30 修复后） |
 | Python 测试 | `pytest -q`（backend） | **通过** —— 191 个用例 |
-| 前端测试 | — | **无**（未安装 runner，`tests/` 为空） |
+| 前端测试 | `npm test` | **通过** —— 31 个用例（2026-11-30 新增） |
 | CI | `.github/workflows` | **存在**（2026-11-30 新增，双向门禁自测通过） |
 | 注释 ratchet | `npm run lint:comments` | 存在，基线文件已入库 |
 
@@ -231,7 +231,7 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 | ESLint | ✅ 0 error / 7 warning（原 24 error 已修复） | 基线已转绿 |
 | 注释 ratchet | ✅ 生效，基线为 0 | 任何新增说明性注释都会失败 |
 | Python 测试 | ✅ 191 个，`pytest -q` | 确定性 |
-| 前端测试 | ❌ 无 | 每次渲染层改动只能靠人手验证 |
+| 前端测试 | ✅ vitest，31 个用例（`machine.reduce` 全覆盖） | 纯逻辑层改动可本地验证；渲染层组件仍无测试 |
 | CI | ✅ 已加（`.github/workflows/ci.yml`），双向门禁自测通过 | 推送即自动检查 |
 | 引擎契约检查 | ❌ `method_manifest()` 在 `protocol.py` 已定义，但**零调用方** | TS 与 Python 之间的漂移无法被发现 |
 
@@ -276,12 +276,42 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 - Python 版本 `3.11`，与本地 `3.11.15` 一致
 - 两个 job 独立，任一失败即整体失败
 
-### Slice 2 — 前端测试设施与首批特征测试
+### Slice 2 — 前端测试设施与首批特征测试 ✅ **已完成 2026-11-30**
 
 **目标**：安装 vitest，填充 `tests/unit`，为 `machine.reduce`（唯一的大型纯模块）编写特征测试。
 **为什么**：渲染层 6,785 行、零测试。`reduce` 今天就可测，且下游一切都依赖它。
 **门槛**：`npm test` 能跑；`reduce` 覆盖全部 14 种事件。
-**验证**：`npm test`
+**验证**：✅ `npm test` → 31 个用例全部通过。
+
+**落地内容**：
+
+| 文件 | 作用 |
+|---|---|
+| `vitest.config.ts` | `include: tests/**/*.test.ts`，node 环境 |
+| `tsconfig.test.json` | 让 `npm run typecheck` 覆盖测试文件 |
+| `tests/unit/machine.test.ts` | 31 个特征测试，覆盖 14 种事件 |
+| `package.json` | 新增 `test` / `test:watch` / `typecheck:test` 脚本 |
+
+**覆盖矩阵**（14 种事件全部覆盖）：
+
+| 事件 | 覆盖点 |
+|---|---|
+| `START` | created→preparing；非 created 被忽略 |
+| `PREPARED` | 追加首题、phaseUsed+1、产出 askQuestion+speak |
+| `TTS_DONE` | asking→listening；`withVoice=false` 不产出 listen；过期 turnId 被忽略 |
+| `PTT_DOWN` | asking 抢话→listening+stopSpeak；listening 返回原快照；transcribing 被忽略 |
+| `PTT_UP` | listening→transcribing；asking 被忽略 |
+| `ASR_FINAL` | 空文本回 listening+notice+listen；非空提交答案；displayText 映射 |
+| `TYPE_ANSWER` | 文字作答提交，answerSource='text' |
+| `NEXT_TURN` | 无状态守卫，任意状态可追加 |
+| `SKIP` | 标记 skipped→scoring，仅 stopListen |
+| `FOLLOWUP` | 追加追问题、depth+1、idx 不变 |
+| `FINISH` / `ABORT` | 任意状态可触发，清空 currentTurnId |
+| `ERROR` | 任意非终态可进入；error 非终态可被 FINISH 迁出 |
+| 终态守卫 | finished/aborted 忽略一切非 ERROR；ERROR 仍被接受 |
+| ignore 语义 | 返回同一快照对象 + 恰好一条 warn notice |
+
+**门禁自测**：在干净副本中故意改坏一个断言 → `npm test exit=1`，CI 变红。
 
 ### Slice 3 — 契约类型单一来源（AD-1）
 
