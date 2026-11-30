@@ -1,4 +1,4 @@
-# AGENT.md
+# AGENTS.md
 
 ## 项目简介
 
@@ -17,8 +17,9 @@ mirrora 是一款本地运行的求职面试模拟桌面应用。用户导入目
 | 数据库 | SQLite（仅 Python 侧读写） | `backend/app/store/schema/` |
 | 大模型 | DeepSeek API（OpenAI 兼容协议） | `src/main/llm/deepseek.ts` |
 | 语音识别 | Apple Speech 子进程（`resources/asr-local`） | `src/main/voice/asr.ts` |
-| 语音合成 | GPT-SoVITS → CosyVoice2 → `say` 三级降级 | `src/main/voice/tts.ts:231` |
-| 测试 | pytest 9.2.0（仅 Python；前端无测试框架） | `backend/requirements.txt` |
+| 语音合成 | GPT-SoVITS → CosyVoice2 → `say` 三级降级 | `src/main/voice/tts.ts:159` |
+| 测试 | pytest 9.2.0（Python）+ vitest 3（前端） | `backend/requirements.txt`、`vitest.config.ts` |
+| CI | GitHub Actions（Node + Python 两个 job） | `.github/workflows/ci.yml` |
 
 架构原则：**Vue 只画界面，Node 只调度与联网，Python 只做确定性计算。**
 
@@ -63,18 +64,21 @@ mirrora/
 │   │   ├── retrieval/         tokenize / bm25 / textfix / service / handlers
 │   │   ├── scoring/           evidence（证据校验纯函数）+ handlers
 │   │   └── store/             connection / migrate / schema / 档案仓储
-│   ├── tests/                 pytest 测试（8 个文件）
+│   ├── tests/                 pytest 测试（9 个文件）
 │   └── requirements.txt
 ├── resources/                 运行时资源
 │   ├── asr-local              Apple Speech 可执行文件（需 asarUnpack）
 │   ├── tts-local/             TTS Python 引擎
 │   └── icon.png
-├── tests/                     前端测试目录（unit/e2e/fixtures 均为空）
-├── scripts/                   ensure-dev-app.sh / make-icons.sh / asr-verify / tts-verify
-├── docs/                      规格文档（product/ 为产品层，project-baseline/ 为审计基线）
+├── tests/                     前端测试（unit/，vitest）
+├── scripts/                   ensure-dev-app.sh / make-icons.sh / asr-verify / tts-verify /
+│                              comment-audit / check-engine-contract.mjs
+├── docs/                      流程与决策（见下表）
+├── _bmad/ _bmad-output/       BMad 工程根与审计产物
+├── .github/workflows/ci.yml   CI
 ├── dist/ out/ .dev-app/       构建产物，不手改
 ├── electron.vite.config.ts / electron-builder.yml / package.json
-└── tsconfig.json / tsconfig.node.json / tsconfig.web.json / eslint.config.mjs
+└── tsconfig.json / tsconfig.node.json / tsconfig.web.json / tsconfig.test.json / eslint.config.mjs
 ```
 
 模块职责边界：
@@ -85,7 +89,17 @@ mirrora/
 | Main | 窗口、子进程、LLM 调用、事件流、会话编排 | PDF 解析、中文分词、BM25、直接写 SQL |
 | Python | 文件解析、切片、分词、BM25、证据校验、SQLite | 发起网络请求、调用 LLM、管理窗口 |
 
-需要展开业务细节时查 `docs/` 下的 ADR（`decisions/`）、缺陷记录（`issues/`）与基线（`baseline/`），不要写进本文件。
+`docs/` 的内容分工：
+
+| 目录 | 内容 |
+|---|---|
+| `docs/decisions/` | ADR，**技术决策的唯一权威** |
+| `docs/issues/` | 缺陷记录（0012 起为本次改造新增） |
+| `docs/process/` | 改造流程定义（9 步 5 门禁） |
+| `docs/records/` | 流程各步骤的记录 |
+| `docs/baseline/` | 基线产物 |
+
+需要展开业务细节时查上述目录，不要写进本文件。
 
 ## 编码规范
 
@@ -140,8 +154,8 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 ### 数据与密钥
 
 - SQLite 只由 Python 读写；不要在 Node 引入 `better-sqlite3` 之类的写入方案。
-- API Key 由 `src/main/llm/config-store.ts` 用 `safeStorage` 加密，落盘到 `userData/llm-key.bin`。
-- 非敏感配置落 `userData/llm-config.json`（明文）。
+- API Key 由 `src/main/llm/config-store.ts` 用 `safeStorage` 加密，落盘到 Electron 的 `app.getPath('userData')/llm-key.bin`。
+- 非敏感配置落 `app.getPath('userData')/llm-config.json`（明文）。
 - 密钥永不回传渲染层，只回 `hasApiKey`。
 - 渲染层设置存 `localStorage`，key 为 `mirrora.settings.v1`。
 
@@ -190,10 +204,16 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 | `npm run dev` | 启动开发环境（先跑 `dev:identity` 造 .dev-app，再 `electron-vite dev`） |
 | `npm start` | 预览构建产物 |
 | `npm run build` | 类型检查 + 构建 |
-| `npm run typecheck` | 类型检查（= `typecheck:node` + `typecheck:web`） |
+| `npm run typecheck` | 类型检查（node + web + test 三份配置） |
+| `npm run typecheck:test` | 仅检查测试文件 |
 | `npm run typecheck:node` | 主进程 + preload + shared |
 | `npm run typecheck:web` | 渲染层（vue-tsc） |
-| `npm run lint` | ESLint |
+| `npm test` | 前端单测（vitest） |
+| `npm run test:watch` | 前端单测，watch 模式 |
+| `npm run check:engine-contract` | 比对 TS 与 Python 的方法注册是否一致 |
+| `npm run lint` | ESLint（含注释 ratchet） |
+| `npm run lint:comments` | Python 侧注释 ratchet |
+| `npm run comments:inventory` | 统计说明性注释条数 |
 | `npm run format` | Prettier 格式化 |
 | `npm run dev:bare` | 跳过 dev:identity 直接起 electron-vite |
 | `npm run build:unpack` | 生成未签名 app |
@@ -223,8 +243,9 @@ curl -s -o /dev/null -w '%{http_code}' https://api.deepseek.com/models   # 401 =
 ### 提交前必检
 
 ```bash
-npm run typecheck && npm run lint && npm run build
+npm run typecheck && npm run lint && npm test && npm run build
 cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
+npm run check:engine-contract                 # 改过引擎方法时必跑
 ```
 
 ## 禁止事项
@@ -255,7 +276,7 @@ cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
 - 禁止在面试过程中向用户展示分数（分数只在报告中出现）。
 - 禁止保留无法引用用户原句的扣分项（证据校验不通过则该维度作废，不是降置信度）。
 - 禁止用回声消除绕过半双工锁。
-- 禁止修改接口契约后只改一侧（`shared/engine.ts` ↔ `backend/app` 必须同步）。
+- 禁止修改接口契约后只改一侧（`src/shared/engine.ts` ↔ `backend/app` 必须同步）。
 
 ### 工程
 
@@ -266,104 +287,6 @@ cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
 
 ## 容易踩的坑
 
-以下每条都有代码依据，改相关模块前先看。
-
-### 1. `npm run dev` 不能替换成 `npx electron-vite dev`
-
-`dev` 脚本是 `dev:identity` + `env -u ELECTRON_RUN_AS_NODE ELECTRON_EXEC_PATH=$PWD/.dev-app/mirrora.app/Contents/MacOS/mirrora electron-vite dev`。
-
-- 环境若带 `ELECTRON_RUN_AS_NODE`，Electron 会被当普通 Node 进程跑。
-- 必须用 `.dev-app` bundle 启动，否则麦克风权限的 TCC 记录会错乱（`scripts/ensure-dev-app.sh` 负责重建 bundle 与签名）。
-- 依据：`package.json` scripts、ADR-0014 D2。
-
-### 2. `IS_DEV` 不能用 `app.isPackaged` 判断
-
-`.dev-app/mirrora.app` 在 Electron 看来是已打包应用，`app.isPackaged` 为 true。直接用会导致：页面空白（走 loadFile 而非 dev server）、引擎走 PyInstaller 分支起不来、渲染层 console 转发失效。
-
-正确判据（`src/main/env.ts:22`）：`!!process.env['ELECTRON_RENDERER_URL'] || !app.isPackaged`。
-
-### 3. 引擎 spawn 判据是「产物是否存在」，不是 `isPackaged`
-
-`src/main/engine/client.ts:82-92`：打包期找 `process.resourcesPath/mirrora-engine`，不存在则回退开发期 `repoRoot/.venv/bin/python -m app`。
-
-`findRepoRoot()` 从 `app.getAppPath()` 向上找含 `backend/` 与 `.venv/` 的目录（最多 8 层）——因为 `.dev-app` 下的 app.asar 里没有这些。
-
-### 4. Python 模块名是 `app`，不是 `mirora_sidecar` 或 `mirrora_sidecar`
-
-真实入口：`backend/app/__main__.py`，运行 `cd backend && python -m app`。
-
-旧文档与 `package.json` 的 `sidecar` / `sidecar:install` 脚本曾写成 `python3 -m mirrora_sidecar` 与 `python/requirements.txt`，均指向不存在的路径。
-
-### 5. ASR 子进程：`ready` 前发音频会直接打挂进程
-
-协议是：`init` → `status:starting` → `ready` → 才能送 `audio`。`asr-local` 对非法消息直接 throw 退出。
-
-依据：ADR-0004 D1。
-
-### 6. ASR 历史重放：新 session 会重放上一轮全文
-
-Apple SpeechAnalyzer 在 `flush` 后内部时间轴不清零，新 session 会把历史文本原样重放（实测 R1 33 字、R2 55 字含前 33 字）。
-
-处理：客户端记 `prevHistoryText`，每轮用 `sliceReplayedText()` 切前缀（`src/main/voice/asr-slice.ts`）。切完为空必须返回空串，**不能返回 raw**——那会把上一轮原文当本轮答案提交。
-
-### 7. ASR 只发 `isFinal=false`，只等 final 会永远拿不到文本
-
-`SpeechTranscriber.progressiveTranscription` 预设从不给 final。所以 `asr.ts` 记录最新文本（无论是否 final）+ `committedFinals` 累积，并用 LCS 相似度（阈值 0.6）判定同段重述。
-
-### 8. TTS `start()` 必须合并回调，不能覆盖
-
-`tts.ts` 里是 `events = { ...events, ...evts }`。曾写成 `events = evts` 且在 `if (child) return` 之后赋值，导致第二次调用（warmup）时 `onAudio` 没注册——音频一块都没离开主进程，界面「面试官不出声」。
-
-### 9. TTS 的 `seq` 是「代」，抢话后旧代音频必须两侧都丢
-
-`interrupt()` 把 `currentSeq` 置 -1；main 侧 `handleLine` 与渲染层 `useVoicePlayer.push()` 都校验 turnId/seq，任一侧漏掉就会听到上一句的尾巴。
-
-### 10. 渲染层 `AudioContext` 必须先由用户手势解锁
-
-没有用户激活时新建的 AudioContext 是 `suspended`，此时 `createBufferSource().start()` 不推进 currentTime，`onended` 也永不触发——表现为一句都不响且队列卡死。
-
-处理：`useVoicePlayer` 有 `unlock()`，`InterviewPage` 在首次 pointerdown/keydown 时调用（once）。
-
-### 11. 必须用 `ScriptProcessorNode`，不能用 `AudioWorklet`
-
-渲染层 CSP 是 `script-src 'self'`，拒绝 `blob:` 与 `data:`，`AudioWorklet.addModule()` 会静默失败（getUserMedia 成功但后面全卡住）。
-
-### 12. 录音降采样的位置必须是「跨回调累加的绝对位置」
-
-`useRecorder.ts` 里 `resamplePos` 每块结束减本块长度。若写成每块归零，48k/16k=3 时 `pos` 停在 4095、减 4096 得 -1，下一块循环体一次都不进——`onChunk` 永不触发，ASR 一个字收不到。
-
-### 13. 松手时要补静音、要等管线排空
-
-`useRecorder.stop()`：先等 120ms（ScriptProcessor 缓冲 4096 帧≈85ms 还在管线里），再送残留 `sendBuf`，最后补 500ms 静音（Apple Speech 靠静音断句，实测临界 300ms）。漏任一步都会吞掉最后一个词。
-
-### 14. `voice:asrChunk` 必须用 `ipcMain.on` 单向通道
-
-preload 用 `ipcRenderer.send`，main 若写成 `ipcMain.handle` 会静默丢弃所有音频块（日志里一条 pushPcm 都没有）。每秒约 10 次，也不该走请求-响应。
-
-### 15. `doc:ingest` 是串行处理的，不要并行化
-
-`src/main/ipc/doc.ts:73-75`：并发入库会让同一 profile 的 chunks 交错写库，且进度事件无法区分属于哪个文件。
-
-### 16. 引擎崩溃后不重放请求
-
-`client.ts:184-201`：进程退出时把所有 pending 请求以 `INTERNAL` 失败返回，最多重启 3 次。**绝不静默重放**——入库重放会造重复数据。
-
-### 17. 证据校验必须先归一化，且用「原始转写」
-
-`backend/app/scoring/evidence.py` 的 `normalize()` 去掉所有非单词字符并转小写，否则模型引用差一个逗号就被判编造。
-
-若开启了 LLM 纠错，**纠错结果只用于界面展示**；证据校验始终比对原始转写，且 LLM 纠错不得改写语义（只修正同音字/错字/漏字）。依据：ADR-0009 D4。
-
-### 18. `resources/asr-local` 与 `tts-local` 需要 `asarUnpack`
-
-打包后必须从 `app.asar.unpacked` 下的真实路径启动，不能用 `app.getAppPath()` 拼路径。`electron-builder.yml` 的 `asarUnpack` 需要覆盖这两个资源。
-
-### 19. 数据库迁移文件名不合规会直接报错
-
-`backend/app/store/migrate.py`：文件名须匹配 `^(\d{3})_.+\.sql$`，版本号重复也报错。不会静默跳过——这是刻意的（避免「加了迁移却没生效」）。
-
-### 20. 前端零测试，不要假设 `npm test` 可用
-
-`package.json` 无 test 脚本，`devDependencies` 无任何前端测试框架，`tests/unit`、`tests/e2e`、`tests/fixtures` 三个目录均为空。
-
-现存测试只有 `backend/tests/`（pytest，8 个文件）。
+20 条跨模块陷阱（Electron 启动、ASR/TTS 时序、IPC 通道、迁移命名等）见
+[docs/pitfalls.md](docs/pitfalls.md)。**改 `src/main/voice/`、`src/main/engine/`、
+`src/main/interview/` 或 `backend/app/store/` 之前先过一遍。**

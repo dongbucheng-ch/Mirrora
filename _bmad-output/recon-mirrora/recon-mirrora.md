@@ -35,7 +35,7 @@ mode: freeform
 |---|---|---|
 | 仓库基线 | **合格** | 14,584 行，typecheck 干净，191 个 Python 测试；但只有 2 个提交、无 CI |
 | 模式一致性 | **摩擦** | 8 种契约类型已收敛（Slice 3）、死评分路径已删（Slice 4）；仍有两张错误码表与 `PHASE_LABEL` 多处副本 |
-| 文档与指令卫生 | **破损** | `AGENTS.md` 三段里两段是错的；`README.md` 约 40% 路径不存在 |
+| 文档与指令卫生 | **合格** | Slice 6 已重写 `AGENTS.md`（原文件名是 `AGENT.md`，从未被加载）与 `README.md`，路径零失效 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
 | 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
 | 反馈回路与守卫 | **合格** | lint / CI / `reduce` 测试 / 引擎契约自检均已于 2026-11-30 补齐；渲染层组件仍无测试 |
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 6 —— 重写 `AGENTS.md` 与 `README.md`。** Slice 0–5 已完成；下一个缺口是会话每次加载的指令文件描述了一个不存在的项目。
+**Slice 7 —— 拆分三个超大模块。** Slice 0–6 已完成；剩余的结构性问题集中在 `SetupWizard.vue`、`runner.ts`、`InterviewPage.vue`。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -107,7 +107,8 @@ mode: freeform
 | `README.md` | 153 |
 | `docs/` 合计 | 40 个 markdown 文件，176 KB |
 
-`AGENTS.md` 是唯一会被自动加载的指令文件。它仍在描述 `.agents/skills/` 与 `docs/architecture/`，两者都不存在。
+`AGENTS.md` 是唯一会被自动加载的指令文件 —— **但它在测量时还叫 `AGENT.md`（单数），Claude Code 从不加载这个名字**，
+所以整份指令此前是死文件。Slice 6 已改名并重写。
 
 ### 注释状态
 
@@ -394,12 +395,35 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 
 **顺带修掉的漂移**：`engine.manifest` 加入 `EngineMethods` 后，TS 侧的 13 个方法与 Python 侧 14 个（含新方法）首次完全对齐。此前 `ENGINE_METHODS` 根本不存在，没有任何机制发现漂移。
 
-### Slice 6 — 重写 `AGENTS.md` 与 `README.md`
+### Slice 6 — 重写 `AGENTS.md` 与 `README.md` ✅ **已完成 2026-11-30**
 
 **目标**：纠正 12 处以上不存在的路径，删除 `7f4654c` 之前的注释指引，与 `ADR-0003` 对齐。
 **为什么**：`AGENTS.md` 每次会话都会加载，而它三段里有两段是错的。
 **门槛**：两个文件里的每个路径都能解析。
-**验证**：脚本提取路径并逐个 `ls`。
+**验证**：✅ 脚本提取全部路径与 `file:line` 引用，逐个校验存在性与行号范围，零失效。
+
+**最重要的发现（比原判断严重得多）**：
+
+文件原名是 **`AGENT.md`（单数）**，而 Claude Code 自动加载的文件名是 `CLAUDE.md` 或 `AGENTS.md`（复数）。
+**这个文件从未被任何一次会话加载过。** 365 行项目指令、21 条坑、全部禁止事项，此前一直是死文件。
+
+处置：
+
+| 项 | 操作 |
+|---|---|
+| 文件名 | `git mv AGENT.md AGENTS.md` |
+| 失效引用 | 删除 `.agents/skills/`（5 个不存在的 skill）、`docs/architecture/`、`docs/product/`、`docs/project-baseline/` |
+| 结构树 | 补 `_bmad/`、`.github/`、`tests/`（已非空）、`scripts/` 新脚本、`tsconfig.test.json` |
+| 命令表 | 补 `test` / `test:watch` / `typecheck:test` / `check:engine-contract` / `lint:comments` / `comments:inventory` |
+| 坑 #20 | 从「前端零测试」改写为「只覆盖 `machine.reduce`，渲染层组件仍零测试」 |
+| 体积 | 393 → **292 行**：20 条坑拆到 `docs/pitfalls.md`（108 行），AGENTS.md 只留索引 |
+| 失效行号 | `env.ts:22` → `:3`；`client.ts:184-201` → `:133-145`；`tts.ts:231` → `:159` |
+
+`README.md`：从 153 行重写为 99 行，删除整棵与实际不符的历史目录树（约 40% 路径不存在）、
+删除指向 `docs/architecture/` 等 6 个缺失文件的阅读指引，改为「当前状态 + 文档怎么读 + 三条工作准则 + 快速开始 + 提交前必检」。
+
+**验证方式**：脚本提取三份文档（`AGENTS.md`、`README.md`、`docs/pitfalls.md`）中
+全部 markdown 链接、反引号路径与 `file:line` 引用，逐条判断存在性并比对总行数——零失效。
 
 ### Slice 7 — 拆分三个超大模块
 
