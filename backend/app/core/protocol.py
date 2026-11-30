@@ -55,6 +55,16 @@ def _ping(params: dict) -> dict:
     return {"pong": True}
 
 
+@method("engine.manifest")
+def _engine_manifest(params: dict) -> dict:
+    """返回本进程实际注册的全部方法名（扁平列表）。
+
+    Node 启动时用它比对 src/shared/engine.ts 的 ENGINE_METHODS，
+    任何一侧新增/删除方法而未同步都会立刻暴露。
+    """
+    return {"methods": registered_methods()}
+
+
 @method("db.migrate")
 def _db_migrate(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)

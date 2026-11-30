@@ -26,7 +26,8 @@
     "dev:identity": "bash scripts/ensure-dev-app.sh",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck:test": "tsc --noEmit -p tsconfig.test.json"
+    "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
+    "check:engine-contract": "node scripts/check-engine-contract.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

@@ -70,6 +70,11 @@ export interface DocProgressEvent {
 }
 
 export interface EngineMethods {
+  'engine.manifest': {
+    params: Record<string, never>
+    result: { methods: string[] }
+  }
+
   ping: {
     params: Record<string, never>
     result: { pong: true }
@@ -204,6 +209,23 @@ export interface RetrievedChunk {
   rank: number
   source: 'bm25' | 'vector'
 }
+
+export const ENGINE_METHODS = [
+  'engine.manifest',
+  'ping',
+  'db.migrate',
+  'profile.save',
+  'profile.list',
+  'profile.delete',
+  'doc.ingest',
+  'doc.list',
+  'doc.preview',
+  'doc.delete',
+  'retrieval.search',
+  'text.postprocess',
+  'text.invalidateLexicon',
+  'evidence.validate'
+] as const satisfies readonly EngineMethodName[]
 
 export type EngineMethodName = keyof EngineMethods
 export type ParamsOf<M extends EngineMethodName> = EngineMethods[M]['params']

@@ -257,6 +257,18 @@ app.whenReady().then(() => {
       await engine.call('ping', {})
       const { userVersion } = await engine.call('db.migrate', { dbPath: dbPath() })
       console.log(`[main] engine 就绪，schema v${userVersion}`)
+
+      const mismatch = await engine.verifyContract()
+      if (mismatch) {
+        console.error(
+          '[main] 引擎契约不一致！\n' +
+            `  TS 声明但 Python 未注册：${mismatch.onlyInTs.join(', ') || '（无）'}\n` +
+            `  Python 注册但 TS 未声明：${mismatch.onlyInPython.join(', ') || '（无）'}\n` +
+            '  修改 src/shared/engine.ts 的 ENGINE_METHODS 或 backend 的 @method 注册'
+        )
+      } else {
+        console.log('[main] 引擎契约一致')
+      }
     } catch (err) {
       console.warn('[main] engine 不可用：', (err as Error).message)
     }

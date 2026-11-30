@@ -38,7 +38,7 @@ mode: freeform
 | 文档与指令卫生 | **破损** | `AGENTS.md` 三段里两段是错的；`README.md` 约 40% 路径不存在 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
 | 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
-| 反馈回路与守卫 | **摩擦** | 契约自检从未被调用；lint / CI / `reduce` 测试已于 2026-11-30 补齐 |
+| 反馈回路与守卫 | **合格** | lint / CI / `reduce` 测试 / 引擎契约自检均已于 2026-11-30 补齐；渲染层组件仍无测试 |
 
 ### 三处最耗注意力的泄漏
 
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 5 —— 接上引擎契约自检。** Slice 0–4 已完成；下一个缺口是 `method_manifest()` 从未被调用，三处契约漂移无法被发现。
+**Slice 6 —— 重写 `AGENTS.md` 与 `README.md`。** Slice 0–5 已完成；下一个缺口是会话每次加载的指令文件描述了一个不存在的项目。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -233,7 +233,7 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 | Python 测试 | ✅ 191 个，`pytest -q` | 确定性 |
 | 前端测试 | ✅ vitest，31 个用例（`machine.reduce` 全覆盖） | 纯逻辑层改动可本地验证；渲染层组件仍无测试 |
 | CI | ✅ 已加（`.github/workflows/ci.yml`），双向门禁自测通过 | 推送即自动检查 |
-| 引擎契约检查 | ❌ `method_manifest()` 在 `protocol.py` 已定义，但**零调用方** | TS 与 Python 之间的漂移无法被发现 |
+| 引擎契约检查 | ✅ `engine.manifest` 方法 + `check:engine-contract`（启动时与 CI 双重把关） | 签名漂移仍靠人，但**方法名漂移已不可能** |
 
 ### 可以变成检查的文字规则
 
@@ -367,12 +367,32 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 
 **顺带确认**：`decideFollowup` 仍有 `score` 参数，但唯一调用方 `decideWithoutScore` 固定传 `null`，因此 `scoredWell` / `lowScore` 两条规则仍不可达。这是 Slice 4 未处理的部分——它属于 `planner` 的接口清理，单独留待后续。
 
-### Slice 5 — 接上引擎契约自检
+### Slice 5 — 接上引擎契约自检 ✅ **已完成 2026-11-30**
 
 **目标**：启动时调用 `method_manifest()`，与 `shared/engine.ts` 里的 `EngineMethods` 比对。
 **为什么**：已经存在三处漂移（`doc.ingest` 参数、`doc.ingest` 返回形状、`evidence.validate` 的 `turnFailed`）。这是让漂移变得不可能的最省力手段。
 **门槛**：故意让 TS 与 Python 不一致，启动时必须失败。
-**验证**：`npm run dev`，观察启动检查输出。
+**验证**：✅ 三处同时落地，双向自测通过。
+
+**落地内容**：
+
+| 层 | 实现 |
+|---|---|
+| Python | 新增 `@method("engine.manifest")`，返回 `{ methods: string[] }`（`protocol.py:58`） |
+| TS 契约 | `ENGINE_METHODS` 常量数组 + `as const satisfies readonly EngineMethodName[]`（`shared/engine.ts:208`），漏加方法时编译报错 |
+| 运行时 | `engine.verifyContract()`（`client.ts:242`）比对两侧；`main/index.ts` 启动时打印差异 |
+| CI 守卫 | `npm run check:engine-contract`（独立 Node 脚本，不起 Electron） |
+| 测试 | `tests/unit/engine-contract.test.ts`，无 Python 环境时自动 skip |
+
+**双向门禁自测**：
+
+| 操作 | 结果 |
+|---|---|
+| 正常状态 | `check-engine-contract: OK（14 个方法一致）` |
+| TS 侧加 `ghost.method` | `exit=1`，报「TS 声明但 Python 未注册：ghost.method」 |
+| 恢复后 | `exit=0` |
+
+**顺带修掉的漂移**：`engine.manifest` 加入 `EngineMethods` 后，TS 侧的 13 个方法与 Python 侧 14 个（含新方法）首次完全对齐。此前 `ENGINE_METHODS` 根本不存在，没有任何机制发现漂移。
 
 ### Slice 6 — 重写 `AGENTS.md` 与 `README.md`
 

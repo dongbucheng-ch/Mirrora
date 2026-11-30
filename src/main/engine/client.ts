@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IS_DEV } from '../env'
+import { ENGINE_METHODS } from '../../shared/engine'
 import type {
   ParamsOf,
   ResultOf,
@@ -231,6 +232,21 @@ export async function stop(): Promise<void> {
       resolve()
     })
   })
+}
+
+export interface ContractMismatch {
+  onlyInTs: string[]
+  onlyInPython: string[]
+}
+
+export async function verifyContract(): Promise<ContractMismatch | null> {
+  const res = await call('engine.manifest', {})
+  const python = new Set(res.methods)
+  const ts = new Set<string>(ENGINE_METHODS)
+  const onlyInTs = [...ts].filter((m) => !python.has(m)).sort()
+  const onlyInPython = [...python].filter((m) => !ts.has(m)).sort()
+  if (onlyInTs.length === 0 && onlyInPython.length === 0) return null
+  return { onlyInTs, onlyInPython }
 }
 
 export async function healthCheck(): Promise<boolean> {
