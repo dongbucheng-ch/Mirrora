@@ -59,7 +59,9 @@ export type ThemeMode = 'dark' | 'light'
 export type ProviderId = 'deepseek' | 'openai' | 'anthropic' | 'ollama' | 'custom'
 export type ThinkingLevel = 'disabled' | 'low' | 'high' | 'max'
 export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
-export type Preset = 'quick' | 'standard'
+import type { DocKind, Preset } from '../../shared/engine'
+
+export type { Preset } from '../../shared/engine'
 
 export interface ModelSettings {
   provider: ProviderId
@@ -86,7 +88,7 @@ export interface ProxySettings {
   bypassLocal: boolean
 }
 
-export type DocKind = 'jd' | 'resume' | 'qa'
+export type { DocKind } from '../../shared/engine'
 
 export type UploadKind = 'jd' | 'resume' | 'extra'
 

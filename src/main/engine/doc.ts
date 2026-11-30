@@ -1,19 +1,6 @@
 import { call, LONG_TIMEOUT_MS } from './client'
 import { dbPath } from './paths'
-import type { DocKind, DocStatus } from '../../shared/engine'
-
-export interface DocumentMeta {
-  id: string
-  kind: DocKind
-  filename: string
-  mime: string | null
-  bytes: number
-  charCount: number
-  chunkCount: number
-  status: DocStatus
-  error: string | null
-  createdAt: string
-}
+import type { DocumentMeta, DocKind, DocStatus } from '../../shared/engine'
 
 export interface IngestResult {
   documentId: string

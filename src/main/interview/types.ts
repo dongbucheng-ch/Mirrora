@@ -11,13 +11,14 @@ export type SessionState =
 
 export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
 
-export type Preset = 'quick' | 'standard'
+export type { Preset } from '../../shared/engine'
 
 export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
 
-export type Dimension = 'accuracy' | 'structure' | 'jd_fit' | 'conciseness'
-
 export type AnswerSource = 'voice' | 'text'
+
+import type { DimensionScore, Preset } from '../../shared/engine'
+export type { Dimension, DimensionScore, Evidence, EvidenceSource } from '../../shared/engine'
 
 export interface Turn {
   id: string
@@ -32,20 +33,6 @@ export interface Turn {
   answerSource: AnswerSource
   followupDepth: number
   skipped: boolean
-}
-
-export interface Evidence {
-  quote: string
-  source: 'candidate' | 'qa' | 'jd' | 'resume'
-  sourceRef: string
-}
-
-export interface DimensionScore {
-  dimension: Dimension
-  score: number
-  comment: string
-  evidence: Evidence[]
-  invalid?: boolean
 }
 
 export interface TurnScore {

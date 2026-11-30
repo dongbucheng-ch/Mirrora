@@ -1,37 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { Result } from '../shared/ipc'
-import type { DimensionScore, DocKind, RetrievedChunk } from '../shared/engine'
-
-export interface DocumentMeta {
-  id: string
-  kind: DocKind
-  filename: string
-  mime: string | null
-  bytes: number
-  charCount: number
-  chunkCount: number
-  status: 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'
-  error: string | null
-  createdAt: string
-}
-
-export interface ProfileSummary {
-  id: string
-  name: string
-  targetRole: string | null
-  createdAt: string
-  updatedAt: string
-  hasJd: boolean
-  resumeCount: number
-  qaCount: number
-}
-
-export interface DocProgressEvent {
-  path: string
-  status: string
-  progress: number
-}
+import type {
+  DimensionScore,
+  DocKind,
+  DocProgressEvent,
+  DocumentMeta,
+  ProfileSummary,
+  RetrievedChunk
+} from '../shared/engine'
 
 export interface PublicLlmConfig {
   baseUrl: string

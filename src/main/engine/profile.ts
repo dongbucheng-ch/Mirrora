@@ -1,19 +1,6 @@
 import { call } from './client'
 import { dbPath } from './paths'
-
-export interface Profile {
-  id: string
-  name: string
-  targetRole: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface ProfileSummary extends Profile {
-  hasJd: boolean
-  resumeCount: number
-  qaCount: number
-}
+import type { Profile, ProfileSummary } from '../../shared/engine'
 
 export async function list(): Promise<ProfileSummary[]> {
   const res = await call('profile.list', { dbPath: dbPath() })

@@ -34,7 +34,7 @@ mode: freeform
 | 维度 | 评分 | 依据 |
 |---|---|---|
 | 仓库基线 | **合格** | 14,584 行，typecheck 干净，191 个 Python 测试；但只有 2 个提交、无 CI |
-| 模式一致性 | **摩擦** | 5 种契约类型重复 2–4 份；两套评分路径（其中一套是死的）；两张错误码表 |
+| 模式一致性 | **摩擦** | 8 种契约类型已收敛到 1 处（Slice 3）；仍有两套评分路径（一套是死的）与两张错误码表 |
 | 文档与指令卫生 | **破损** | `AGENTS.md` 三段里两段是错的；`README.md` 约 40% 路径不存在 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
 | 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 3 —— 契约类型单一来源（AD-1）。** Slice 0–2 已完成；下一个缺口是 5 种契约类型散在 2–4 处各自漂移。
+**Slice 4 —— 删除死掉的评分路径（AD-2）。** Slice 0–3 已完成；下一个缺口是 `kind:'score'` 这条永不触发的路径还留着。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -313,12 +313,35 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 
 **门禁自测**：在干净副本中故意改坏一个断言 → `npm test exit=1`，CI 变红。
 
-### Slice 3 — 契约类型单一来源（AD-1）
+### Slice 3 — 契约类型单一来源（AD-1）✅ **已完成 2026-11-30**
 
 **目标**：从 `shared/engine.ts` 导出 `DocumentMeta`/`ProfileSummary`，删除 4 份本地副本，生成或删除 `preload/index.d.ts`。
 **为什么**：四份副本在可选性上已经不一致；每加一个新字段要改四处。
 **门槛**：AD-1 的 lint 规则通过；typecheck 干净。
-**验证**：`npm run typecheck && npm run lint`
+**验证**：✅ `npm run typecheck` 0 error、`npm run lint` 0 error、`npm test` 31 通过、pytest 191 通过。
+
+**收敛结果**（8 种契约类型，副本数全部降到 1）：
+
+| 类型 | 收敛前 | 收敛后 | 现在的位置 |
+|---|---|---|---|
+| `DocumentMeta` | 4 | **1** | `src/shared/engine.ts` |
+| `ProfileSummary` | 4 | **1** | `src/shared/engine.ts` |
+| `DocProgressEvent` | 2 | **1** | `src/shared/engine.ts` |
+| `DocKind` | 2 | **1** | `src/shared/engine.ts` |
+| `Preset` | 2 | **1** | `src/shared/engine.ts` |
+| `Dimension` | 2 | **1** | `src/shared/engine.ts` |
+| `Evidence` | 2 | **1** | `src/shared/engine.ts` |
+| `DimensionScore` | 2 | **1** | `src/shared/engine.ts` |
+| `Profile` | 1 | **1** | `src/shared/engine.ts`（新增） |
+
+**实现方式**：
+- 9 种类型统一在 `src/shared/engine.ts` 声明一次
+- `EngineMethods` 里 `profile.save`/`profile.list`/`doc.list` 的内联匿名形状改为引用命名类型
+- `main/interview/types.ts`、`renderer/src/types.ts` 改为**再导出**（`export type { X } from ...`），调用方零改动
+- `preload/index.d.ts` 与 `preload/index.ts` 都改为从 shared 导入
+
+**顺带修正的语义偏差**：
+原 `interview/types.ts` 的 `DimensionScore` 带 `invalid?: boolean`，而 `shared/engine.ts` 的版本没有——这正是四份副本漂移的实例。现在 `invalid` 并入唯一的 `DimensionScore`，`ValidatedDimension` 变为它的别名，两处 `DimensionScore & { invalid?: boolean }` 的交集写法一并消除。
 
 ### Slice 4 — 删除死掉的评分路径（AD-2）
 

@@ -59,7 +59,7 @@ export async function scoreOneTurn(args: {
     baseChunks: { id: string; text: string }[]
     qaAnswer?: string | null
   }) => Promise<{
-    dimensions: (DimensionScore & { invalid?: boolean })[]
+    dimensions: DimensionScore[]
     dropped: { quote: string; reason: string }[]
     turnFailed: boolean
   }>

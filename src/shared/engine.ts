@@ -30,9 +30,44 @@ export interface EngineRequest<P = Record<string, unknown>> {
   params?: P
 }
 
+export type Preset = 'quick' | 'standard'
+
 export type DocKind = 'jd' | 'resume' | 'qa'
 
 export type DocStatus = 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'
+
+export interface DocumentMeta {
+  id: string
+  kind: DocKind
+  filename: string
+  mime: string | null
+  bytes: number
+  charCount: number
+  chunkCount: number
+  status: DocStatus
+  error: string | null
+  createdAt: string
+}
+
+export interface Profile {
+  id: string
+  name: string
+  targetRole: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProfileSummary extends Profile {
+  hasJd: boolean
+  resumeCount: number
+  qaCount: number
+}
+
+export interface DocProgressEvent {
+  path: string
+  status: string
+  progress: number
+}
 
 export interface EngineMethods {
   ping: {
@@ -68,18 +103,7 @@ export interface EngineMethods {
 
   'profile.list': {
     params: { dbPath: string }
-    result: {
-      profiles: {
-        id: string
-        name: string
-        targetRole: string | null
-        createdAt: string
-        updatedAt: string
-        hasJd: boolean
-        resumeCount: number
-        qaCount: number
-      }[]
-    }
+    result: { profiles: ProfileSummary[] }
   }
 
   'doc.ingest': {
@@ -94,20 +118,7 @@ export interface EngineMethods {
 
   'doc.list': {
     params: { dbPath: string; profileId: string }
-    result: {
-      documents: {
-        id: string
-        kind: DocKind
-        filename: string
-        mime: string | null
-        bytes: number
-        charCount: number
-        chunkCount: number
-        status: DocStatus
-        error: string | null
-        createdAt: string
-      }[]
-    }
+    result: { documents: DocumentMeta[] }
   }
 
   'doc.preview': {
@@ -180,11 +191,10 @@ export interface DimensionScore {
   score: number
   comment: string
   evidence: Evidence[]
-}
-
-export interface ValidatedDimension extends DimensionScore {
   invalid?: boolean
 }
+
+export type ValidatedDimension = DimensionScore
 
 export interface RetrievedChunk {
   chunkId: string

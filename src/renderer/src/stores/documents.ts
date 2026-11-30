@@ -1,29 +1,5 @@
 import { reactive, computed } from 'vue'
-import type { DocKind } from '../types'
-
-export interface DocumentMeta {
-  id: string
-  kind: DocKind
-  filename: string
-  mime: string | null
-  bytes: number
-  charCount: number
-  chunkCount: number
-  status: 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'
-  error: string | null
-  createdAt: string
-}
-
-export interface ProfileSummary {
-  id: string
-  name: string
-  targetRole: string | null
-  createdAt: string
-  updatedAt: string
-  hasJd: boolean
-  resumeCount: number
-  qaCount: number
-}
+import type { DocKind, DocumentMeta, ProfileSummary } from '../../../shared/engine'
 
 export const state = reactive({
   profiles: [] as ProfileSummary[],
