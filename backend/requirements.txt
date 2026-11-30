@@ -13,6 +13,7 @@ pluggy==1.7.0
 pycparser==3.12
 pygments==2.21.0
 pypdfium2==5.15.2
+pypinyin==0.55.0
 pytest==9.2.0
 pytest-cov==7.1.0
 python-docx==1.2.0

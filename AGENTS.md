@@ -85,7 +85,7 @@ mirrora/
 | Main | 窗口、子进程、LLM 调用、事件流、会话编排 | PDF 解析、中文分词、BM25、直接写 SQL |
 | Python | 文件解析、切片、分词、BM25、证据校验、SQLite | 发起网络请求、调用 LLM、管理窗口 |
 
-需要展开业务细节时查 `docs/product/`（产品层）与 `docs/project-baseline/`（代码基线），不要写进本文件。
+需要展开业务细节时查 `docs/` 下的 ADR（`decisions/`）、缺陷记录（`issues/`）与基线（`baseline/`），不要写进本文件。
 
 ## 编码规范
 
@@ -163,19 +163,23 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 采取 ratchet：`eslint-comments-baseline.json` 记录每个文件允许残留的条数，**只降不升**。
 清理注释用 `/delete-comment`（`.claude/skills/delete-comment/SKILL.md`）。
 
+### 文档语言
+
+**所有 skill / 工具产出的报告文档一律用简体中文撰写。** 包括审计报告、规格、计划、评审结论。
+代码标识、路径、命令、类型名保留英文原文。
+
 ### Skills 索引
 
-以下开发规范已沉淀为项目级 Skills（项目内 `.agents/skills/`）。**当任务涉及下列领域时，先加载对应 Skill**：
+| 任务领域 | Skill | 来源 |
+|---|---|---|
+| 注释审计与清理 | `/delete-comment` | 项目内 `.claude/skills/delete-comment/` |
+| 代码库架构审查 | `improve-codebase-architecture` | `mattpocock/skills` 插件 |
+| 规格压力测试 | `grilling` | `mattpocock/skills` 插件 |
+| 领域模型与 ADR | `domain-modeling` | `mattpocock/skills` 插件 |
+| 测试先行 | `test-driven-development` | `obra/superpowers` 插件 |
+| 仓库架构审计（BMad） | `/bmad-agent-architect` | BMad（`_bmad/`） |
 
-| 任务领域 | Skill |
-|---|---|
-| 新增 / 修改 IPC 通道、引擎方法、外部 API、契约类型 | interface-design |
-| 新增 / 修改状态机、状态转换、终态、持久化映射 | state-machine-design |
-| 页面、组件、样式、设计令牌、交互状态、双主题 | ui-guidelines |
-| 错误分类、错误码、日志、重试与超时、用户提示 | error-handling |
-| 单元 / 契约 / 状态 / UI / E2E 测试、验收标准 | testing-standards |
-
-**具体技术规范以 `docs/architecture/` 中的权威文档为准**；Skills 只给执行流程与检查点，不复制规范数据。
+**技术决策以 `docs/decisions/` 中的 ADR 为准**，不是本文档。
 
 ## 常用命令
 
