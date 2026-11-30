@@ -7,6 +7,8 @@ import { usePtt } from '../lib/usePtt'
 import { settings } from '../stores/settings'
 import { startRecording, type RecorderHandle } from '../lib/useRecorder'
 import { useVoicePlayer } from '../lib/useVoicePlayer'
+import { applySessionEvent, type SessionView } from '../lib/sessionView'
+import type { SessionEventPayload } from '../../../shared/ipc'
 
 const props = defineProps<{ session: InterviewSession }>()
 
@@ -70,81 +72,47 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-let uid = 0
-function push(role: Message['role'], text: string, extra: Partial<Message> = {}): Message {
-  messages.value.push({ id: 'm' + ++uid, role, text, ...extra })
-  return messages.value[messages.value.length - 1]
+function currentView(): SessionView {
+  return {
+    state: state.value,
+    phase: phase.value,
+    turnIdx: turnIdx.value,
+    total: total.value,
+    messages: messages.value,
+    currentTurnId: currentTurnId.value,
+    listening: listening.value,
+    notice: notice.value,
+    errorMsg: errorMsg.value,
+    nextMessageId: uid
+  }
 }
 
-function onEvent(e: { type: string; [k: string]: unknown }): void {
-  switch (e.type) {
-    case 'session:ready':
-      total.value = Number(e.plannedTurns ?? total.value)
-      state.value = 'thinking'
-      break
+function adoptView(v: SessionView): void {
+  state.value = v.state
+  phase.value = v.phase
+  turnIdx.value = v.turnIdx
+  total.value = v.total
+  messages.value = v.messages
+  currentTurnId.value = v.currentTurnId
+  listening.value = v.listening
+  notice.value = v.notice
+  errorMsg.value = v.errorMsg
+}
 
-    case 'phase:changed':
-      phase.value = e.phase as Phase
-      break
+let uid = 1
 
-    case 'question:start': {
-      const text = String(e.text ?? '')
-      currentTurnId.value = String(e.turnId ?? '')
-      turnIdx.value = Number(e.idx ?? turnIdx.value)
-      phase.value = e.phase as Phase
-      state.value = 'speaking'
-      push('interviewer', text, {
-        phase: phase.value,
-        turn: turnIdx.value
-      })
-      break
+function onEvent(e: { type: string }): void {
+  const { next, effects } = applySessionEvent(currentView(), e as SessionEventPayload)
+  adoptView(next)
+  uid = next.nextMessageId
+
+  for (const effect of effects) {
+    if (effect.kind === 'ttsBegin') ttsPlayer.begin(effect.turnId)
+    else if (effect.kind === 'ttsClear') ttsPlayer.clearTurn(effect.turnId)
+    else if (effect.kind === 'stopClock' && clock) {
+      window.clearInterval(clock)
+      clock = null
     }
-
-    case 'tts:started':
-      ttsPlayer.begin(String(e.turnId ?? ''))
-      break
-
-    case 'tts:finished':
-      ttsPlayer.clearTurn(String(e.turnId ?? ''))
-      state.value = 'listening'
-      break
-
-    case 'listening:on':
-      listening.value = true
-      break
-
-    case 'listening:off':
-      listening.value = false
-      break
-
-    case 'answer:committed':
-      push('candidate', String(e.text ?? ''))
-      break
-
-    case 'followup:planned':
-      notice.value = `第 ${Number(e.depth ?? 1)} 次追问`
-      break
-
-    case 'session:finished':
-      state.value = 'idle'
-      notice.value = '面试结束'
-      if (clock) {
-        window.clearInterval(clock)
-        clock = null
-      }
-      break
-
-    case 'session:error':
-      errorMsg.value = String(e.message ?? '出错了')
-      state.value = 'idle'
-      break
-
-    case 'notice':
-      notice.value = String(e.message ?? '')
-      break
-
-    default:
-      break
   }
 }
 

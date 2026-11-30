@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { Result } from '../shared/ipc'
+import type { Result, SessionEventPayload } from '../shared/ipc'
+export type { SessionEventPayload } from '../shared/ipc'
 import type {
   DimensionScore,
   DocKind,
@@ -27,28 +28,6 @@ export interface LlmConfigInput {
   thinkingChat: 'disabled' | 'low' | 'high' | 'max'
   thinkingScore: 'disabled' | 'low' | 'high' | 'max'
 }
-
-export type SessionEventPayload =
-  | { type: 'session:ready'; sessionId: string; plannedTurns: number; phase: string }
-  | { type: 'phase:changed'; phase: string; label: string }
-  | {
-      type: 'question:start'
-      turnId: string
-      idx: number
-      phase: string
-      text: string
-      speaking: boolean
-    }
-  | { type: 'question:done'; turnId: string }
-  | { type: 'tts:started'; turnId: string }
-  | { type: 'tts:finished'; turnId: string }
-  | { type: 'listening:on'; turnId: string }
-  | { type: 'listening:off'; turnId: string; reason: 'released' | 'timeout' | 'cancel' }
-  | { type: 'answer:committed'; turnId: string; text: string; source: 'voice' | 'text' }
-  | { type: 'followup:planned'; turnId: string; depth: number }
-  | { type: 'session:finished'; sessionId: string; reportId: string }
-  | { type: 'session:error'; code: string; message: string; recoverable: boolean }
-  | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
 
 export const api = {
   setFillScreen(on: boolean): Promise<{ ok: boolean; on: boolean }> {
