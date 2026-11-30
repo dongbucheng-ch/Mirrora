@@ -1,81 +1,58 @@
-# mirrora 存量改造文档
+# mirrora 改造文档中心
 
-- 流程版本：v1（9 步 5 门禁，2026-11-30）
-- 生命周期：Brainstorm → Design → Plan → Execute → Verify → Ship
-- 改造性质：核心面试流程重定义 + 规范化随行；**不是**行为保持型重构
+- 流程版本：v2（B-only，2026-12-01）
 - 完整流程：[`docs/process/playbook.md`](process/playbook.md)
+- 范围决策：[`docs/decisions/0016-scope-b-only.md`](decisions/0016-scope-b-only.md)
 
----
+## 状态看板
 
-## 一、现状
+| 位置 | 状态 | 记录 |
+|---|---|---|
+| 0.1 结构测绘 | 🟨 大部分完成，缺架构地图 | [0.1-recon.md](records/0.1-recon.md) |
+| 0.2 产品基线 | ⬜ 未开始 | [0.2-product-baseline.md](records/0.2-product-baseline.md) |
+| 0.3 行为基线 | ⬜ 未开始 | [0.3-behavior-baseline.md](records/0.3-behavior-baseline.md) |
+| **G1a** 结构基线确认 | ⬜ 未通过 | — |
+| **G1b** 产品与行为基线确认 | ⬜ 未通过 | — |
+| 阶段 1 安全网 | 🟨 CI/ratchet 完成，契约测试不全 | [1-safety-net.md](records/1-safety-net.md) |
+| **G2** 门禁自测 | 🟨 做过双向验证，未正式记录 | — |
+| **SCOPE** 改造范围 | ✅ **B-only**（2026-12-01） | [ADR-0016](decisions/0016-scope-b-only.md) |
+| 轨道 A 规范化 | ⛔ 已关闭 | [A-track-closed.md](records/A-track-closed.md) |
+| **B 轨 Design** 目标流程规格 | ⬜ 未开始 | [B-design.md](records/B-design.md) |
+| **B 轨 Plan** 切片计划 | ⬜ 未开始 | [B-plan.md](records/B-plan.md) |
+| **G4** B 轨规格与计划确认 | ⬜ 未通过 | — |
+| **B 轨 Execute** 逐片重定义 | ⬜ 未开始 | [B-execute.md](records/B-execute.md) |
+| **G6** 重定义验收 | ⬜ 未通过 | — |
+| **G7** 发布审批 | ⬜ 未通过 | — |
+| **Ship** 交付 | ⬜ 未开始 | [ship.md](records/ship.md) |
+| **G8** 发布后确认 | ⬜ 未通过 | — |
 
-**当前进度**：流程定义已完成，**九个步骤全部尚未执行**。
+状态：⬜ 未开始 · 🟨 进行中 · ✅ 已完成 · ⛔ 关闭
 
-初步调研结论（待步骤 1–3 用命令重新核实）：
+## 已完成的前置卫生（Slice 0–7）
 
-| 结论 | 说明 |
-|---|---|
-| 工程基线 | 构建 exit 0、typecheck 0 error、pytest 191 通过、lint 项目侧 9 error/100 warning、6 moderate 漏洞、前端零测试、无 CI |
-| 架构承诺 | 三层边界、stdio 协议、SQLite 归属、密钥加密 **全部与代码一致** |
-| 产品缺口 | 复盘报告不存在；UI 只能导入 resume；`preset` 恒 quick（8 题） |
-| 关键隐患 | `tts.ts:80/312/317` 硬编码绝对路径，他人机器 TTS 不可用 |
+2026-11-30 至 12-01，在流程确定之前执行的一批技术卫生整改，按 ADR-0016 记为**前置卫生**，
+不再追溯补写 A 轨的 Design / Plan。明细见
+[`_bmad-output/recon-mirrora/recon-mirrora.md`](../_bmad-output/recon-mirrora/recon-mirrora.md) §Remediation backlog。
 
----
+摘要：lint 24 error → 0；新增 CI（Node + Python 双 job）；前端测试 0 → 49 用例；
+契约类型 8 种收敛到 1 处；死评分路径删除 159 行；引擎方法名契约自检；
+`AGENTS.md` 重写（原文件名 `AGENT.md` 从未被加载）；三个超大模块拆分。
 
-## 二、九步与门禁
+注意：其中的数字是当时的快照，**不作为 G1 基线**。
 
-| # | 步骤 | 生命周期 | 门禁 | 状态 |
-|---|---|---|---|---|
-| 1 | 项目侦察 | Brainstorm | — | ⬜ |
-| 2 | 产品基线重建 | Brainstorm | — | ⬜ |
-| 3 | 技术基线重建 | Brainstorm | **G1** | ⬜ |
-| 4 | 安全网 | 使能 | **G2** | ⬜ |
-| 5 | 存量 Spec 基线化 | Design | — | ⬜ |
-| 6 | 目标规格 | Design | — | ⬜ |
-| 7 | 切片计划与冻结 | Plan | **G3** | ⬜ |
-| 8 | 执行 | Execute | **G4** | ⬜ |
-| 9 | 交付 | Ship | **G5** | ⬜ |
-
-状态：⬜ 未开始 · 🟨 进行中 · ✅ 已完成 · ⛔ 阻塞
-
----
-
-## 三、Skill 分派总表（速查）
-
-| # | 步骤名 | 生命周期 | 必用 skill | 条件 skill |
-|---|---|---|---|---|
-| 1 | 项目侦察 | **Brainstorm** | `mattpocock/skills:improve-codebase-architecture` | `mattpocock/skills:research` |
-| 2 | 产品基线重建 | **Brainstorm** | **无**（人工 + Explore 子代理） | `obra/superpowers:brainstorming` |
-| 3 | 技术基线重建 | **Brainstorm** | `mattpocock/skills:domain-modeling` | `mattpocock/skills:diagnosing-bugs` |
-| 4 | 安全网 | **使能** | `obra/superpowers:test-driven-development` | — |
-| 5 | 存量 Spec 基线化 | **Design** | `github/spec-kit:/speckit-specify` | `mattpocock/skills:to-spec` |
-| 6 | 目标规格 | **Design** | `mattpocock/skills:grilling` | `mattpocock/skills:grill-with-docs` |
-| 7 | 切片计划与冻结 | **Plan** | `mattpocock/skills:to-tickets` | — |
-| 8 | 执行 | **Execute** | `mattpocock/skills:implement` | `mattpocock/skills:code-review` |
-| 9 | 交付 | **Ship** | `mattpocock/skills:pr` | `obra/superpowers:finishing-a-development-branch`、`mattpocock/skills:retro` |
-| 全程 | — | — | — | `mattpocock/skills:wayfinder` |
-
-**Verify 不设独立步骤**：分散在步骤 8 每片验证、G2 门禁自测、G4 试运行验收、G5 整体验收。
-
-详见 [playbook §2](process/playbook.md#二skill-分派总表)。
-
----
-
-## 四、目录
+## 目录
 
 | 路径 | 用途 |
 |---|---|
-| `docs/process/playbook.md` | 完整执行流程：九步详解、skill 分派、门禁、红线 |
-| `docs/records/step-N-*.md` | 九份步骤记录 |
-| `docs/baseline/` | 步骤 1–3 的基线产物 |
-| `docs/decisions/` | ADR（`0003` 起承接源码注释迁出的理由） |
-| `docs/issues/` | 本地缺陷清单（无远端仓库，Excuse 类注释对应的实现问题） |
-| `docs/CHANGELOG.md` | 文档变更记录 |
+| `docs/process/playbook.md` | 流程定义、门禁、红线、Skill 分派 |
+| `docs/records/` | 各阶段记录 |
+| `docs/baseline/` | 0.1–0.3 的基线产物 |
+| `docs/decisions/` | ADR，技术决策的唯一权威 |
+| `docs/issues/` | 缺陷清单 |
+| `docs/pitfalls.md` | 20 条跨模块陷阱 |
 
----
+## 下一步
 
-## 五、下一步
+**0.2 产品基线 → 0.3 行为基线 → G1b → B 轨 Design。**
 
-**步骤 1：项目侦察** —— 主 skill `improve-codebase-architecture`。
-
-> 重启会话后 skill 才可见。当前会话无法调用 superpowers 的 15 个 skill（插件刚启用，需重启）。
+B 轨的入口是 G1b，它一天不过，核心流程重定义就一天不能启动。

@@ -1,11 +1,7 @@
-# 步骤 8 · 执行
+# B 轨 Execute · 逐片重定义
 
 - 生命周期：**Execute**
-- 主 skill：`mattpocock/skills:implement`
-- 条件 skill：`mattpocock/skills:code-review`（每片合并前）
-- 状态：⬜ 未开始
-- 依赖：步骤 7（切片表）、G2（安全网）
-- 门禁：**G4**
+- 本文件记录逐片执行与验证。
 
 ## 目标
 

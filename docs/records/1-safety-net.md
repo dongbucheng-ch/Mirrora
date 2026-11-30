@@ -1,11 +1,7 @@
-# 步骤 4 · 安全网
+# 阶段 1 · 安全网
 
-- 生命周期：**使能（跨阶段）**
-- 主 skill：`obra/superpowers:test-driven-development`
-- 条件 skill：—
-- 状态：⬜ 未开始
-- 依赖：步骤 3 的量化基线
-- 门禁：**G2**
+- 生命周期：**使能（Design + Execute）**
+- 本文件记录 CI、ratchet 与不变量契约测试。
 
 ## 目标
 

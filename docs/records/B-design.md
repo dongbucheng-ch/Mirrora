@@ -1,11 +1,7 @@
-# 步骤 6 · 目标规格
+# B 轨 Design · 目标流程规格
 
 - 生命周期：**Design**
-- 主 skill：`mattpocock/skills:grilling`
-- 条件 skill：`mattpocock/skills:grill-with-docs`
-- 状态：⬜ 未开始
-- 依赖：步骤 5 的 Spec 基线
-- 门禁：并入 G3
+- 本文件记录目标流程、差异分析与 ADR。
 
 ## 目标
 

@@ -23,3 +23,14 @@
 
 - [ ] `/setup-matt-pocock-skills`（选本地文件模式）
 - [ ] 步骤 1 执行（主 skill `improve-codebase-architecture`）
+
+## 2026-12-01 · 流程 v2（B-only）
+
+- 重写 `docs/process/playbook.md`：三阶段双轨结构，G1 拆为 G1a（结构）/ G1b（产品+行为），
+  新增 SCOPE 节点，安全网拆「通用层 / 按轨补充层」，补齐失败回退边。
+- 新增 `docs/decisions/0016-scope-b-only.md`：本次范围定为 B-only，轨道 A 正式关闭。
+- 新增 `docs/records/A-track-closed.md`，删除 `step-5-spec-baseline.md`。
+- 记录文件按新编号重命名：`0.1-recon` / `0.2-product-baseline` / `0.3-behavior-baseline` /
+  `1-safety-net` / `B-design` / `B-plan` / `B-execute` / `ship`。
+- `docs/decisions/0002-process.md` 标记为已废止。
+- 重写 `docs/README.md` 看板，反映真实进度与 Slice 0–7 的定位（前置卫生，非基线）。

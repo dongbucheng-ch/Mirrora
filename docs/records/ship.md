@@ -1,11 +1,7 @@
-# 步骤 9 · 交付
+# Ship · 交付
 
 - 生命周期：**Ship**
-- 主 skill：`mattpocock/skills:pr`
-- 条件 skill：`obra/superpowers:finishing-a-development-branch`、`mattpocock/skills:retro`
-- 状态：⬜ 未开始
-- 依赖：G4 通过
-- 门禁：**G5**
+- 本文件记录发版、文档重生成与复盘。
 
 ## 目标
 
