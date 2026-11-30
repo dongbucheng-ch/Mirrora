@@ -15,7 +15,7 @@
 | [0005](0005-stale-doc-references.md) | 注释大量引用不存在的文档 | 中 | **已清除**（`7f4654c`） |
 | [0006](0006-method-manifest-not-enforced.md) | 引擎方法清单自检未落地 | 中 | **已修**（Slice 5） |
 | [0007](0007-setup-wizard-mock-ingest.md) | 引导向导为模拟入库 | 中 | 待修 |
-| [0008](0008-tts-dev-flag-wrong.md) | `tts.ts` 自定 `IS_DEV` 判据错误 | 高 | 待修 |
+| [0008](0008-tts-dev-flag-wrong.md) | `tts.ts` 自定 `IS_DEV` 判据错误 | 高 | **已修**（2026-12-01） |
 | [0009](0009-migrations-dir-alias.md) | `MIGRATIONS_DIR` 兼容别名长期保留 | 低 | 待确认 |
 | [0010](0010-rag-upload-kind-hardcoded.md) | RAG 页入库类型固定为 resume | 中 | 待修 |
 | [0011](0011-ptt-level-simulated.md) | PTT 电平为随机模拟 | 低 | 待修 |

@@ -1,8 +1,8 @@
 # 0008 · `tts.ts` 自定 `IS_DEV` 判据错误
 
 - 严重度：高
-- 状态：待修
-- 证据：`src/main/voice/tts.ts:6` 的 `const IS_DEV = !app.isPackaged`
+- 状态：已修（2026-12-01）
+- 证据：修复前 `src/main/voice/tts.ts:6` 的 `const IS_DEV = !app.isPackaged`；现为 `src/main/voice/tts.ts:6` 的 `import { IS_DEV } from '../env'`
 
 ## 现象
 
@@ -27,3 +27,22 @@ const IS_DEV = !app.isPackaged
 ## 修复方向
 
 改为 `import { IS_DEV } from '../env'`，删除本地定义。
+
+## 修复记录（2026-12-01）
+
+删除 `src/main/voice/tts.ts` 第 6 行的本地定义：
+
+```ts
+const IS_DEV = !app.isPackaged
+```
+
+改为：
+
+```ts
+import { IS_DEV } from '../env'
+```
+
+`env.ts` 不 import `voice/` 下任何模块，无循环依赖。
+`app` 仍被 `ttsScriptPath()` 与引擎路径查找使用，导入保留。
+
+验证：`npm run typecheck` 0 error、`npm run lint` 0 error、`npm test` 34 通过。

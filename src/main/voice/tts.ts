@@ -2,8 +2,7 @@ import { app } from 'electron'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-
-const IS_DEV = !app.isPackaged
+import { IS_DEV } from '../env'
 
 export interface TtsAudioChunk {
   seq: number
