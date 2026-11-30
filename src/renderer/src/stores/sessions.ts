@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import type { InterviewSession, Preset, SessionStatus, UploadKind } from '../types'
 import { state, activeProfile, loadProfiles, createProfile, selectProfile } from './documents'
 
-function toSession(p: (typeof state.profiles)[number]): InterviewSession {
+export function toSession(p: (typeof state.profiles)[number]): InterviewSession {
   const ready = p.hasJd && p.resumeCount > 0
   return {
     id: p.id,

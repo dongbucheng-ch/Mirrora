@@ -14,7 +14,7 @@
 | [0004](0004-qa-parser-unimplemented.md) | 题库（`qa`）解析未实现 | 中 | 待修 |
 | [0005](0005-stale-doc-references.md) | 注释大量引用不存在的文档 | 中 | **已清除**（`7f4654c`） |
 | [0006](0006-method-manifest-not-enforced.md) | 引擎方法清单自检未落地 | 中 | **已修**（Slice 5） |
-| [0007](0007-setup-wizard-mock-ingest.md) | 引导向导为模拟入库 | 中 | 待修 |
+| [0007](0007-setup-wizard-mock-ingest.md) | 引导向导为模拟入库 | 中 | **已修**（2026-12-01） |
 | [0008](0008-tts-dev-flag-wrong.md) | `tts.ts` 自定 `IS_DEV` 判据错误 | 高 | **已修**（2026-12-01） |
 | [0009](0009-migrations-dir-alias.md) | `MIGRATIONS_DIR` 兼容别名长期保留 | 低 | 待确认 |
 | [0010](0010-rag-upload-kind-hardcoded.md) | RAG 页入库类型固定为 resume | 中 | 待修 |
@@ -25,3 +25,4 @@
 | [0015](0015-followup-score-param-unreachable.md) | `decideFollowup` 的 `score` 参数永远为 null | 低 | 待修 |
 | [0016](0016-phase-label-three-copies.md) | `PHASE_LABEL` 三份副本内容不一致 | 低 | 待修 |
 | [0017](0017-error-code-tables-unaudited.md) | 错误码两张表无强制映射，`LlmError` 产出表外码 | 中 | 待修 |
+| [0018](0018-preset-followup-selection-dropped.md) | 向导选择的 preset / 追问强度不会生效 | 中 | 待修 |

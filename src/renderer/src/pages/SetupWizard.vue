@@ -1,79 +1,59 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import type { PendingFile, Preset, FollowupLevel, UploadKind, InterviewSession } from '../types'
-import { createSession } from '../stores/sessions'
+import { computed, onMounted } from 'vue'
+import type { Preset, FollowupLevel, InterviewSession } from '../types'
+import { createSession, updateSession, toSession } from '../stores/sessions'
+import { state, activeProfile, loadProfiles } from '../stores/documents'
+import { wizard, resetWizard } from '../stores/wizard'
 
 const emit = defineEmits<{
   (e: 'done', session: InterviewSession): void
   (e: 'cancel'): void
+  (e: 'open-rag'): void
 }>()
 
-const step = ref(0)
-const STEPS = ['上传资料', '面试配置', '命名并开始']
+const STEPS = ['准备资料', '面试配置', '命名并开始']
 
-const files = ref<PendingFile[]>([])
-let uid = 0
+const step = computed({
+  get: () => wizard.step,
+  set: (v: number) => (wizard.step = v)
+})
 
-const KIND_META: Record<UploadKind, { label: string; hint: string; required: boolean }> = {
-  jd: { label: 'JD', hint: '目标岗位的招聘描述', required: true },
-  resume: { label: '简历', hint: '你的简历，支持多份', required: true },
-  extra: { label: '其他资料', hint: '问答库、项目复盘、八股，可选', required: false }
-}
+const docs = computed(() => state.documents)
+const jdDocs = computed(() => docs.value.filter((d) => d.kind === 'jd'))
+const resumeDocs = computed(() => docs.value.filter((d) => d.kind === 'resume'))
+const qaDocs = computed(() => docs.value.filter((d) => d.kind === 'qa'))
+const allReady = computed(
+  () => docs.value.length > 0 && docs.value.every((d) => d.status === 'ready')
+)
+const readyCount = computed(() => docs.value.filter((d) => d.status === 'ready').length)
+const canNext1 = computed(
+  () =>
+    !!activeProfile.value &&
+    jdDocs.value.length > 0 &&
+    resumeDocs.value.length > 0 &&
+    allReady.value
+)
 
-function addFiles(kind: UploadKind): void {
-  const names: Record<UploadKind, string[]> = {
-    jd: ['字节-后端开发-JD.pdf', 'JD-补充说明.docx'],
-    resume: ['张三-后端-2026校招.pdf', '张三-社招版.docx'],
-    extra: ['八股问答120题.md', '项目复盘.docx']
-  }
-  const pool = names[kind]
-  const name = pool[files.value.filter((f) => f.kind === kind).length % pool.length]
-  const f: PendingFile = {
-    id: 'f' + ++uid,
-    kind,
-    name,
-    size: 120000 + Math.floor(Math.random() * 800000),
-    status: 'parsing',
-    progress: 0
-  }
-  files.value.push(f)
-  simulate(f)
-}
-
-function simulate(f: PendingFile): void {
-  let p = 0
-  const tick = window.setInterval(() => {
-    p += 12 + Math.random() * 16
-    if (p >= 100) {
-      window.clearInterval(tick)
-      f.progress = 100
-      f.status = 'ready'
-      return
-    }
-    f.progress = Math.round(p)
-    f.status = p > 55 ? 'indexing' : 'parsing'
-  }, 180)
-}
-
-function delFile(id: string): void {
-  files.value = files.value.filter((f) => f.id !== id)
-}
-
-const countOf = (k: UploadKind): number => files.value.filter((f) => f.kind === k).length
-const hasJd = computed(() => countOf('jd') > 0)
-const hasResume = computed(() => countOf('resume') > 0)
-const allReady = computed(() => files.value.every((f) => f.status === 'ready'))
-const canNext1 = computed(() => hasJd.value && hasResume.value && allReady.value)
-
-function kb(size: number): string {
-  return size > 1024 * 1024
-    ? (size / 1024 / 1024).toFixed(1) + ' MB'
-    : Math.round(size / 1024) + ' KB'
-}
-
-const role = ref('')
-const preset = ref<Preset>('quick')
-const followup = ref<FollowupLevel>('standard')
+const role = computed({
+  get: () => wizard.role,
+  set: (v: string) => (wizard.role = v)
+})
+const preset = computed({
+  get: () => wizard.preset,
+  set: (v: Preset) => (wizard.preset = v)
+})
+const followup = computed({
+  get: () => wizard.followup,
+  set: (v: FollowupLevel) => (wizard.followup = v)
+})
+const name = computed({
+  get: () => wizard.name,
+  set: (v: string) => (wizard.name = v)
+})
+const nameTouched = computed({
+  get: () => wizard.nameTouched,
+  set: (v: boolean) => (wizard.nameTouched = v)
+})
 
 const ROLE_PRESETS = ['后端开发工程师', '前端开发工程师', '全栈工程师', '算法工程师', '产品经理']
 const PRESETS = [
@@ -86,15 +66,19 @@ const FOLLOWUP = [
   { value: 'pressure' as FollowupLevel, label: '压力', desc: '最多追 3 层' }
 ]
 
-const name = ref('')
-const nameTouched = ref(false)
-const submitting = ref(false)
-const error = ref<string | null>(null)
+const submitting = computed({
+  get: () => wizard.submitting,
+  set: (v: boolean) => (wizard.submitting = v)
+})
+const error = computed({
+  get: () => wizard.error,
+  set: (v: string | null) => (wizard.error = v)
+})
 
 const suggested = computed(() => {
   if (role.value) {
     const d = new Date()
-    return role.value + ' · ' + d.getMonth() + 1 + '/' + d.getDate()
+    return role.value + ' · ' + (d.getMonth() + 1) + '/' + d.getDate()
   }
   return ''
 })
@@ -108,7 +92,7 @@ const nameError = computed(() => {
   return ''
 })
 
-const canFinish = computed(() => !nameError.value)
+const canFinish = computed(() => !nameError.value && !submitting.value)
 
 function next(): void {
   if (step.value === 0 && !canNext1.value) return
@@ -117,27 +101,52 @@ function next(): void {
 }
 
 function back(): void {
-  if (step.value === 0) emit('cancel')
-  else step.value -= 1
+  if (step.value === 0) {
+    resetWizard()
+    emit('cancel')
+  } else {
+    step.value -= 1
+  }
+}
+
+function openLibrary(): void {
+  emit('open-rag')
 }
 
 async function finish(): Promise<void> {
-  if (!canFinish.value || submitting.value) return
+  if (!canFinish.value) return
   submitting.value = true
+  error.value = null
   try {
-    const s = await createSession({
-      name: finalName.value,
-      role: role.value.trim(),
-      preset: preset.value
-    })
+    let s: InterviewSession | null = null
+    if (activeProfile.value) {
+      await updateSession(activeProfile.value.id, {
+        name: finalName.value,
+        role: role.value.trim()
+      })
+      s = (await createSessionForActive()) ?? null
+    } else {
+      s = await createSession({
+        name: finalName.value,
+        role: role.value.trim(),
+        preset: preset.value
+      })
+    }
     if (!s) {
       error.value = '创建档案失败，请检查本地引擎是否正常'
       return
     }
+    resetWizard()
     emit('done', s)
   } finally {
     submitting.value = false
   }
+}
+
+async function createSessionForActive(): Promise<InterviewSession | null> {
+  await loadProfiles()
+  const p = activeProfile.value
+  return p ? toSession(p) : null
 }
 
 function onNameFocus(): void {
@@ -146,6 +155,10 @@ function onNameFocus(): void {
     nameTouched.value = true
   }
 }
+
+onMounted(() => {
+  void loadProfiles()
+})
 </script>
 
 <template>
@@ -166,101 +179,73 @@ function onNameFocus(): void {
     <div class="body scroll-thin">
       <div v-if="step === 0" class="pane">
         <header class="pane__head">
-          <h2 class="pane__title">上传这次面试要用的资料</h2>
+          <h2 class="pane__title">准备这次面试要用的资料</h2>
           <p class="pane__desc">
-            JD 和简历是出题与评分的依据。问答库可选，但有它评分才有"标准答案"可对照。
+            JD 和简历是出题与评分的依据。资料在资料库里导入和管理，这里只检查是否齐备。
           </p>
         </header>
 
         <div class="slots">
-          <section
-            v-for="(meta, kind) in KIND_META"
-            :key="kind"
-            class="slot"
-            :class="{ 'slot--empty': countOf(kind) === 0 }"
-          >
+          <section class="slot" :class="{ 'slot--empty': jdDocs.length === 0 }">
             <div class="slot__head">
-              <span class="slot__label">
-                {{ meta.label }}
-                <em v-if="meta.required" class="slot__req">必需</em>
-              </span>
-              <span class="slot__hint">{{ meta.hint }}</span>
-              <button class="slot__add tap" @click="addFiles(kind)">
-                <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                  <path
-                    d="M7 2.6v8.8M2.6 7h8.8"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linecap="round"
-                  />
-                </svg>
-                选择文件
-              </button>
+              <span class="slot__label">JD <em class="slot__req">必需</em></span>
+              <span class="slot__hint">目标岗位的招聘描述</span>
+              <span class="slot__count tnum">{{ jdDocs.length }} 份</span>
             </div>
-
-            <ul v-if="countOf(kind)" class="files">
-              <li v-for="f in files.filter((x) => x.kind === kind)" :key="f.id" class="file">
-                <span class="file__ico" :data-status="f.status">
-                  <svg
-                    v-if="f.status === 'ready'"
-                    viewBox="0 0 14 14"
-                    width="12"
-                    height="12"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="m3 7.4 2.8 2.8L11 4.4"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  <svg v-else viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
-                    <circle
-                      cx="7"
-                      cy="7"
-                      r="5"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-dasharray="22 10"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </span>
-
-                <span class="file__name">{{ f.name }}</span>
-                <span class="file__size tnum">{{ kb(f.size) }}</span>
-
-                <span v-if="f.status !== 'ready'" class="file__prog tnum">{{ f.progress }}%</span>
-                <span v-else class="file__done">已就绪</span>
-
-                <button class="file__del tap" title="移除" @click="delFile(f.id)">
-                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-                    <path
-                      d="m3 3 6 6M9 3l-6 6"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </button>
+            <p v-if="jdDocs.length === 0" class="slot__empty">还没有 JD</p>
+            <ul v-else class="files">
+              <li v-for="f in jdDocs" :key="f.id" class="file">
+                <span class="file__ico" :data-status="f.status" />
+                <span class="file__name">{{ f.filename }}</span>
+                <span class="file__done">{{ f.status === 'ready' ? '已就绪' : f.status }}</span>
               </li>
             </ul>
-
-            <p v-else class="slot__empty">
-              还没有文件。支持 pdf / docx / md / txt，单文件 ≤ 20 MB。
-            </p>
           </section>
+
+          <section class="slot" :class="{ 'slot--empty': resumeDocs.length === 0 }">
+            <div class="slot__head">
+              <span class="slot__label">简历 <em class="slot__req">必需</em></span>
+              <span class="slot__hint">你的简历，支持多份</span>
+              <span class="slot__count tnum">{{ resumeDocs.length }} 份</span>
+            </div>
+            <p v-if="resumeDocs.length === 0" class="slot__empty">还没有简历</p>
+            <ul v-else class="files">
+              <li v-for="f in resumeDocs" :key="f.id" class="file">
+                <span class="file__ico" :data-status="f.status" />
+                <span class="file__name">{{ f.filename }}</span>
+                <span class="file__done">{{ f.status === 'ready' ? '已就绪' : f.status }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="slot" :class="{ 'slot--empty': qaDocs.length === 0 }">
+            <div class="slot__head">
+              <span class="slot__label">问答资料</span>
+              <span class="slot__hint">可选，有它评分才有标准答案可对照</span>
+              <span class="slot__count tnum">{{ qaDocs.length }} 份</span>
+            </div>
+            <p v-if="qaDocs.length === 0" class="slot__empty">还没有问答资料</p>
+            <ul v-else class="files">
+              <li v-for="f in qaDocs" :key="f.id" class="file">
+                <span class="file__ico" :data-status="f.status" />
+                <span class="file__name">{{ f.filename }}</span>
+                <span class="file__done">{{ f.status === 'ready' ? '已就绪' : f.status }}</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="pane__actions">
+          <button class="btn btn--primary" @click="openLibrary">打开资料库导入</button>
+          <span class="pane__hint">导入完成后回到这里，状态会自动刷新</span>
         </div>
 
         <p class="pane__foot" :class="{ 'pane__foot--ok': canNext1 }">
           <span class="dot" :class="canNext1 ? 'dot--ok' : 'dot--bad'" />
-          <template v-if="!hasJd">还缺 JD，无法继续</template>
-          <template v-else-if="!hasResume">还缺简历，无法继续</template>
-          <template v-else-if="!allReady">文件还在解析中…</template>
+          <template v-if="!activeProfile">还没有档案，去资料库创建并导入</template>
+          <template v-else-if="jdDocs.length === 0">还缺 JD，无法继续</template>
+          <template v-else-if="resumeDocs.length === 0">还缺简历，无法继续</template>
+          <template v-else-if="!allReady">还有 {{ docs.length - readyCount }} 份在解析中…</template>
           <template v-else>资料齐了，可以下一步</template>
         </p>
       </div>
@@ -353,7 +338,7 @@ function onNameFocus(): void {
           <div class="summary__row">
             <span class="summary__k">资料</span>
             <span class="summary__v tnum">
-              JD {{ countOf('jd') }} · 简历 {{ countOf('resume') }} · 其他 {{ countOf('extra') }}
+              JD {{ jdDocs.length }} · 简历 {{ resumeDocs.length }} · 问答 {{ qaDocs.length }}
             </span>
           </div>
           <div class="summary__row">

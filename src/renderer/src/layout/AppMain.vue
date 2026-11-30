@@ -14,7 +14,8 @@ import {
   openSettings,
   openSessions,
   onWizardDone,
-  cancelWizard
+  cancelWizard,
+  closeRag
 } from '../router'
 import { activeSession } from '../stores/sessions'
 import type { Phase } from '../types'
@@ -68,7 +69,7 @@ function onBoundaryReset(): void {
         @new="startNew"
         @open-rag="openRag"
         @open-settings="openSettings"
-        @back="openSessions"
+        @back="view === 'rag' ? closeRag() : openSessions()"
         @close="openSessions"
         @progress="emit('progress', $event)"
         @done="onWizardDone"

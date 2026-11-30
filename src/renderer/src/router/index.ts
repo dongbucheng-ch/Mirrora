@@ -40,8 +40,16 @@ export function openSettings(): void {
   view.value = 'settings'
 }
 
+let ragReturn: View | null = null
+
 export function openRag(): void {
+  if (view.value !== 'rag') ragReturn = view.value
   view.value = 'rag'
+}
+
+export function closeRag(): void {
+  view.value = ragReturn ?? 'sessions'
+  ragReturn = null
 }
 
 export function startNew(): void {
