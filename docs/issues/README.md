@@ -8,7 +8,7 @@
 
 | 编号 | 标题 | 严重度 | 状态 |
 |---|---|---|---|
-| [0001](0001-asr-relay-callback-overwritten.md) | `asr.start()` 二次调用覆盖中继回调 | 高 | 待修 |
+| [0001](0001-asr-relay-callback-overwritten.md) | `asr.start()` 二次调用覆盖中继回调 | 高 | **已修**（2026-12-01） |
 | [0002](0002-tts-hardcoded-absolute-paths.md) | TTS 硬编码本机绝对路径 | 高 | **已修**（2026-12-01） |
 | [0003](0003-dead-blocking-score-branch.md) | 阻塞式评分分支为死代码 | 低 | **已修**（Slice 4） |
 | [0004](0004-qa-parser-unimplemented.md) | 题库（`qa`）解析未实现 | 中 | 待修 |

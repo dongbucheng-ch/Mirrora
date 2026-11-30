@@ -66,7 +66,6 @@ export async function start(locale = 'zh_CN', evts: AsrEvents = {}): Promise<voi
     throw new Error('找不到 asr-local 可执行文件（resources/asr-local）')
   }
 
-  events = evts
   ready = false
   committedFinals = []
   currentPartial = ''
