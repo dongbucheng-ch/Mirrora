@@ -50,7 +50,7 @@ export type SessionEventPayload =
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
 
-const api = {
+export const api = {
   setFillScreen(on: boolean): Promise<{ ok: boolean; on: boolean }> {
     return ipcRenderer.invoke('window:fillScreen', on)
   },

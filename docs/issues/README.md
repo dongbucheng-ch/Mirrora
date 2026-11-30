@@ -20,7 +20,7 @@
 | [0010](0010-rag-upload-kind-hardcoded.md) | RAG 页入库类型固定为 resume | 中 | 待修 |
 | [0011](0011-ptt-level-simulated.md) | PTT 电平为随机模拟 | 低 | 待修 |
 | [0012](0012-pypinyin-undeclared-dependency.md) | `pypinyin` 未声明依赖 | 中 | **已修**（Slice 1） |
-| [0013](0013-preload-dts-hand-maintained.md) | `preload/index.d.ts` 手工维护，与实现无类型绑定 | 中 | 待修 |
+| [0013](0013-preload-dts-hand-maintained.md) | `preload/index.d.ts` 手工维护，与实现无类型绑定 | 中 | **已修**（2026-12-01） |
 | [0014](0014-skip-leaves-session-stuck.md) | `SKIP` 推进到 `scoring` 后无人推出 | 中 | 待修 |
 | [0015](0015-followup-score-param-unreachable.md) | `decideFollowup` 的 `score` 参数永远为 null | 低 | 待修 |
 | [0016](0016-phase-label-three-copies.md) | `PHASE_LABEL` 三份副本内容不一致 | 低 | 待修 |

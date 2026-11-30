@@ -43,7 +43,7 @@ mirrora/
 │   │   ├── scoring/           evidence.ts（引擎 evidence.validate 的薄封装）
 │   │   ├── voice/             asr.ts / asr-slice.ts / tts.ts（两个 Python/Swift 子进程）
 │   │   └── ipc/               engine/doc/interview/voice/llm/dialog 六个域
-│   ├── preload/               contextBridge 白名单（index.ts + index.d.ts）
+│   ├── preload/               contextBridge 白名单（index.ts + global.d.ts 派生 Window.api）
 │   ├── renderer/src/          Vue 前端
 │   │   ├── pages/             SessionsPage/InterviewPage/RagPage/SettingsPage/SetupWizard
 │   │   ├── layout/            AppLayout/AppMain/AppSidebar/AppTitleBar/ErrorBoundary/StealthOverlay
