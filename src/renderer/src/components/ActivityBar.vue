@@ -3,7 +3,7 @@ import type { ThemeMode } from '../types'
 
 type NavKey = 'sessions' | 'interview' | 'rag' | 'settings'
 
-const props = defineProps<{
+defineProps<{
   active: NavKey | 'setup'
   theme: ThemeMode
   hasSession: boolean

@@ -45,9 +45,7 @@ for (const root of targets) {
         start = lineStart
         end = lineEnd + 1
       } else {
-        // 行内注释：删注释并吃掉紧邻的一个空格，避免留下双空格
         if (out[end] === ' ') end += 1
-        else if (c.text.startsWith('//') && out[end] === ' ') end += 1
       }
       out = out.slice(0, start) + out.slice(end)
     }

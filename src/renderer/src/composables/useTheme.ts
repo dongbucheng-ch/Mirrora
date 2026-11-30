@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { settings } from '../stores/settings'
 
-export function useTheme() {
+export function useTheme(): { toggleTheme: () => void } {
   watch(
     () => settings.general.theme,
     (t) => {

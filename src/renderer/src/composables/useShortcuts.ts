@@ -1,7 +1,7 @@
 import { onMounted, onBeforeUnmount } from 'vue'
 import { view, openSettings, startNew, go } from '../router'
 
-export function useShortcuts(opts: { toggleFill: () => void }) {
+export function useShortcuts(opts: { toggleFill: () => void }): void {
   function onKey(e: KeyboardEvent): void {
     const mod = e.metaKey || e.ctrlKey
 

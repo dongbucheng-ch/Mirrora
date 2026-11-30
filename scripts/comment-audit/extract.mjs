@@ -25,8 +25,42 @@ export function isDirective(text) {
 }
 
 // 这些字符之后出现的 `/` 是正则起始，而不是除号
-const REGEX_PRECEDERS = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^', ''])
-const REGEX_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await'])
+const REGEX_PRECEDERS = new Set([
+  '(',
+  ',',
+  '=',
+  ':',
+  '[',
+  '!',
+  '&',
+  '|',
+  '?',
+  '{',
+  '}',
+  ';',
+  '+',
+  '-',
+  '*',
+  '%',
+  '<',
+  '>',
+  '~',
+  '^',
+  ''
+])
+const REGEX_KEYWORDS = new Set([
+  'return',
+  'typeof',
+  'case',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'throw',
+  'yield',
+  'await'
+])
 
 /** 扫描 JS/TS 源码里的 // 与 /* *\/ 注释，返回 [{start,end}]。 */
 export function scanJs(text) {
@@ -37,7 +71,10 @@ export function scanJs(text) {
   const skipString = (quote, from) => {
     let j = from + 1
     while (j < text.length) {
-      if (text[j] === '\\') { j += 2; continue }
+      if (text[j] === '\\') {
+        j += 2
+        continue
+      }
       if (text[j] === quote) return j + 1
       if (quote === '`' && text[j] === '$' && text[j + 1] === '{') {
         j = skipTemplateExpr(j + 2)
@@ -55,9 +92,18 @@ export function scanJs(text) {
       const ch = text[j]
       if (ch === '{') depth++
       else if (ch === '}') depth--
-      else if (ch === "'" || ch === '"' || ch === '`') { j = skipString(ch, j); continue }
-      else if (ch === '/' && text[j + 1] === '/') { const e = text.indexOf('\n', j); j = e < 0 ? text.length : e; continue }
-      else if (ch === '/' && text[j + 1] === '*') { const e = text.indexOf('*/', j + 2); j = e < 0 ? text.length : e + 2; continue }
+      else if (ch === "'" || ch === '"' || ch === '`') {
+        j = skipString(ch, j)
+        continue
+      } else if (ch === '/' && text[j + 1] === '/') {
+        const e = text.indexOf('\n', j)
+        j = e < 0 ? text.length : e
+        continue
+      } else if (ch === '/' && text[j + 1] === '*') {
+        const e = text.indexOf('*/', j + 2)
+        j = e < 0 ? text.length : e + 2
+        continue
+      }
       j++
     }
     return j
@@ -91,15 +137,30 @@ export function scanJs(text) {
       let closed = false
       while (j < text.length && text[j] !== '\n') {
         const ch = text[j]
-        if (ch === '\\') { j += 2; continue }
+        if (ch === '\\') {
+          j += 2
+          continue
+        }
         if (ch === '[') inClass = true
         else if (ch === ']') inClass = false
-        else if (ch === '/' && !inClass) { closed = true; j++; break }
+        else if (ch === '/' && !inClass) {
+          closed = true
+          j++
+          break
+        }
         j++
       }
-      if (closed) { i = j; prevChar = '/'; prevWord = ''; continue }
+      if (closed) {
+        i = j
+        prevChar = '/'
+        prevWord = ''
+        continue
+      }
     }
-    if (/\s/.test(c)) { i++; continue }
+    if (/\s/.test(c)) {
+      i++
+      continue
+    }
     if (/[A-Za-z0-9_$]/.test(c)) {
       let j = i
       while (j < text.length && /[A-Za-z0-9_$]/.test(text[j])) j++
@@ -124,7 +185,10 @@ export function scanCss(inner, offset) {
     if (ch === '"' || ch === "'") {
       const q = ch
       i++
-      while (i < inner.length && inner[i] !== q) { if (inner[i] === '\\') i++; i++ }
+      while (i < inner.length && inner[i] !== q) {
+        if (inner[i] === '\\') i++
+        i++
+      }
       i++
       continue
     }
@@ -145,8 +209,7 @@ export function vueSections(src) {
   const sections = []
   for (const tag of ['script', 'style']) {
     const open = new RegExp(`<${tag}\\b[^>]*>`, 'g')
-    let m
-    while ((m = open.exec(src))) {
+    while (open.exec(src)) {
       const innerStart = open.lastIndex
       const close = src.indexOf(`</${tag}>`, innerStart)
       if (close < 0) throw new Error(`unclosed <${tag}>`)
@@ -163,11 +226,11 @@ export function vueSections(src) {
 export function scanVue(src) {
   const out = []
   const sections = vueSections(src)
-  const scriptRanges = sections.filter((s) => s.tag === 'script')
   for (const s of sections) {
     const inner = src.slice(s.innerStart, s.innerEnd)
     if (s.tag === 'script') {
-      for (const r of scanJs(inner)) out.push({ start: s.innerStart + r.start, end: s.innerStart + r.end })
+      for (const r of scanJs(inner))
+        out.push({ start: s.innerStart + r.start, end: s.innerStart + r.end })
     } else {
       out.push(...scanCss(inner, s.innerStart))
     }
@@ -176,7 +239,10 @@ export function scanVue(src) {
   let i = 0
   while ((i = src.indexOf('<!--', i)) >= 0) {
     const insideCode = sections.some((s) => i >= s.innerStart && i < s.innerEnd)
-    if (insideCode) { i += 4; continue }
+    if (insideCode) {
+      i += 4
+      continue
+    }
     const e = src.indexOf('-->', i + 4)
     if (e < 0) throw new Error('unclosed html comment')
     out.push({ start: i, end: e + 3 })
@@ -198,7 +264,8 @@ export function walkFiles(root, exts, out = []) {
   for (const e of fs.readdirSync(root, { withFileTypes: true })) {
     const p = `${root}/${e.name}`
     if (e.isDirectory()) {
-      if (!['node_modules', '.venv', 'dist', 'out', '__pycache__'].includes(e.name)) walkFiles(p, exts, out)
+      if (!['node_modules', '.venv', 'dist', 'out', '__pycache__'].includes(e.name))
+        walkFiles(p, exts, out)
     } else if (exts.some((x) => p.endsWith(x))) out.push(p)
   }
   return out

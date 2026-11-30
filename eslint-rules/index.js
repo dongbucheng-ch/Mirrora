@@ -1,7 +1,7 @@
-'use strict'
+import noComments from './no-comments.js'
 
-module.exports = {
+export default {
   rules: {
-    'no-comments': require('./no-comments')
+    'no-comments': noComments
   }
 }

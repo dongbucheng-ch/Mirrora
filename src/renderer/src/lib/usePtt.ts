@@ -1,4 +1,4 @@
-import { ref, readonly, onMounted, onBeforeUnmount } from 'vue'
+import { ref, readonly, onMounted, onBeforeUnmount, type Ref } from 'vue'
 
 export function usePtt(opts: {
   locked: () => boolean
@@ -6,7 +6,13 @@ export function usePtt(opts: {
   onCommit: () => void
   onCancel: () => void
   staticLevel?: number
-}) {
+}): {
+  holding: Readonly<Ref<boolean>>
+  level: Readonly<Ref<number>>
+  heldMs: Readonly<Ref<number>>
+  start: () => void
+  end: (cancelled?: boolean) => void
+} {
   const holding = ref(false)
   const level = ref(0)
   const heldMs = ref(0)

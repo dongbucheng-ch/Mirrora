@@ -51,7 +51,10 @@ check(
   kinds(r).includes('askQuestion') && kinds(r).includes('speak'),
   JSON.stringify(kinds(r))
 )
-check('PREPARED 的 speak 绑定当前题', (r.effects.find((e) => e.kind === 'speak') as any)?.turnId === 't1')
+check(
+  'PREPARED 的 speak 绑定当前题',
+  (r.effects.find((e) => e.kind === 'speak') as { turnId?: string } | undefined)?.turnId === 't1'
+)
 
 // 2. 抢话：asking 时按下
 r = reduce(asking, { type: 'PTT_DOWN', turnId: 't1' })
@@ -64,8 +67,11 @@ check(
 
 // 3. 正常路径：asking 时 TTS_DONE
 const snap2 = createSnapshot({
-  sessionId: 's2', profileId: 'p1', preset: 'standard',
-  followupLevel: 'standard', withVoice: true
+  sessionId: 's2',
+  profileId: 'p1',
+  preset: 'standard',
+  followupLevel: 'standard',
+  withVoice: true
 })
 let r2 = reduce(snap2, { type: 'START' })
 r2 = reduce(r2.next, { type: 'PREPARED', firstTurn: { ...turn, id: 't2', sessionId: 's2' } })

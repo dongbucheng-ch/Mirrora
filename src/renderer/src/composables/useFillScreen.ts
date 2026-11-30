@@ -1,6 +1,6 @@
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
 
-export function useFillScreen() {
+export function useFillScreen(): { filled: Ref<boolean>; toggle: () => Promise<void> } {
   const filled = ref(new URLSearchParams(location.search).get('filled') === '1')
   let off: (() => void) | undefined
 

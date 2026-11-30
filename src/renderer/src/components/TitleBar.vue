@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ThemeMode } from '../types'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     sessionName: string
     phaseLabel: string

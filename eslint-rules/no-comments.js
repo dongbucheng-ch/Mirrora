@@ -1,5 +1,3 @@
-'use strict'
-
 function isFunctional(raw) {
   const t = raw.trim()
   return (
@@ -27,7 +25,7 @@ function meaningful(text) {
   )
 }
 
-module.exports = {
+export default {
   meta: {
     type: 'suggestion',
     docs: {

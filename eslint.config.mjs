@@ -43,9 +43,12 @@ export default defineConfig(
     }
   },
   {
-    // 工具自身与生成物不受限制
+    // 工具自身与生成物不受限制（ADR-0003）
     files: ['scripts/**', 'eslint-rules/**'],
-    rules: { 'mirrora/no-comments': 'off' }
+    rules: {
+      'mirrora/no-comments': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
   },
   eslintConfigPrettier
 )
