@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { IS_DEV } from '../env'
 
 export interface TtsAudioChunk {
@@ -18,6 +18,18 @@ export interface TtsEvents {
   onError?: (message: string) => void
 }
 
+function findUp(...parts: string[]): string | null {
+  let dir = app.getAppPath()
+  for (let i = 0; i < 8; i++) {
+    const candidate = join(dir, ...parts)
+    if (existsSync(candidate)) return candidate
+    const parent = join(dir, '..')
+    if (parent === dir) break
+    dir = parent
+  }
+  return null
+}
+
 function ttsScriptPath(): string | null {
   const override = process.env['MIRRORA_TTS_PATH']
   if (override && existsSync(override)) return override
@@ -27,15 +39,7 @@ function ttsScriptPath(): string | null {
     if (existsSync(packed)) return packed
   }
 
-  let dir = app.getAppPath()
-  for (let i = 0; i < 8; i++) {
-    const candidate = join(dir, 'resources', 'tts-local', 'main.py')
-    if (existsSync(candidate)) return candidate
-    const parent = join(dir, '..')
-    if (parent === dir) break
-    dir = parent
-  }
-  return null
+  return findUp('resources', 'tts-local', 'main.py')
 }
 
 function dockerEnabled(): boolean {
@@ -48,24 +52,34 @@ function dockerImage(): string {
 }
 
 function dockerGsvDir(): string {
-  return (
-    process.env['MIRRORA_TTS_DOCKER_GSV_DIR'] ||
-    '/Users/dongbucheng/workspace/open-source/GPT-SoVITS'
-  )
+  return process.env['MIRRORA_TTS_DOCKER_GSV_DIR'] ?? ''
 }
 
 function ttsLocalDir(): string | null {
   const override = process.env['MIRRORA_TTS_DIR']
   if (override && existsSync(override)) return override
-  let dir = app.getAppPath()
-  for (let i = 0; i < 8; i++) {
-    const candidate = join(dir, 'resources', 'tts-local')
-    if (existsSync(candidate)) return candidate
-    const parent = join(dir, '..')
-    if (parent === dir) break
-    dir = parent
+  return findUp('resources', 'tts-local')
+}
+
+function pythonFor(enginePref: string): string {
+  const explicit = process.env['MIRRORA_TTS_PYTHON']
+  if (explicit) return explicit
+
+  const candidates: string[] = []
+  const cosyEnv = process.env['MIRRORA_COSYVOICE_PYTHON']
+  if (cosyEnv) candidates.push(cosyEnv)
+
+  const ttsLocal = ttsLocalDir()
+  if (ttsLocal) {
+    const openSource = resolve(ttsLocal, '..', '..', '..', '..', 'open-source')
+    if (enginePref.startsWith('cosy')) {
+      candidates.push(join(openSource, 'cosyvoice-venv', 'bin', 'python'))
+    }
+    candidates.push(join(openSource, 'GPT-SoVITS', '.venv-local', 'bin', 'python'))
   }
-  return null
+
+  const found = candidates.find((c) => existsSync(c))
+  return found ?? 'python3'
 }
 
 let dockerName = ''
@@ -180,6 +194,10 @@ export async function start(evts: TtsEvents = {}): Promise<void> {
       throw new Error(failed)
     }
     const gsvDir = dockerGsvDir()
+    if (!gsvDir) {
+      failed = 'Docker 模式需要设置 MIRRORA_TTS_DOCKER_GSV_DIR（GPT-SoVITS 源码目录）'
+      throw new Error(failed)
+    }
     if (!existsSync(gsvDir)) {
       failed = 'Docker 模式：GPT-SoVITS 源码目录不存在 ' + gsvDir
       throw new Error(failed)
@@ -208,14 +226,11 @@ export async function start(evts: TtsEvents = {}): Promise<void> {
       throw new Error(failed)
     }
     const enginePref = (process.env['MIRRORA_TTS_ENGINE'] || '').toLowerCase()
-    const cosyPython =
-      process.env['MIRRORA_COSYVOICE_PYTHON'] ||
-      '/Users/dongbucheng/workspace/open-source/cosyvoice-venv/bin/python'
-    const python =
-      process.env['MIRRORA_TTS_PYTHON'] ||
-      (enginePref.startsWith('cosy')
-        ? cosyPython
-        : '/Users/dongbucheng/workspace/open-source/GPT-SoVITS/.venv-local/bin/python')
+    const python = pythonFor(enginePref)
+    if (python !== 'python3' && !existsSync(python)) {
+      failed = `找不到 TTS 解释器 ${python}`
+      throw new Error(failed)
+    }
     proc = spawn(python, [script], { stdio: ['pipe', 'pipe', 'pipe'] })
   }
 
