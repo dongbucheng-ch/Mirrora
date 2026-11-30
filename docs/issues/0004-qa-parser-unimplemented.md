@@ -2,8 +2,7 @@
 
 - 严重度：中
 - 状态：待修
-- 证据：`backend/app/ingest/qa.py`（仅模块 docstring，无函数）；`src/main/ipc/interview.ts:113`
-  `matchQa: undefined`；`src/main/renderer/src/pages/RagPage.vue` 统一按 `resume` 入库
+- 证据：`backend/app/ingest/qa.py`（0 字节空文件）、`backend/app/ingest/service.py` 的 `qa_count` 恒 0
 
 ## 现象
 

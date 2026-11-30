@@ -1,8 +1,8 @@
 # 0006 · 引擎方法清单自检未落地
 
 - 严重度：中
-- 状态：待修
-- 证据：`src/shared/engine.ts` 方法清单注释；`backend/app/core/protocol.py` 方法注册表
+- 状态：已修（2026-11-30，Slice 5）
+- 证据：`backend/app/core/protocol.py:58` 的 `@method("engine.manifest")`、`src/shared/engine.ts:213` 的 `ENGINE_METHODS`、`scripts/check-engine-contract.mjs`
 
 ## 现象
 

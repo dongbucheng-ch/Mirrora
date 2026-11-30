@@ -1,8 +1,8 @@
 # 0012 · pypinyin 未声明依赖
 
 - 严重度：中
-- 状态：已修（2026-11-30）
-- 证据：`backend/app/retrieval/textfix.py:136`、`:167`
+- 状态：已修（2026-11-30，Slice 1）
+- 证据：`backend/requirements.txt:16`、`backend/pyproject.toml` 的 `dependencies`
 
 ## 现象
 

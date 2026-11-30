@@ -1,8 +1,8 @@
 # 0003 · 阻塞式评分分支为死代码
 
 - 严重度：低
-- 状态：待修
-- 证据：`src/main/interview/runner.ts:420-436`
+- 状态：已修（2026-11-30，Slice 4）
+- 证据：删除前：`runner.ts` 的 `runScoring` / `advanceAfterScore` / `maybeFollowup`；现已全部移除
 
 ## 现象
 

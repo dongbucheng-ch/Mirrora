@@ -10,12 +10,18 @@
 |---|---|---|---|
 | [0001](0001-asr-relay-callback-overwritten.md) | `asr.start()` 二次调用覆盖中继回调 | 高 | 待修 |
 | [0002](0002-tts-hardcoded-absolute-paths.md) | TTS 硬编码本机绝对路径 | 高 | 待修 |
-| [0003](0003-dead-blocking-score-branch.md) | 阻塞式评分分支为死代码 | 低 | 待修 |
+| [0003](0003-dead-blocking-score-branch.md) | 阻塞式评分分支为死代码 | 低 | **已修**（Slice 4） |
 | [0004](0004-qa-parser-unimplemented.md) | 题库（`qa`）解析未实现 | 中 | 待修 |
-| [0005](0005-stale-doc-references.md) | 注释大量引用不存在的文档 | 中 | 本次清除 |
-| [0006](0006-method-manifest-not-enforced.md) | 引擎方法清单自检未落地 | 中 | 待修 |
+| [0005](0005-stale-doc-references.md) | 注释大量引用不存在的文档 | 中 | **已清除**（`7f4654c`） |
+| [0006](0006-method-manifest-not-enforced.md) | 引擎方法清单自检未落地 | 中 | **已修**（Slice 5） |
 | [0007](0007-setup-wizard-mock-ingest.md) | 引导向导为模拟入库 | 中 | 待修 |
 | [0008](0008-tts-dev-flag-wrong.md) | `tts.ts` 自定 `IS_DEV` 判据错误 | 高 | 待修 |
 | [0009](0009-migrations-dir-alias.md) | `MIGRATIONS_DIR` 兼容别名长期保留 | 低 | 待确认 |
 | [0010](0010-rag-upload-kind-hardcoded.md) | RAG 页入库类型固定为 resume | 中 | 待修 |
 | [0011](0011-ptt-level-simulated.md) | PTT 电平为随机模拟 | 低 | 待修 |
+| [0012](0012-pypinyin-undeclared-dependency.md) | `pypinyin` 未声明依赖 | 中 | **已修**（Slice 1） |
+| [0013](0013-preload-dts-hand-maintained.md) | `preload/index.d.ts` 手工维护，与实现无类型绑定 | 中 | 待修 |
+| [0014](0014-skip-leaves-session-stuck.md) | `SKIP` 推进到 `scoring` 后无人推出 | 中 | 待修 |
+| [0015](0015-followup-score-param-unreachable.md) | `decideFollowup` 的 `score` 参数永远为 null | 低 | 待修 |
+| [0016](0016-phase-label-three-copies.md) | `PHASE_LABEL` 三份副本内容不一致 | 低 | 待修 |
+| [0017](0017-error-code-tables-unaudited.md) | 错误码两张表无强制映射，`LlmError` 产出表外码 | 中 | 待修 |

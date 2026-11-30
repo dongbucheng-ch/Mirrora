@@ -2,7 +2,7 @@
 
 - 严重度：中
 - 状态：待修
-- 证据：`src/renderer/src/pages/SetupWizard.vue:34-60`
+- 证据：`src/renderer/src/pages/SetupWizard.vue:43-58`（`simulate()` 用 setInterval 伪造进度）
 
 ## 现象
 

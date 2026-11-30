@@ -2,7 +2,7 @@
 
 - 严重度：低
 - 状态：待修
-- 证据：`src/renderer/src/lib/usePtt.ts:37-42`
+- 证据：`src/renderer/src/lib/usePtt.ts:37`（正弦波 + `Math.random()` 模拟电平）
 
 ## 现象
 

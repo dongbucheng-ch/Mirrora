@@ -2,7 +2,7 @@
 
 - 严重度：中
 - 状态：待修
-- 证据：`src/renderer/src/pages/RagPage.vue:96-98`
+- 证据：`src/renderer/src/pages/RagPage.vue:85`
 
 ## 现象
 
