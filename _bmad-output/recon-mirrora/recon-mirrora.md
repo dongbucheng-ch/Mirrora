@@ -37,7 +37,7 @@ mode: freeform
 | 模式一致性 | **摩擦** | 8 种契约类型已收敛（Slice 3）、死评分路径已删（Slice 4）；仍有两张错误码表与 `PHASE_LABEL` 多处副本 |
 | 文档与指令卫生 | **合格** | Slice 6 已重写 `AGENTS.md`（原文件名是 `AGENT.md`，从未被加载）与 `README.md`，路径零失效 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
-| 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
+| 模块化与上下文适配 | **合格** | Slice 7 已拆三个超大模块；`applyEffect` 仍无穷尽检查（见 0014 相关分析） |
 | 反馈回路与守卫 | **合格** | lint / CI / `reduce` 测试 / 引擎契约自检均已于 2026-11-30 补齐；渲染层组件仍无测试 |
 
 ### 三处最耗注意力的泄漏
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 7 —— 拆分三个超大模块。** Slice 0–6 已完成；剩余的结构性问题集中在 `SetupWizard.vue`、`runner.ts`、`InterviewPage.vue`。
+**全部 8 个切片已完成（Slice 0–7）。** 剩余工作转向 `docs/issues/` 里的缺陷清单与步骤 6 的目标规格。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -425,11 +425,27 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 **验证方式**：脚本提取三份文档（`AGENTS.md`、`README.md`、`docs/pitfalls.md`）中
 全部 markdown 链接、反引号路径与 `file:line` 引用，逐条判断存在性并比对总行数——零失效。
 
-### Slice 7 — 拆分三个超大模块
+### Slice 7 — 拆分三个超大模块 ✅ **已完成 2026-12-01**
 
-拆分目标来自「模块化」一节：`SetupWizard.vue`（删掉模拟入库、抽出向导状态）、`runner.ts`（抽出 effect 处理器）、`InterviewPage.vue`（抽出事件 reducer）。
-**为什么放最后**：这是最深的改动，依赖 Slice 2 的测试设施和 Slice 3/5 的契约稳定性。
-**门槛**：每次拆分单独一个 PR，拆分前后测试设施都必须绿。
+拆分目标来自「模块化」一节。三个模块分三次提交，每次前后测试都绿。
+
+| 模块 | 拆前 | 拆后 | 做法 |
+|---|---:|---:|---|
+| `InterviewPage.vue` | 598 | **566** | 82 行事件 switch 提取为纯 reducer `lib/sessionView.ts`（121 行）+ 14 个测试 |
+| `SetupWizard.vue` | 844 | **829** | 删掉模拟上传（约 60 行假逻辑），改为读真实文档 + 跳转资料库；向导状态移入 `stores/wizard.ts` |
+| `runner.ts` | 516 | **422** | `buildTurn`（117 行）提取为 `turn-builder.ts`；顺带删掉只写不读的 `lastChunks` |
+
+**`SessionEventPayload` 迁移**：原本在 `preload/index.ts`，渲染层的 reducer 需要它，
+按 AD-1 移到 `src/shared/ipc.ts`，preload 再导出。
+
+**门禁自测**：
+- `sessionView` 的 `tts:finished` 目标从 `listening` 改坏成 `idle` → 1 个测试红
+- `asr.start` 的回调覆盖（Slice 7 之前的修复）已由 `asr-events-merge.test.ts` 覆盖
+
+**发现并记录**：`docs/issues/0018` —— 向导的 preset 与追问强度选择从未生效（`toSession` 硬编码 `quick`，
+`InterviewPage` 硬编码 `standard`）。拆模块时不能顺手修，因为需要改 `profiles` 表。
+
+**验证**：typecheck 0、lint 0 error / 7 warning、49 测试、build ok、pytest 191、契约 14 方法一致。
 
 ### 延后 / 已接受
 

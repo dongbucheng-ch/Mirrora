@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { LlmConfig } from '../llm/deepseek'
 import * as tts from '../voice/tts'
 import { createSnapshot, reduce } from './machine'
-import { createSentenceBuffer, generateFollowup, generateQuestion } from './questions'
+import { generateFollowup } from './questions'
 import { scoreOneTurn } from './scorer'
+import { buildTurn } from './turn-builder'
 import type {
   DimensionScore,
   Phase,
@@ -72,7 +73,6 @@ interface RunnerState {
   deps: RunnerDeps
   qaByTurn: Map<string, { id: string; answer: string; keyPoints?: string[] }>
   chunksByTurn: Map<string, { id: string; text: string }[]>
-  lastChunks: Map<string, { id: string; kind: string; text: string }[]>
 }
 
 const runners = new Map<string, RunnerState>()
@@ -98,8 +98,7 @@ export function startSession(args: {
     snapshot,
     deps: args.deps,
     qaByTurn: new Map(),
-    chunksByTurn: new Map(),
-    lastChunks: new Map()
+    chunksByTurn: new Map()
   }
   runners.set(sessionId, state)
 
@@ -281,11 +280,32 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
   }
 }
 
+function turnInput(
+  state: RunnerState,
+  phase: Phase,
+  idx: number,
+  followupDepth: number
+): Parameters<typeof buildTurn>[0] {
+  return {
+    sessionId: state.snapshot.sessionId,
+    profileId: state.snapshot.profileId,
+    phase,
+    idx,
+    followupDepth,
+    withVoice: state.snapshot.withVoice,
+    followupLevel: state.snapshot.followupLevel,
+    plannedTurns: state.snapshot.plannedTurns,
+    turns: state.snapshot.turns,
+    deps: state.deps
+  }
+}
+
 async function prepareFirstTurn(sessionId: string): Promise<void> {
   const state = runners.get(sessionId)
   if (!state) return
 
-  const turn = await buildTurn(state, 'intro', 1, 0)
+  const built = await buildTurn(turnInput(state, 'intro', 1, 0))
+  const turn = built?.turn ?? null
   if (!turn) {
     dispatch(sessionId, {
       type: 'ERROR',
@@ -300,6 +320,14 @@ async function prepareFirstTurn(sessionId: string): Promise<void> {
       recoverable: true
     })
     return
+  }
+
+  if (built) {
+    if (built.qa) state.qaByTurn.set(built.turn.id, built.qa)
+    state.chunksByTurn.set(
+      built.turn.id,
+      built.chunks.slice(0, 6).map((c) => ({ id: c.id, text: c.text }))
+    )
   }
 
   state.deps.emit({
@@ -317,7 +345,8 @@ async function prepareNextTurn(sessionId: string, phase: Phase): Promise<void> {
   if (!state) return
   const __t = Date.now()
   const idx = state.snapshot.turns.filter((t) => t.followupDepth === 0).length + 1
-  const turn = await buildTurn(state, phase, idx, 0)
+  const built = await buildTurn(turnInput(state, phase, idx, 0))
+  const turn = built?.turn ?? null
 
   if (!turn) {
     dispatch(sessionId, {
@@ -335,132 +364,16 @@ async function prepareNextTurn(sessionId: string, phase: Phase): Promise<void> {
     return
   }
 
+  if (built) {
+    if (built.qa) state.qaByTurn.set(built.turn.id, built.qa)
+    state.chunksByTurn.set(
+      built.turn.id,
+      built.chunks.slice(0, 6).map((c) => ({ id: c.id, text: c.text }))
+    )
+  }
+
   console.log('[T] 出题（检索+LLM）总计 ' + (Date.now() - __t) + 'ms')
   dispatch(sessionId, { type: 'NEXT_TURN', turn })
-}
-
-async function buildTurn(
-  state: RunnerState,
-  phase: Phase,
-  idx: number,
-  followupDepth: number
-): Promise<Turn | null> {
-  const kinds: ('jd' | 'resume' | 'qa')[] =
-    phase === 'jd_skill'
-      ? ['jd', 'resume', 'qa']
-      : phase === 'resume_deep'
-        ? ['resume', 'jd', 'qa']
-        : ['jd', 'resume', 'qa']
-
-  const lastAnswer = [...state.snapshot.turns].reverse().find((t) => t.answer)?.answer ?? ''
-  const query = lastAnswer
-    ? `${PHASE_LABEL_OF(phase)} ${lastAnswer.slice(0, 80)}`
-    : PHASE_LABEL_OF(phase)
-
-  let chunks: { id: string; kind: string; text: string }[] = []
-  try {
-    chunks = await state.deps.retrieve({
-      profileId: state.snapshot.profileId,
-      query,
-      kinds,
-      topK: 6
-    })
-  } catch (err) {
-    console.warn('[runner] 检索失败', (err as Error).message)
-  }
-
-  const turnId = `${state.snapshot.sessionId}-t${idx}${followupDepth > 0 ? `-f${followupDepth}` : ''}`
-
-  const voiceOn = state.snapshot.withVoice
-  let presynthStarted = false
-  let streamedText = ''
-  let presynthRest = ''
-  const sentences = createSentenceBuffer((piece) => {
-    if (!presynthStarted) {
-      presynthStarted = true
-      tts.presynth(turnId, piece)
-    } else {
-      presynthRest += piece
-    }
-  })
-
-  const planned = await generateQuestion({
-    cfg: state.deps.llmConfig(),
-    onQuestionText: voiceOn
-      ? (delta) => {
-          streamedText += delta
-          sentences.feed(delta)
-        }
-      : undefined,
-    phase,
-    chunks,
-    historyQuestions: state.snapshot.turns
-      .filter((t) => t.followupDepth === 0)
-      .map((t) => t.question),
-    turn: {
-      id: turnId,
-      sessionId: state.snapshot.sessionId,
-      idx,
-      phase,
-      question: '',
-      questionSources: [],
-      answerSource: 'voice',
-      followupDepth,
-      skipped: false
-    },
-    plannedTurns: state.snapshot.plannedTurns,
-    level: state.snapshot.followupLevel
-  })
-
-  if (planned && presynthStarted) {
-    sentences.flush()
-    if (presynthRest) tts.appendSynth(turnId, presynthRest)
-    tts.endSynth(turnId)
-    const norm = (s: string): string => s.replace(/\s+/g, '')
-    if (norm(streamedText) !== norm(planned.question)) {
-      console.warn('[T] 流式题面与最终文本不一致，丢弃预合成')
-      tts.dropPresynth(turnId)
-      presynthStarted = false
-    }
-  }
-
-  if (!planned) {
-    tts.dropPresynth(turnId)
-    return null
-  }
-
-  let qaItemId: string | undefined
-  if (state.deps.matchQa) {
-    try {
-      const hit = await state.deps.matchQa({
-        profileId: state.snapshot.profileId,
-        question: planned.question
-      })
-      if (hit) {
-        qaItemId = hit.id
-        state.qaByTurn.set(turnId, hit)
-      }
-    } catch {}
-  }
-
-  state.chunksByTurn.set(
-    turnId,
-    chunks.slice(0, 6).map((c) => ({ id: c.id, text: c.text }))
-  )
-  state.lastChunks.set(turnId, chunks)
-
-  return {
-    id: turnId,
-    sessionId: state.snapshot.sessionId,
-    idx,
-    phase,
-    question: planned.question,
-    questionSources: planned.sources,
-    qaItemId,
-    answerSource: 'voice',
-    followupDepth,
-    skipped: false
-  }
 }
 
 async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
@@ -505,12 +418,3 @@ async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
     console.warn('[T] 旁路评分异常（不影响对话）:', (err as Error).message)
   }
 }
-
-const PHASE_LABEL_OF = (p: Phase): string =>
-  ({
-    intro: '自我介绍',
-    resume_deep: '项目经历 具体做了什么 难点',
-    jd_skill: '岗位要求 技术能力',
-    behavior: '团队协作 冲突 失败经历',
-    closing: '你有什么想问的'
-  })[p]
