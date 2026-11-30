@@ -1,0 +1,31 @@
+[project]
+name = "mirrora"
+version = "0.1.0"
+description = "mirrora 本地引擎：解析、切片、jieba 分词、BM25、SQLite"
+requires-python = ">=3.11"
+
+# 直接依赖。requirements.txt 里的 cffi / charset-normalizer 等是它们拉来的间接依赖，
+# 不要在这里罗列 —— 升级时只需要关心下面这几个。
+dependencies = [
+    "pdfplumber>=0.11,<0.12",   # PDF 文本 + 版面
+    "python-docx>=1.1,<2",      # DOCX
+    "jieba>=0.42,<0.43",        # 中文分词
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=7",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

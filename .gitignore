@@ -1,0 +1,41 @@
+node_modules/
+dist/
+out/
+release/
+*.log*
+.DS_Store
+.eslintcache
+.backup/
+
+# 密钥与本地数据：绝对不能进 git
+mirrora-config.json
+**/userData/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+tests/fixtures/private/
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+python/dist/
+python/build/
+python/*.spec
+__pycache__/
+*.pyc
+
+# backend (Python sidecar)
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+backend/dist/
+backend/build/
+backend/*.spec
+
+# dev 身份 bundle（从 node_modules 复制的 Electron.app，约 290MB）
+# 由 npm run dev 自动生成，见 scripts/dev-app-identity.sh
+.dev-app/

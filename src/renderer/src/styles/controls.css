@@ -1,0 +1,155 @@
+/* ===========================================================
+   设置页共用控件样式（input / btn / chip 等）
+   全部走令牌，亮暗主题自动切换，不要写死颜色
+   =========================================================== */
+
+.input {
+  width: 240px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--chip-input);
+  border: 1px solid var(--stroke-1);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s var(--ease), background-color 0.18s var(--ease);
+  user-select: text;
+}
+
+.input::placeholder {
+  color: var(--text-4);
+}
+
+.input:hover {
+  background: var(--chip-hover);
+}
+
+.input:focus {
+  border-color: var(--accent-line);
+  background: var(--accent-dim);
+}
+
+.input--sm {
+  width: 150px;
+}
+
+.input--xs {
+  width: 74px;
+  text-align: center;
+}
+
+.input--secret {
+  letter-spacing: 0.08em;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--chip);
+  border: 1px solid var(--stroke-1);
+  color: var(--text-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease),
+    transform 0.16s var(--ease);
+}
+
+.btn:hover {
+  background: var(--chip-hover);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover {
+  background: var(--accent-hi);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.btn--ghost:hover {
+  background: var(--chip);
+  color: var(--text-1);
+}
+
+.btn--danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--danger) 17%, transparent);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.dot--ok {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.dot--bad {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sep {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+/* 空状态 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.empty__title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.empty__desc {
+  font-size: 12px;
+  line-height: 1.55;
+  max-width: 280px;
+}

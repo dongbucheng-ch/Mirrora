@@ -1,0 +1,64 @@
+appId: com.dongbucheng.mirrora
+productName: mirrora
+directories:
+  buildResources: build
+# 白名单式：只打包运行所需的产物 + 运行时依赖。
+# 不写白名单会让 electron-builder 默认收全场 —— 实测把 .venv（100MB+）
+# 和整个 backend/ 都塞进 asar，产物 108MB 且启动异常。
+files:
+  - out/**/*
+  - package.json
+  # 排除一切源码与开发资产
+  - '!src/**/*'
+  - '!backend/**/*'
+  - '!docs/**/*'
+  - '!scripts/**/*'
+  - '!.venv/**/*'
+  - '!tests/**/*'
+  - '!build/**/*'
+  - '!dist/**/*'
+  - '!**/.vscode/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!**/{test,tests,__tests__,spec,specs}/**'
+  - '!**/*.{md,map,ts,tsx,mdx}'
+asarUnpack:
+  - resources/**
+# 引擎与语音二进制不进 asar，必须解包成真实文件才能被 spawn
+extraResources:
+  - from: resources/asr-local
+    to: asr-local
+  # Python 引擎：由 backend 的 PyInstaller 产物提供。
+  # 业务代码写完、能打包引擎后再取消注释：
+  #   cd backend && pyinstaller --onefile --name mirora-engine \
+  #     --collect-data jieba --paths . app/__main__.py
+  # - from: backend/dist/mirrora-engine
+  #   to: mirrora-engine
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  hardenedRuntime: true
+  extendInfo:
+    - NSMicrophoneUsageDescription: mirrora 需要用麦克风录下你的面试回答，音频只在本机识别，不会上传。
+    - NSDocumentsFolderUsageDescription: mirrora 需要读取你选择的简历与 JD 文件。
+    - NSDownloadsFolderUsageDescription: mirrora 需要读取你选择的资料文件。
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+win:
+  executableName: mirrora
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+linux:
+  target:
+    - AppImage
+    - deb
+  maintainer: dongbucheng
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false

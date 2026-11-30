@@ -1,0 +1,18 @@
+{
+  "_comment": "本地直跑路径（不依赖 Docker）。home 指向 GPT-SoVITS 仓库；ref_audio 为胡桃参考音频。gpt/sovits 留空走 v2 预训练默认。",
+  "home": "/Users/dongbucheng/workspace/open-source/GPT-SoVITS",
+  "gpt_model": "",
+  "sovits_model": "",
+  "ref_audio": "/Users/dongbucheng/workspace/private/mirrora/resources/tts-local/voices/ref/hutao_ref.wav",
+  "prompt_text": "明白明白，我知道你想讨价还价，不过我们往生堂给出的优惠力度已经很大了哦？",
+  "prompt_lang": "zh",
+  "text_lang": "zh",
+  "speed": 1,
+  "top_k": 20,
+  "top_p": 0.6,
+  "temperature": 0.6,
+  "text_split_method": "cut5",
+  "sample_steps": 32,
+  "say_voice": "Ting-Ting",
+  "say_rate": 190
+}

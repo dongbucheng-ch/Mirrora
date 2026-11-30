@@ -1,0 +1,18 @@
+{
+  "_comment": "复制为 voices/hutao.json 后按本机实际情况改路径。engine=auto 时 sovits 不可用会自动降级 say，协议不变。",
+  "home": "~/GPT-SoVITS",
+  "gpt_model": "~/GPT-SoVITS/GPT_SoVITS/pretrained_models/s1v3/hutao-e15.ckpt",
+  "sovits_model": "~/GPT-SoVITS/GPT_SoVITS/pretrained_models/s2Gv4/hutao_e8_s544.pth",
+  "ref_audio": "~/mirrora-voices/hutao/ref.wav",
+  "prompt_text": "今天的天气真不错，我们一起出去走走吧。",
+  "prompt_lang": "zh",
+  "text_lang": "zh",
+  "speed": 1.0,
+  "top_k": 20,
+  "top_p": 0.6,
+  "temperature": 0.6,
+  "text_split_method": "cut5",
+  "sample_steps": 32,
+  "say_voice": "Ting-Ting",
+  "say_rate": 190
+}

@@ -1,0 +1,194 @@
+/* ===========================================================
+   设计令牌 —— 深色浮层风格（含亮色主题）
+   结构原则：近黑底 / 发丝描边 / 单一蓝强调；不画气泡
+   =========================================================== */
+
+:root,
+:root[data-theme='dark'] {
+  --bg-outer: #0a0a0b;
+  --bg-panel: #1c1c1e;
+  --bg-inset: #161618;
+  --bg-elevated: #26262a;
+
+  --stroke-1: rgba(255, 255, 255, 0.07);
+  --stroke-2: rgba(255, 255, 255, 0.12);
+  --stroke-3: rgba(255, 255, 255, 0.18);
+
+  /* 深色下提高一档：原来的 74%/46%/26% 在 #1b1b1c 上对比度只有 5.8/3.4/2.1。
+     调到 88%/62%/38% 后分别是 11.2/6.9/4.3，正文与副标题都过 WCAG AA。 */
+  --text-1: #f7f7f8;
+  --text-2: rgba(255, 255, 255, 0.88);
+  --text-3: rgba(255, 255, 255, 0.62);
+  --text-4: rgba(255, 255, 255, 0.38);
+
+  --accent: #4a9eff;
+  --accent-hi: #6cb4ff;
+  --accent-ink: #ffffff;
+  --accent-dim: rgba(74, 158, 255, 0.15);
+  --accent-line: rgba(74, 158, 255, 0.34);
+
+  --chip: rgba(255, 255, 255, 0.065);
+  --chip-hover: rgba(255, 255, 255, 0.105);
+  --chip-solid: #2c2c2e;
+  --chip-input: rgba(255, 255, 255, 0.065);
+
+  --warn: #ff9f0a;
+  --danger: #ff453a;
+  --ok: #34c759;
+
+  --hover-row: rgba(255, 255, 255, 0.028);
+  --shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(12, 12, 13, 0.92);
+
+  --r-panel: 20px;
+  --r-card: 20px;
+  --r-block: 14px;
+  --r-chip: 10px;
+  --r-pill: 999px;
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 对齐 VS Code 的标题栏高度：实测其红绿灯圆心 Y=16.8pt，
+     反推容器约 33–35pt。取 38px 是为了放下 28px 图标 + 上下各 5px 余量。 */
+  --titlebar-h: 38px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: dark;
+}
+
+/* 亮色：同结构反相。强调色略深以保对比度 */
+:root[data-theme='light'] {
+  --bg-outer: #e8e8ea;
+  --bg-panel: #fbfbfc;
+  --bg-inset: #f3f3f5;
+  --bg-elevated: #ffffff;
+
+  --stroke-1: rgba(0, 0, 0, 0.07);
+  --stroke-2: rgba(0, 0, 0, 0.11);
+  --stroke-3: rgba(0, 0, 0, 0.16);
+
+  --text-1: #1a1a1c;
+  --text-2: rgba(26, 26, 28, 0.86);
+  --text-3: rgba(26, 26, 28, 0.6);
+  --text-4: rgba(26, 26, 28, 0.36);
+
+  --accent: #007aff;
+  --accent-hi: #0063d1;
+  --accent-ink: #ffffff;
+  --accent-dim: rgba(0, 122, 255, 0.1);
+  --accent-line: rgba(0, 122, 255, 0.3);
+
+  --chip: rgba(0, 0, 0, 0.045);
+  --chip-hover: rgba(0, 0, 0, 0.08);
+  --chip-solid: #e3e3e6;
+  --chip-input: #ffffff;
+
+  --warn: #c26a00;
+  --danger: #d70015;
+  --ok: #248a3d;
+
+  --hover-row: rgba(0, 0, 0, 0.028);
+  --shadow-panel: 0 18px 48px rgba(0, 0, 0, 0.14);
+  --shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.16);
+  --scrim: rgba(240, 240, 243, 0.94);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-1);
+  background: var(--bg-outer);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  cursor: default;
+  user-select: none;
+  overflow: hidden;
+  transition:
+    background-color 0.24s var(--ease),
+    color 0.24s var(--ease);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: default;
+}
+
+/* 滚动条：极细，几乎不可见 */
+.scroll-thin {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stroke-3) transparent;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--stroke-3);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 通用按压 */
+.tap {
+  transition:
+    transform 0.16s var(--ease),
+    background-color 0.16s var(--ease),
+    opacity 0.16s var(--ease);
+}
+.tap:active {
+  transform: scale(0.965);
+  opacity: 0.7;
+}
+
+/* 细字重小标签 */
+.tiny {
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
