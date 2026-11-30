@@ -3,8 +3,7 @@ import {
   type ReduceResult,
   type SessionAction,
   type SessionSnapshot,
-  type Turn,
-  type TurnScore
+  type Turn
 } from './types'
 import { decideFollowup, isQuotaFull, nextPhase, plannedTurnsOf } from './planner'
 import { followupEnabled, scoringEnabled } from './flags'
@@ -153,13 +152,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
         return ignore(snapshot, action, '答案为空')
       }
       return commitAnswer(snapshot, action.turnId, text, 'text', action.displayText)
-    }
-
-    case 'SCORED': {
-      if (snapshot.state !== 'scoring') {
-        return ignore(snapshot, action, `SCORED 只在 scoring 有效，当前 ${snapshot.state}`)
-      }
-      return afterScore(snapshot, action.turnId, action.score)
     }
 
     case 'FOLLOWUP': {
@@ -374,58 +366,6 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
   const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
   return {
     next: { ...snapshot, state: 'asking', phase },
-    effects: [{ kind: 'nextTurn', phase }]
-  }
-}
-
-function afterScore(snapshot: SessionSnapshot, turnId: string, score: TurnScore): ReduceResult {
-  const turn = findTurn(snapshot, turnId)
-  if (!turn) return ignore(snapshot, { type: 'SCORED', turnId, score }, '找不到对应题目')
-
-  const scores = [...snapshot.scores.filter((s) => s.turnId !== turnId), score]
-
-  if (isQuotaFull(snapshot.turns, snapshot.plannedTurns)) {
-    return {
-      next: {
-        ...snapshot,
-        scores,
-        state: 'finished',
-        currentTurnId: null,
-        terminationReason: 'completed'
-      },
-      effects: [{ kind: 'finish', reason: 'completed' }]
-    }
-  }
-
-  const decision = decideFollowup({
-    turn,
-    score,
-    level: snapshot.followupLevel,
-    consecutiveFollowups: snapshot.consecutiveFollowups
-  })
-
-  console.log(
-    '[T] 追问决策: ' +
-      (decision.shouldFollowup
-        ? '追问(' + decision.reason + ')'
-        : '不追问(' + decision.reason + ')')
-  )
-  if (decision.shouldFollowup) {
-    return {
-      next: { ...snapshot, scores, state: 'scoring' },
-      effects: [
-        {
-          kind: 'notice',
-          level: 'info',
-          message: `追问（${decision.reason}）：${decision.hint}`
-        }
-      ]
-    }
-  }
-
-  const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
-  return {
-    next: { ...snapshot, scores, state: 'asking', phase },
     effects: [{ kind: 'nextTurn', phase }]
   }
 }

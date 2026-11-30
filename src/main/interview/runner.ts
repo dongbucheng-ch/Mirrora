@@ -10,8 +10,7 @@ import type {
   SessionAction,
   SessionEffect,
   SessionSnapshot,
-  Turn,
-  TurnScore
+  Turn
 } from './types'
 
 export interface RunnerDeps {
@@ -63,7 +62,6 @@ export type SessionEventOut =
   | { type: 'listening:on'; turnId: string }
   | { type: 'listening:off'; turnId: string; reason: 'released' | 'timeout' | 'cancel' }
   | { type: 'answer:committed'; turnId: string; text: string; source: 'voice' | 'text' }
-  | { type: 'turn:scored'; turnId: string }
   | { type: 'followup:planned'; turnId: string; depth: number }
   | { type: 'session:finished'; sessionId: string; reportId: string }
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }
@@ -258,14 +256,6 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
         depth: effect.turn.followupDepth + 1
       })
       dispatch(sessionId, { type: 'FOLLOWUP', turnId: effect.turn.id, question: q })
-      return
-    }
-
-    case 'score': {
-      console.warn('[T] 收到废弃的 score effect，走阻塞式评分（不应出现）')
-      const t = Date.now()
-      await runScoring(sessionId, effect.turn)
-      console.log('[T] 评分阶段总计 ' + (Date.now() - t) + 'ms')
       return
     }
 
@@ -514,85 +504,6 @@ async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
   } catch (err) {
     console.warn('[T] 旁路评分异常（不影响对话）:', (err as Error).message)
   }
-}
-
-async function runScoring(sessionId: string, turn: Turn): Promise<void> {
-  const state = runners.get(sessionId)
-  if (!state) return
-
-  const qa = state.qaByTurn.get(turn.id)
-  const baseChunks = state.chunksByTurn.get(turn.id) ?? []
-
-  const score = await scoreOneTurn({
-    cfg: state.deps.scoreConfig(),
-    turn,
-    baseline: {
-      qaAnswer: qa?.answer ?? null,
-      baseChunks,
-      keyPoints: qa?.keyPoints
-    },
-    validateEvidence: state.deps.validateEvidence
-  })
-
-  if (!score) {
-    state.deps.emit({
-      type: 'session:error',
-      code: 'SCORE_FAILED',
-      message: '评分失败，本题不计分',
-      recoverable: true
-    })
-    advanceAfterScore(sessionId, turn, {
-      turnId: turn.id,
-      dimensions: [],
-      qaHit: !!qa,
-      scoringFailed: true
-    })
-    return
-  }
-
-  state.deps.emit({ type: 'turn:scored', turnId: turn.id })
-
-  dispatch(sessionId, { type: 'SCORED', turnId: turn.id, score })
-
-  await maybeFollowup(sessionId, turn, score)
-}
-
-function advanceAfterScore(sessionId: string, turn: Turn, score: TurnScore): void {
-  dispatch(sessionId, { type: 'SCORED', turnId: turn.id, score })
-  void turn
-}
-
-async function maybeFollowup(sessionId: string, turn: Turn, score: TurnScore): Promise<void> {
-  void score
-  const state = runners.get(sessionId)
-  if (!state) return
-  if (state.snapshot.state !== 'scoring') return
-
-  const question = await generateFollowup({
-    cfg: state.deps.llmConfig(),
-    turn,
-    reason: 'vague',
-    hint: '追出一个更具体的细节',
-    plannedTurns: state.snapshot.plannedTurns
-  })
-
-  if (!question) {
-    const phase = state.snapshot.phase
-    state.deps.emit({
-      type: 'notice',
-      level: 'warn',
-      message: '追问生成失败，进入下一题'
-    })
-    await prepareNextTurn(sessionId, phase)
-    return
-  }
-
-  state.deps.emit({
-    type: 'followup:planned',
-    turnId: turn.id,
-    depth: turn.followupDepth + 1
-  })
-  dispatch(sessionId, { type: 'FOLLOWUP', turnId: turn.id, question })
 }
 
 const PHASE_LABEL_OF = (p: Phase): string =>

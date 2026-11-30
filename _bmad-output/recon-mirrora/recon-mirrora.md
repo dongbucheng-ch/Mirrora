@@ -34,7 +34,7 @@ mode: freeform
 | 维度 | 评分 | 依据 |
 |---|---|---|
 | 仓库基线 | **合格** | 14,584 行，typecheck 干净，191 个 Python 测试；但只有 2 个提交、无 CI |
-| 模式一致性 | **摩擦** | 8 种契约类型已收敛到 1 处（Slice 3）；仍有两套评分路径（一套是死的）与两张错误码表 |
+| 模式一致性 | **摩擦** | 8 种契约类型已收敛（Slice 3）、死评分路径已删（Slice 4）；仍有两张错误码表与 `PHASE_LABEL` 多处副本 |
 | 文档与指令卫生 | **破损** | `AGENTS.md` 三段里两段是错的；`README.md` 约 40% 路径不存在 |
 | 注释卫生 | **良好**（政策结果） | 0 条说明性注释，ratchet 生效——这是政策产物，不是质量信号 |
 | 模块化与上下文适配 | **摩擦** | 最大的 4 个文件里 3 个是改造目标区；`applyEffect` 没有穷尽检查 |
@@ -48,7 +48,7 @@ mode: freeform
 
 ### 下一个要跑的切片
 
-**Slice 4 —— 删除死掉的评分路径（AD-2）。** Slice 0–3 已完成；下一个缺口是 `kind:'score'` 这条永不触发的路径还留着。
+**Slice 5 —— 接上引擎契约自检。** Slice 0–4 已完成；下一个缺口是 `method_manifest()` 从未被调用，三处契约漂移无法被发现。
 
 **待定问题**
 - `_bmad/` 要不要入库？
@@ -343,12 +343,29 @@ IPC 表是包含引擎码的超集，但没有任何规则说明哪一层映射�
 **顺带修正的语义偏差**：
 原 `interview/types.ts` 的 `DimensionScore` 带 `invalid?: boolean`，而 `shared/engine.ts` 的版本没有——这正是四份副本漂移的实例。现在 `invalid` 并入唯一的 `DimensionScore`，`ValidatedDimension` 变为它的别名，两处 `DimensionScore & { invalid?: boolean }` 的交集写法一并消除。
 
-### Slice 4 — 删除死掉的评分路径（AD-2）
+### Slice 4 — 删除死掉的评分路径（AD-2）✅ **已完成 2026-11-30**
 
 **目标**：移除 `kind:'score'`、`runScoring`、`advanceAfterScore`、`maybeFollowup`。
 **为什么**：否则读者会照着一条永不触发的路径实现。
 **门槛**：typecheck 干净；后端测试不受影响。
-**验证**：`npm run typecheck && (cd backend && ../.venv/bin/python -m pytest -q)`
+**验证**：✅ typecheck 0 error、lint 0 error、npm test 31 通过、pytest 191 通过。
+
+**删除清单**（6 文件，-159 行）：
+
+| 删除项 | 位置 | 说明 |
+|---|---|---|
+| `{ kind: 'score'; turn }` | `types.ts` | effect 类型 |
+| `{ type: 'SCORED'; ... }` | `types.ts` | action 类型 |
+| `case 'score'` | `runner.ts` | 唯一消费者 |
+| `runScoring` | `runner.ts` | 阻塞式评分 |
+| `advanceAfterScore` | `runner.ts` | 内部含 `void turn` 空操作 |
+| `maybeFollowup` | `runner.ts` | 唯一调用方在 `runScoring` 内 |
+| `case 'SCORED'` + `afterScore` | `machine.ts` | 61 行 |
+| `turn:scored` 事件 | 4 处 | 唯一生产者 `runScoring` 已删 |
+
+**保留**：`scoreAsync` 旁路路径、`decideWithoutScore`、`scoring` 状态的另外两个生产者（`SKIP` 与规则追问）。
+
+**顺带确认**：`decideFollowup` 仍有 `score` 参数，但唯一调用方 `decideWithoutScore` 固定传 `null`，因此 `scoredWell` / `lowScore` 两条规则仍不可达。这是 Slice 4 未处理的部分——它属于 `planner` 的接口清理，单独留待后续。
 
 ### Slice 5 — 接上引擎契约自检
 

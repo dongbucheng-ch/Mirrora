@@ -121,11 +121,6 @@ function onEvent(e: { type: string; [k: string]: unknown }): void {
       push('candidate', String(e.text ?? ''))
       break
 
-    case 'turn:scored':
-      notice.value = null
-      state.value = 'thinking'
-      break
-
     case 'followup:planned':
       notice.value = `第 ${Number(e.depth ?? 1)} 次追问`
       break

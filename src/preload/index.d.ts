@@ -44,7 +44,6 @@ export type SessionEventPayload =
   | { type: 'listening:on'; turnId: string }
   | { type: 'listening:off'; turnId: string; reason: 'released' | 'timeout' | 'cancel' }
   | { type: 'answer:committed'; turnId: string; text: string; source: 'voice' | 'text' }
-  | { type: 'turn:scored'; turnId: string }
   | { type: 'followup:planned'; turnId: string; depth: number }
   | { type: 'session:finished'; sessionId: string; reportId: string }
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }

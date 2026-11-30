@@ -78,7 +78,6 @@ export type SessionAction =
       displayText?: string
     }
   | { type: 'TYPE_ANSWER'; turnId: string; text: string; displayText?: string }
-  | { type: 'SCORED'; turnId: string; score: TurnScore }
   | { type: 'FOLLOWUP'; turnId: string; question: string }
   | { type: 'NEXT_TURN'; turn: Turn }
   | { type: 'SKIP'; turnId: string }
@@ -93,7 +92,6 @@ export type SessionEffect =
   | { kind: 'listen'; turnId: string }
   | { kind: 'stopListen' }
   | { kind: 'transcribe'; turnId: string }
-  | { kind: 'score'; turn: Turn }
   | { kind: 'commitAnswer'; turn: Turn }
   | { kind: 'scoreAsync'; turn: Turn }
   | { kind: 'followupByRule'; turn: Turn; reason: string; hint: string }
