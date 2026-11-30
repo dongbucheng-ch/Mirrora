@@ -1,9 +1,9 @@
-# mirrora 改造流程（v2 · B-only）
+# mirrora 改造流程
 
-- 版本：v2（2026-12-01）
+- 版本：v3（2026-12-01）
 - 适用：单人维护、无服务端、无可并行旧系统、有回滚需求的中小型存量项目
 - 生命周期：Brainstorm → Design → Plan → Execute → Verify → Ship
-- 取代：v1 的九步流程（ADR-0002 已废止）
+- 取代：v1 九步流程（ADR-0002 已废止）、v2 双轨流程（已废止）
 
 ---
 
@@ -12,42 +12,33 @@
 ```mermaid
 flowchart TD
     A["Brainstorm · 阶段 0：认知<br/>0.1 结构测绘<br/>0.2 产品基线<br/>0.3 行为基线"]
+    A --> G1{"G1 基线确认"}
 
-    A --> G1a{"G1a 结构基线确认"}
-    A --> G1b{"G1b 产品与行为基线确认"}
-
-    G1a --> D1["Design · 安全网设计<br/>CI / ratchet / 不变量契约"]
+    G1 --> D1["Design · 安全网设计<br/>CI / ratchet / 不变量契约"]
     D1 --> E1["Execute · 安全网建设<br/>CI / lint / typecheck / build / test<br/>ratchet / 契约测试"]
     E1 --> G2{"G2 门禁自测<br/>故意违规必须被拦截"}
 
-    G2 --> SCOPE["SCOPE · 改造范围（ADR-0016）<br/>本次：B-only"]
+    G2 --> D2["Design · 目标流程规格<br/>差异分析 / ADR / Grilling 压测"]
+    D2 --> P1["Plan · 切片计划<br/>依赖 / 每片验证命令 / 回滚点"]
+    P1 --> G3{"G3 规格与计划确认"}
 
-    SCOPE -->|"包含 B"| DB
-    G1b -->|"B 轨前置"| DB
+    G3 --> E2["Execute · 逐片重定义<br/>实现目标流程 + 契约验证"]
+    E2 --> V1["Verify · G4 验收"]
+    V1 -->|"不通过 → 补片或回滚"| E2
 
-    DB["Design · B 轨<br/>目标流程规格 / 差异分析 / ADR / Grilling"]
-    DB --> PB["Plan · B 轨<br/>切片计划 / 依赖 / 每片验证命令 / 回滚点"]
-    PB --> G4{"G4 B 轨规格与计划确认"}
-    G4 --> EB["Execute · 逐片重定义<br/>实现目标流程 + 契约验证"]
-    EB --> VB["Verify · G6 重定义验收"]
-    VB -->|"不通过 → 补片或回滚"| EB
-
-    VB --> R["Release Readiness<br/>范围内轨道全部验收通过"]
-    R --> G7{"G7 发布审批<br/>全量回归 / 冒烟 / 迁移 / 回滚方案"}
-    G7 -->|"不通过 → 回到 Verify"| VB
-    G7 --> S["Ship · 交付<br/>发版 / 文档重生成 / 变更记录"]
-    S --> G8{"G8 发布后确认<br/>产物可启动 / 核心流程走通"}
-    G8 --> END["复盘与归档<br/>经验沉淀 / 技术债更新"]
+    V1 --> R["Release Readiness<br/>全量回归 / 冒烟 / 迁移 / 回滚方案"]
+    R --> G5{"G5 发布审批"}
+    G5 -->|"不通过 → 回到 Verify"| V1
+    G5 --> S["Ship · 交付<br/>发版 / 文档重生成 / 变更记录"]
+    S --> G6{"G6 发布后确认<br/>产物可启动 / 核心流程走通"}
+    G6 --> END["复盘与归档<br/>经验沉淀 / 技术债更新"]
 ```
-
-**轨道 A（规范化）本次关闭。** Slice 0–7 作为前置卫生已执行完毕，不再单独立轨；
-后续规范化随 B 轨的切片顺带进行（碰哪规范哪）。
 
 ### 1.1 图注（必须遵守）
 
-1. **验收失败回到该轨 Execute**；G7 不通过回到 Verify。不存在"失败了继续前进"。
-2. 安全网**按轨补充**的契约测试，在 SCOPE 之后、Execute 之前完成。
-3. 并行约束：同文件 / 同契约 / 同 schema 不同时改。
+1. **验收失败回到 Execute**；G5 不通过回到 Verify。不存在"失败了继续前进"。
+2. 安全网分两层：通用层（CI + ratchet）在 G2 前完成；契约测试在 Execute 前按切片需要补齐。
+3. 同文件 / 同契约 / 同 schema 不同时改。
 4. 没有验证命令的切片不得开始。
 
 ---
@@ -56,39 +47,25 @@ flowchart TD
 
 ### 0.1 结构测绘（Brainstorm）
 
-**目标**：只读地建立仓库全局认知。
-
-| 交付 | 内容 |
-|---|---|
-| 架构地图 | 入口、模块、依赖方向、进程边界 |
-| 体量与热点 | 行数分布、超大文件、空目录 |
-| 技术债清单 | 死代码、重复定义、失效引用 |
-| 红黄绿 | 构建 / 类型 / 测试 / 依赖 |
-
+只读地建立仓库全局认知：架构地图、体量热点、技术债清单、红黄绿四维。
 **纪律**：只描述，不设计。
 
-**产出**：`docs/records/0.1-recon.md` + `docs/baseline/recon.md`
-
----
+产出：`docs/records/0.1-recon.md` + `docs/baseline/recon.md`
 
 ### 0.2 产品基线（Brainstorm）
 
-**目标**：回答"产品承诺了什么，做到了哪一步"。
+回答"产品承诺了什么，做到了哪一步"。逐条提取 `README.md` / `AGENTS.md` 中的可验证承诺，
+对照代码判定实现度。
 
-**产出**：`docs/records/0.2-product-baseline.md`
-
----
+产出：`docs/records/0.2-product-baseline.md`
 
 ### 0.3 行为基线（Brainstorm）
 
-**目标**：回答"系统实际怎么跑"——状态机、时序、契约、失败路径、关键常量。
+回答"系统实际怎么跑"：状态机、时序、契约、失败路径、关键常量。
 
-**产出**：`docs/records/0.3-behavior-baseline.md` + `docs/baseline/`
+产出：`docs/records/0.3-behavior-baseline.md` + `docs/baseline/`
 
-**门禁 G1a**：结构测绘齐备，每个结论可用命令或 `file:line` 复核。
-**门禁 G1b**：产品基线与行为基线齐备且可复核。
-
-> G1a 与 G1b 分开：结构基线放行安全网；产品/行为基线只放行 B 轨。
+**门禁 G1**：三份基线齐备，每个结论可用命令或 `file:line` 复核。
 
 ---
 
@@ -97,7 +74,7 @@ flowchart TD
 | 层 | 内容 | 时机 |
 |---|---|---|
 | **通用层** | CI 跑 lint / typecheck / build / test；ratchet 只降不升 | G2 之前 |
-| **按轨补充层** | B 轨所需的契约测试（协议、IPC、schema、Prompt 结构） | SCOPE 之后、Execute 之前 |
+| **按片补充层** | 即将改动的契约测试（协议、IPC、schema、Prompt 结构） | Execute 之前 |
 
 **只给不变量写特征测试**：即将被重定义的行为不要拍快照。
 
@@ -105,17 +82,7 @@ flowchart TD
 
 ---
 
-### SCOPE 改造范围（ADR）
-
-一句话写清本次做哪条轨，记入 `docs/decisions/`。范围变更需新 ADR。
-
-**本次：B-only**（ADR-0016）。
-
----
-
-### B 轨 · Design（目标流程规格）
-
-**目标**：定义"要改成什么"。
+### Design · 目标流程规格
 
 | 交付 | 内容 |
 |---|---|
@@ -124,21 +91,22 @@ flowchart TD
 | ADR | 每个"为什么这样定"，含被否决的方案 |
 | 压力测试 | 用 `grilling` 逐条质疑 |
 
-**门禁 G4**：规格无待定项 + 每条决策可追溯 + 非目标明确。
+**门禁 G3（前半）**：规格无待定项 + 每条决策可追溯 + 非目标明确。
 
 ---
 
-### B 轨 · Plan（切片）
+### Plan · 切片计划
 
 每片必须带：目标 / SPEC 条目 / 文件边界 / 验证命令 / 回滚方式 / 依赖 / 预估。
 
 **上限**：< 400 行 / < 15 文件。
-
 **排序**：契约与不变量测试先行 → 状态机 → 编排层 → IPC → 页面（UI 最后）。
+
+**门禁 G3（后半）**：每片有验证命令与回滚点、映射到 SPEC 条目、无超限切片。
 
 ---
 
-### B 轨 · Execute（逐片）
+### Execute · 逐片重定义
 
 ```
 建分支 → 改动 → 本片验证 → 自审 diff → PR（附验证输出） → 评审 → 合并 → 更新基线
@@ -148,7 +116,7 @@ flowchart TD
 
 ---
 
-### Verify · G6
+### Verify · G4
 
 | 层级 | 内容 |
 |---|---|
@@ -158,13 +126,13 @@ flowchart TD
 
 ---
 
-### Ship · G7 / G8
+### Ship · G5 / G6
 
-**G7 发布审批**：全量回归 + 冒烟 + 迁移检查 + 回滚方案。
-**G8 发布后确认**：产物可启动 + 核心流程走通。
+**G5 发布审批**：全量回归 + 冒烟 + 迁移检查 + 回滚方案。
+**G6 发布后确认**：产物可启动 + 核心流程走通。
 **复盘**：基线 vs 现状对比，产出下一轮 Backlog。
 
-**单人项目没有"切换"概念**——改完发版即切换。
+单人项目没有"切换"概念——改完发版即切换。
 
 ---
 
@@ -176,12 +144,12 @@ flowchart TD
 | 0.2 产品基线 | **无**（人工 + Explore 子代理） | `brainstorming` |
 | 0.3 行为基线 | `domain-modeling` | `diagnosing-bugs` |
 | 安全网 | `test-driven-development` | — |
-| B 轨 Design | **`grilling`** | `improve-codebase-architecture`（深化候选输入） |
-| B 轨 Plan | `to-tickets` | — |
-| B 轨 Execute | `implement` | `code-review` |
+| Design 目标规格 | **`grilling`** | `improve-codebase-architecture`（深化候选输入） |
+| Plan 切片 | `to-tickets` | — |
+| Execute | `implement` | `code-review` |
 | Ship | `pr` | `retro`、`finishing-a-development-branch` |
 
-**说明**：`improve-codebase-architecture` 的产出是设计建议，因此归入 B 轨 Design，
+**说明**：`improve-codebase-architecture` 的产出是设计建议，因此归入 Design，
 不进 0.1 结构测绘（后者红线是"只描述不设计"）。
 
 ---
@@ -205,7 +173,7 @@ flowchart TD
 2. **安全网不可后置**：没有 G2 不得进入 Execute。
 3. **半成品不进基线**：`未完成` / `缺陷` / `死代码` 必须显式标注。
 4. **不给旧流程拍快照**：将被重定义的行为写新规格的测试。
-5. **规格必须被质疑**：G4 之前必须完成 `grilling`。
+5. **规格必须被质疑**：G3 之前必须完成 `grilling`。
 6. **一次只动一个 seam**：跨 Vue / Node / Python 不同时改。
 7. **契约变更单独评审**：IPC、stdio、SQLite schema、Prompt 结构不得藏在重构 PR 里。
 8. **单片限额**：< 400 行 / < 15 文件。
