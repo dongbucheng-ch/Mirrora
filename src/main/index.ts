@@ -11,7 +11,8 @@ import { registerLlmIpc } from './ipc/llm'
 import { registerVoiceIpc } from './ipc/voice'
 import { registerWorkspaceIpc } from './ipc/workspace'
 import { registerReportIpc } from './ipc/report'
-import { flushPersistence } from './interview/runner'
+import { flushPersistence, markAllInterrupted } from './interview/runner'
+import { normalizeStrandedSessions } from './interview/normalize'
 import * as asr from './voice/asr'
 import * as tts from './voice/tts'
 import * as engine from './engine/client'
@@ -263,6 +264,8 @@ app.whenReady().then(() => {
       const { userVersion } = await engine.call('db.migrate', { dbPath: dbPath() })
       console.log(`[main] engine 就绪，schema v${userVersion}`)
 
+      await normalizeStrandedSessions()
+
       const mismatch = await engine.verifyContract()
       if (mismatch) {
         console.error(
@@ -293,6 +296,7 @@ app.on('before-quit', (event) => {
 
   void (async () => {
     try {
+      markAllInterrupted()
       await flushPersistence()
     } catch (err) {
       console.warn('[main] 退出前保存会话失败', (err as Error).message)

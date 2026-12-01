@@ -25,6 +25,9 @@ export type SessionViewEffect =
   | { kind: 'ttsBegin'; turnId: string }
   | { kind: 'ttsClear'; turnId: string }
   | { kind: 'stopClock' }
+  | { kind: 'interviewFinished'; sessionId: string }
+  | { kind: 'interviewClosed'; sessionId: string }
+  | { kind: 'interviewInterrupted'; sessionId: string }
 
 export function createSessionView(total: number): SessionView {
   return {
@@ -211,8 +214,35 @@ export function applySessionEvent(
 
     case 'session:finished':
       return {
-        next: { ...view, state: 'idle', notice: '面试结束' },
-        effects: [{ kind: 'stopClock' }]
+        next: { ...view, state: 'idle', notice: '面试已答完，正在生成复盘报告…' },
+        effects: [
+          { kind: 'stopClock' },
+          { kind: 'interviewFinished', sessionId: String(event.sessionId ?? '') }
+        ]
+      }
+
+    case 'session:closed':
+      return {
+        next: { ...view, state: 'idle', notice: '本轮面试已关闭' },
+        effects: [
+          { kind: 'stopClock' },
+          { kind: 'interviewClosed', sessionId: String(event.sessionId ?? '') }
+        ]
+      }
+
+    case 'session:interrupted':
+      return {
+        next: { ...view, state: 'idle', notice: '面试意外中断' },
+        effects: [
+          { kind: 'stopClock' },
+          { kind: 'interviewInterrupted', sessionId: String(event.sessionId ?? '') }
+        ]
+      }
+
+    case 'persist:failed':
+      return {
+        next: { ...view, errorMsg: String(event.message ?? '记录可能未保存') },
+        effects: []
       }
 
     case 'session:error':

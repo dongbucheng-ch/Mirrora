@@ -296,3 +296,28 @@ def test_session_without_snapshot_reads_back_as_null(db: str) -> None:
     session = got["data"]["session"]
     assert session["scenarioSnapshot"] is None
     assert session["effectiveConfig"] is None
+
+
+def test_mark_interrupted_flips_a_running_session(db: str) -> None:
+    call(db, "session.save", {"session": session_payload(state="asking")})
+    res = call(db, "session.markInterrupted", {"sessionId": "s1"})
+    assert res["ok"], res
+    assert res["data"]["updated"] is True
+
+    got = call(db, "session.get", {"sessionId": "s1"})["data"]["session"]
+    assert got["state"] == "interrupted"
+
+
+def test_mark_interrupted_leaves_terminal_states_alone(db: str) -> None:
+    for state in ("finished", "closed", "failed", "interrupted"):
+        sid = f"s-{state}"
+        call(db, "session.save", {"session": session_payload(id=sid, state=state)})
+        res = call(db, "session.markInterrupted", {"sessionId": sid})
+        assert res["data"]["updated"] is False
+        got = call(db, "session.get", {"sessionId": sid})["data"]["session"]
+        assert got["state"] == state
+
+
+def test_mark_interrupted_missing_session_is_not_found(db: str) -> None:
+    res = call(db, "session.markInterrupted", {"sessionId": "nope"})
+    assert res["error"]["code"] == "NOT_FOUND"

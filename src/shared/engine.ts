@@ -269,6 +269,11 @@ export interface EngineMethods {
     result: { sessions: SessionRecord[] }
   }
 
+  'session.markInterrupted': {
+    params: { dbPath: string; sessionId: string }
+    result: { updated: boolean }
+  }
+
   'intent.save': {
     params: { dbPath: string; intents: QuestionIntentRecord[] }
     result: { saved: true; count: number }
@@ -509,6 +514,7 @@ export const ENGINE_METHODS = [
   'session.save',
   'session.get',
   'session.list',
+  'session.markInterrupted',
   'scenario.save',
   'workspace.save',
   'workspace.list',

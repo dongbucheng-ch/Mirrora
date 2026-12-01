@@ -3,7 +3,7 @@ from __future__ import annotations
 from ..core.config import RuntimeConfig
 from ..core.errors import BadParams
 from ..core.protocol import method
-from .service_session import get_session, list_sessions, save_session
+from .service_session import get_session, list_sessions, mark_interrupted, save_session
 
 
 def _require_str(params: dict, key: str) -> str:
@@ -27,6 +27,13 @@ def session_get(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
     session_id = _require_str(params, "sessionId")
     return get_session(cfg, session_id)
+
+
+@method("session.markInterrupted")
+def session_mark_interrupted(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    session_id = _require_str(params, "sessionId")
+    return mark_interrupted(cfg, session_id)
 
 
 @method("session.list")

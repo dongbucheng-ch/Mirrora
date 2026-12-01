@@ -14,7 +14,7 @@ import { formatScore } from '../lib/reportView'
 const emit = defineEmits<{
   (e: 'open-report', id: string): void
   (e: 'start-new'): void
-  (e: 'open-workspace', id: string): void
+  (e: 'restart', sessionId: string): void
 }>()
 
 const selected = ref<string | null>(null)
@@ -29,6 +29,16 @@ function select(id: string): void {
 function back(): void {
   selected.value = null
   clearDetail()
+}
+
+function restart(): void {
+  const summary = detail.value?.summary
+  if (!summary) return
+  const ok = window.confirm(
+    '重新开始会创建一场新面试，旧的这场原样保留、不会被覆盖，也不能在里面继续作答。继续？'
+  )
+  if (!ok) return
+  emit('restart', summary.id)
 }
 
 onMounted(() => {
@@ -60,6 +70,14 @@ watch(
           @click="emit('open-report', selected)"
         >
           查看报告
+        </button>
+        <button
+          v-if="selected && detail && isTerminal(detail.summary.state)"
+          type="button"
+          class="report-link"
+          @click="restart()"
+        >
+          重新开始
         </button>
         <span v-if="!selected" class="head__gap" />
         <button v-if="!selected" type="button" class="report-link" @click="emit('start-new')">
@@ -95,6 +113,7 @@ watch(
       </template>
 
       <template v-else-if="detail">
+        <p class="readonly">只读回看，不能在这里继续作答。</p>
         <p class="meta tnum">
           {{ stateLabel(detail.summary.state) }} · {{ detail.summary.answeredTurns }} /
           {{ detail.summary.plannedTurns }} 题 · 总分
@@ -141,6 +160,11 @@ watch(
   max-width: 820px;
   margin: 0 auto;
   padding: 32px 24px;
+}
+.readonly {
+  font-size: 11.5px;
+  color: var(--text-4);
+  margin: 0 0 8px;
 }
 .head__gap {
   flex: 1;

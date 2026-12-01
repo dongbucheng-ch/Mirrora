@@ -66,3 +66,4 @@ export type SessionEventPayload =
   | { type: 'session:interrupted'; sessionId: string }
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
+  | { type: 'persist:failed'; sessionId: string; message: string }

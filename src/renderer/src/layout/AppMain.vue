@@ -85,8 +85,20 @@ function onFinishInterview(): void {
   endInterview()
 }
 
+function onInterviewFinished(sessionId: string): void {
+  openReport(sessionId)
+}
+
+function onInterviewClosed(): void {
+  endInterview()
+}
+
 function onOpenRecords(workspaceId: string): void {
   openRecords(workspaceId)
+}
+
+function onRestart(): void {
+  openWorkspaces()
 }
 </script>
 
@@ -101,8 +113,11 @@ function onOpenRecords(workspaceId: string): void {
         @back="openWorkspaces"
         @start="onStart"
         @open-records="onOpenRecords"
+        @restart="onRestart"
         @open-report="openReport"
         @close="onFinishInterview"
+        @finished="onInterviewFinished"
+        @closed="onInterviewClosed"
         @progress="emit('progress', $event)"
       />
     </ErrorBoundary>

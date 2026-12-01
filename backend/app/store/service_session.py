@@ -193,3 +193,25 @@ def list_sessions(
         ]
     finally:
         conn.close()
+
+TERMINAL_STATES = {'finished', 'closed', 'interrupted', 'failed'}
+
+
+def mark_interrupted(cfg: RuntimeConfig, session_id: str) -> dict:
+    conn = connect(cfg.db_path)
+    ts = now_iso()
+    try:
+        row = repo.get_session(conn, session_id)
+        if row is None:
+            raise NotFound(f'会话不存在: {session_id}')
+        if row['state'] in TERMINAL_STATES:
+            return {'updated': False}
+        with transaction(conn):
+            conn.execute(
+                "UPDATE sessions SET state = 'interrupted', updated_at = ? WHERE id = ?",
+                (ts, session_id),
+            )
+        return {'updated': True}
+    finally:
+        conn.close()
+

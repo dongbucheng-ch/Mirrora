@@ -21,6 +21,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'progress', p: { phase: Phase; idx: number; total: number; elapsed: string }): void
+  (e: 'finished', sessionId: string): void
+  (e: 'closed', sessionId: string): void
 }>()
 
 const PREVIEW = new URLSearchParams(location.search).get('state')
@@ -30,6 +32,7 @@ const phase = ref<Phase>('intro')
 const turnIdx = ref(1)
 const total = ref(0)
 const effective = ref<EffectiveConfig | null>(null)
+const finished = ref(false)
 const elapsed = ref('00:00')
 const messages = ref<Message[]>([])
 const currentTurnId = ref<string | null>(null)
@@ -121,6 +124,16 @@ function onEvent(e: { type: string }): void {
     else if (effect.kind === 'stopClock' && clock) {
       window.clearInterval(clock)
       clock = null
+    } else if (effect.kind === 'interviewFinished') {
+      sessionId = null
+      finished.value = true
+      emit('finished', effect.sessionId)
+    } else if (effect.kind === 'interviewClosed') {
+      sessionId = null
+      emit('closed', effect.sessionId)
+    } else if (effect.kind === 'interviewInterrupted') {
+      sessionId = null
+      emit('closed', effect.sessionId)
     }
   }
 }
@@ -393,13 +406,30 @@ onBeforeUnmount(() => {
 async function closeSession(): Promise<void> {
   if (!sessionId) return
   const ok = window.confirm(
-    '结束这场面试？\n\n结束后本次面试标记为「已关闭」，历史记录会保留，但无法继续作答。'
+    '结束这场面试？\n\n结束后本次面试标记为「已关闭」，与「答完最后一题」区分开。历史记录会保留，但无法继续作答。'
   )
   if (!ok) return
   const id = sessionId
   sessionId = null
   await window.api.sessionClose({ sessionId: id })
 }
+
+function confirmLeave(): boolean {
+  if (finished.value || !sessionId) return true
+  return window.confirm(
+    '这场面试还没结束。\n\n离开会把本轮标记为「已关闭」，历史记录会保留。确定离开？'
+  )
+}
+
+async function leaveWithClose(): Promise<void> {
+  if (sessionId && !finished.value) {
+    const id = sessionId
+    sessionId = null
+    await window.api.sessionClose({ sessionId: id })
+  }
+}
+
+defineExpose({ confirmLeave, leaveWithClose })
 </script>
 
 <template>

@@ -12,6 +12,7 @@ import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-c
 import { readScenarioTeaching } from '../../shared/interview-config'
 import type { ScenarioBriefing } from '../llm/prompts'
 import { defaultScoringDimensions } from './report-source'
+import { isTerminalState, persistFailureNotice } from './termination'
 import type { ScoringDimension } from './scoring-v2'
 import type {
   DimensionScore,
@@ -108,6 +109,7 @@ export type SessionEventOut =
   | { type: 'session:finished'; sessionId: string; reportId: string }
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
+  | { type: 'persist:failed'; sessionId: string; message: string }
 
 interface RunnerState {
   snapshot: SessionSnapshot
@@ -169,8 +171,15 @@ export function configurePersistence(deps: PersistDeps): void {
   persistQueue = createPersistQueue<SessionPersistPayload>(async (payload) => {
     await persistDeps?.saveSession(payload)
   })
-  persistQueue.onError((err) => {
+  persistQueue.onError((err, payload) => {
     console.warn('[runner] 会话持久化失败', (err as Error).message)
+    const state = runners.get(payload.id)
+    if (!state) return
+    state.deps.emit({
+      type: 'persist:failed',
+      sessionId: payload.id,
+      message: persistFailureNotice(payload.id).message
+    })
   })
 }
 
@@ -330,15 +339,21 @@ export function dispatch(sessionId: string, action: SessionAction): SessionSnaps
   return next
 }
 
+export function markAllInterrupted(): string[] {
+  const touched: string[] = []
+  for (const [id, state] of runners) {
+    if (isTerminalState(state.snapshot.state)) continue
+    dispatch(id, { type: 'INTERRUPT' })
+    touched.push(id)
+  }
+  return touched
+}
+
 export function activeSessionId(): string | null {
   for (const [id, state] of runners) {
     if (!isTerminalState(state.snapshot.state)) return id
   }
   return null
-}
-
-function isTerminalState(state: string): boolean {
-  return state === 'finished' || state === 'closed' || state === 'interrupted' || state === 'failed'
 }
 
 export function getSnapshot(sessionId: string): SessionSnapshot | null {

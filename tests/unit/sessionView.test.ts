@@ -142,15 +142,50 @@ describe('followup:planned', () => {
 })
 
 describe('session:finished', () => {
-  it('goes idle and asks the page to stop the clock', () => {
+  it('goes idle, stops the clock and asks the page to enter the result flow', () => {
     const { next, effects } = run(view({ state: 'listening' }), {
       type: 'session:finished',
       sessionId: 's1',
       reportId: 'r1'
     })
     expect(next.state).toBe('idle')
-    expect(next.notice).toBe('面试结束')
-    expect(effects).toEqual([{ kind: 'stopClock' }])
+    expect(next.notice).toContain('报告')
+    expect(effects).toEqual([{ kind: 'stopClock' }, { kind: 'interviewFinished', sessionId: 's1' }])
+  })
+
+  it('does not leave the page sitting on a plain idle notice', () => {
+    const { effects } = run(view(), { type: 'session:finished', sessionId: 's1', reportId: 'r1' })
+    expect(effects.some((e) => e.kind === 'interviewFinished')).toBe(true)
+  })
+})
+
+describe('session:closed', () => {
+  it('reports a deliberate close separately from finishing', () => {
+    const { next, effects } = run(view({ state: 'listening' }), {
+      type: 'session:closed',
+      sessionId: 's1'
+    })
+    expect(next.notice).toBe('本轮面试已关闭')
+    expect(effects).toContainEqual({ kind: 'interviewClosed', sessionId: 's1' })
+  })
+})
+
+describe('session:interrupted', () => {
+  it('surfaces an unexpected stop', () => {
+    const { next, effects } = run(view(), { type: 'session:interrupted', sessionId: 's1' })
+    expect(next.notice).toBe('面试意外中断')
+    expect(effects).toContainEqual({ kind: 'interviewInterrupted', sessionId: 's1' })
+  })
+})
+
+describe('persist:failed', () => {
+  it('shows the message so the user knows the record may be gone', () => {
+    const { next } = run(view(), {
+      type: 'persist:failed',
+      sessionId: 's1',
+      message: '记录可能没有保存成功'
+    })
+    expect(next.errorMsg).toBe('记录可能没有保存成功')
   })
 })
 
