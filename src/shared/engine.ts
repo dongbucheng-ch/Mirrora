@@ -215,6 +215,28 @@ export interface EngineMethods {
     result: { sessions: SessionRecord[] }
   }
 
+  'intent.save': {
+    params: { dbPath: string; intents: QuestionIntentRecord[] }
+    result: { saved: true; count: number }
+  }
+
+  'intent.list': {
+    params: { dbPath: string; sessionId: string }
+    result: { intents: QuestionIntentRecord[] }
+  }
+
+  'intent.update': {
+    params: {
+      dbPath: string
+      intentId: string
+      status: string
+      reason?: string | null
+      coveredByTurnId?: string | null
+      evidence?: string | null
+    }
+    result: { intent: QuestionIntentRecord }
+  }
+
   'evidence.validate': {
     params: {
       answer: string
@@ -305,6 +327,24 @@ export interface SessionScoreRecord {
   invalid: boolean
 }
 
+export interface QuestionIntentRecord {
+  id: string
+  sessionId: string
+  phase: string
+  dimension: string | null
+  objective: string
+  priority: number
+  difficulty: string | null
+  constraints: Record<string, unknown>
+  status: string
+  source: string
+  order: number
+  statusReason: string | null
+  coveredByTurnId: string | null
+  evidence: string | null
+  askedAt: string | null
+}
+
 export interface Workspace {
   id: string
   name: string
@@ -369,6 +409,9 @@ export const ENGINE_METHODS = [
   'retrieval.search',
   'text.postprocess',
   'text.invalidateLexicon',
+  'intent.save',
+  'intent.list',
+  'intent.update',
   'session.save',
   'session.get',
   'session.list',

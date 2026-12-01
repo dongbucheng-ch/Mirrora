@@ -16,6 +16,7 @@ export interface QuestionIntent {
   status: IntentStatus
   source: IntentSource
   order: number
+  statusReason?: string
 }
 
 export interface Blueprint {

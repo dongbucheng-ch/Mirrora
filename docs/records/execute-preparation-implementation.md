@@ -330,3 +330,32 @@ npm run verify → 0（127 用例 / 22 方法 / pytest 80.44%）
 ```text
 npm run verify → 0（155 用例 / 22 方法 / pytest 80.44%）
 ```
+
+## 十五、Execute ticket 09 实施记录（2026-12-01）
+
+- Ticket：`09 意图状态机与覆盖统计`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/repository_intent.py`（新） | 意图 upsert / 查询 / 状态更新 |
+| `backend/app/store/service_intent.py`（新） | 状态转移守卫：终态不可变、asked 不得转 covered、覆盖需证据、跳过需原因 |
+| `backend/app/store/handlers_intent.py`（新） | `intent.save/list/update` |
+| `src/main/interview/coverage.ts`（新） | 覆盖计算纯函数；分母为 0 返回 null |
+| `src/main/interview/blueprint.ts` | 意图加 `statusReason` |
+| `src/shared/engine.ts` | 方法表 22 → 25 |
+| 测试 | `test_intent_store.py`（9）、`coverage.test.ts`（10） |
+
+### 关键行为
+
+- 状态转移在服务层拦截，不依赖数据库 CHECK 兜底；CHECK 只保证枚举合法。
+- 覆盖分母 = 计划 − 跳过 − 失效；为 0 返回 `null` 而非 0%。
+- 题库覆盖独立计算：已完成主问题中命中 qa 片段的比例。
+
+### 验证
+
+```text
+npm run verify → 0（165 用例 / 25 方法 / pytest 81.76%）
+覆盖率门槛 80.40 → 81.70
+```
