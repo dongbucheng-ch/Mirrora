@@ -8,7 +8,7 @@ import { useTheme } from '../composables/useTheme'
 const { toggleTheme } = useTheme()
 
 const active = computed<'workspaces' | 'interview' | 'records' | 'settings'>(() => {
-  if (view.value === 'workspace' || view.value === 'documents') return 'workspaces'
+  if (view.value === 'workspace') return 'workspaces'
   if (view.value === 'report') return 'records'
   return view.value
 })

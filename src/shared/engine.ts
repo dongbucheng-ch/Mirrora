@@ -42,6 +42,17 @@ export type DocKind = 'jd' | 'resume' | 'qa'
 
 export type DocStatus = 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'
 
+export type DocIngestItem =
+  | {
+      path: string
+      ok: true
+      documentId: string
+      chunkCount: number
+      qaCount: number
+      charCount: number
+    }
+  | { path: string; ok: false; message: string }
+
 export interface DocumentMeta {
   id: string
   kind: DocKind
@@ -123,7 +134,7 @@ export interface EngineMethods {
   'doc.ingest': {
     params: {
       dbPath: string
-      profileId: string
+      workspaceId: string
       kind: DocKind
       path: string
       sourcePath?: string
@@ -137,15 +148,21 @@ export interface EngineMethods {
   }
 
   'doc.ingestFolder': {
-    params: { dbPath: string; profileId: string; kind: DocKind; path: string }
+    params: { dbPath: string; workspaceId: string; kind: DocKind; path: string }
     result: {
-      imported: { path: string; documentId: string; chunkCount: number; charCount: number }[]
+      imported: {
+        path: string
+        documentId: string
+        chunkCount: number
+        charCount: number
+        qaCount: number
+      }[]
       failed: { path: string; reason: string }[]
     }
   }
 
   'doc.list': {
-    params: { dbPath: string; profileId: string }
+    params: { dbPath: string; workspaceId: string }
     result: { documents: DocumentMeta[] }
   }
 
@@ -162,7 +179,7 @@ export interface EngineMethods {
   'retrieval.search': {
     params: {
       dbPath: string
-      profileId: string
+      workspaceId: string
       query: string
       kinds?: DocKind[]
       topK?: number

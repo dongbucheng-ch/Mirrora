@@ -20,10 +20,18 @@ def _require_str(params: dict, key: str) -> str:
     return value
 
 
+def _workspace_and_mirror(params: dict) -> tuple[str, str | None]:
+    workspace_id = _require_str(params, "workspaceId")
+    mirror = params.get("profileId")
+    if mirror is not None and not isinstance(mirror, str):
+        raise BadParams("profileId 必须是字符串")
+    return workspace_id, mirror
+
+
 @method("doc.ingest")
 def doc_ingest(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
-    profile_id = _require_str(params, "profileId")
+    workspace_id, _mirror = _workspace_and_mirror(params)
     kind = _require_str(params, "kind")
     raw_path = _require_str(params, "path")
 
@@ -39,7 +47,12 @@ def doc_ingest(params: dict) -> dict:
         raise BadParams("sourcePath 必须是字符串或 null")
 
     result = ingest_file(
-        cfg, profile_id=profile_id, kind=kind, path=path, source_path=source_path
+        cfg,
+        profile_id=workspace_id,
+        workspace_id=workspace_id,
+        kind=kind,
+        path=path,
+        source_path=source_path,
     )
 
     return {
@@ -88,7 +101,7 @@ def doc_preview(params: dict) -> dict:
 @method("doc.ingestFolder")
 def doc_ingest_folder(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
-    profile_id = _require_str(params, "profileId")
+    workspace_id, _mirror = _workspace_and_mirror(params)
     kind = _require_str(params, "kind")
     raw_path = _require_str(params, "path")
 
@@ -99,17 +112,19 @@ def doc_ingest_folder(params: dict) -> dict:
     if not path.is_absolute():
         raise BadParams(f"path 必须是绝对路径，收到 {raw_path!r}")
 
-    result = ingest_folder(cfg, profile_id=profile_id, kind=kind, path=path)
+    result = ingest_folder(
+        cfg, profile_id=workspace_id, workspace_id=workspace_id, kind=kind, path=path
+    )
     return {"imported": result.imported, "failed": result.failed}
 
 
 @method("doc.list")
 def doc_list(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
-    profile_id = _require_str(params, "profileId")
+    workspace_id, _mirror = _workspace_and_mirror(params)
 
     conn = connect(cfg.db_path)
     try:
-        return {"documents": repo.list_documents(conn, profile_id)}
+        return {"documents": repo.list_documents(conn, workspace_id)}
     finally:
         conn.close()

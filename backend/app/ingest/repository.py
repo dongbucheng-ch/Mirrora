@@ -14,6 +14,11 @@ def profile_exists(conn: sqlite3.Connection, profile_id: str) -> bool:
     return row is not None
 
 
+def workspace_exists(conn: sqlite3.Connection, workspace_id: str) -> bool:
+    row = conn.execute("SELECT 1 FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
+    return row is not None
+
+
 def document_exists(conn: sqlite3.Connection, document_id: str) -> bool:
     row = conn.execute(
         "SELECT 1 FROM documents WHERE id = ?", (document_id,)
@@ -40,6 +45,7 @@ def insert_document(
     source_path: str | None = None,
     source_root: str | None = None,
     content_hash: str | None = None,
+    workspace_id: str | None = None,
 ) -> None:
     if kind == "jd":
         conn.execute(
@@ -49,12 +55,13 @@ def insert_document(
 
     conn.execute(
         "INSERT INTO documents "
-        "(id, profile_id, kind, filename, mime, bytes, char_count, chunk_count, "
+        "(id, profile_id, workspace_id, kind, filename, mime, bytes, char_count, chunk_count, "
         " status, error, created_at, source_path, source_root, content_hash) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'indexing', NULL, ?, ?, ?, ?)",
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'indexing', NULL, ?, ?, ?, ?)",
         (
             doc_id,
             profile_id,
+            workspace_id,
             kind,
             filename,
             mime,
@@ -133,6 +140,7 @@ def mark_failed(
     byte_size: int,
     created: str,
     error: str,
+    workspace_id: str | None = None,
 ) -> None:
     if document_exists(conn, doc_id):
         conn.execute(
@@ -142,10 +150,10 @@ def mark_failed(
     else:
         conn.execute(
             "INSERT INTO documents "
-            "(id, profile_id, kind, filename, mime, bytes, char_count, chunk_count, "
+            "(id, profile_id, workspace_id, kind, filename, mime, bytes, char_count, chunk_count, "
             " status, error, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 'failed', ?, ?)",
-            (doc_id, profile_id, kind, filename, mime, byte_size, error, created),
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 'failed', ?, ?)",
+            (doc_id, profile_id, workspace_id, kind, filename, mime, byte_size, error, created),
         )
 
 
@@ -163,12 +171,14 @@ def delete_document(conn: sqlite3.Connection, document_id: str) -> int:
     return cur.rowcount
 
 
-def list_documents(conn: sqlite3.Connection, profile_id: str) -> list[dict]:
+def list_documents(conn: sqlite3.Connection, workspace_id: str) -> list[dict]:
     rows = conn.execute(
         "SELECT id, kind, filename, mime, bytes, char_count, chunk_count, "
         "       status, error, created_at, workspace_id, source_path "
-        "FROM documents WHERE profile_id = ? ORDER BY created_at DESC",
-        (profile_id,),
+        "FROM documents "
+        "WHERE workspace_id = ? OR (workspace_id IS NULL AND profile_id = ?) "
+        "ORDER BY created_at DESC",
+        (workspace_id, workspace_id),
     ).fetchall()
     out: list[dict] = []
     for r in rows:

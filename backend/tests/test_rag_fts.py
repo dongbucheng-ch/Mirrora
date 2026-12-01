@@ -32,6 +32,11 @@ def db(tmp_path: Path) -> str:
     conn.execute(
         "INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('p1','档案',?,?)", (TS, TS)
     )
+    conn.execute(
+        "INSERT INTO workspaces (id, name, status, created_at, updated_at) "
+        "VALUES ('p1','档案','active',?,?)",
+        (TS, TS),
+    )
     conn.close()
     return str(path)
 
@@ -46,12 +51,12 @@ def call(db: str, method: str, params: dict | None = None) -> dict:
 def ingest_md(db: str, tmp_path: Path, text: str = MD, name: str = "skills.md") -> None:
     md = tmp_path / name
     md.write_text(text, encoding="utf-8")
-    res = call(db, "doc.ingest", {"profileId": "p1", "kind": "resume", "path": str(md)})
+    res = call(db, "doc.ingest", {"workspaceId": "p1", "kind": "resume", "path": str(md)})
     assert res["ok"], res
 
 
 def search(db: str, query: str, **over) -> list[dict]:
-    params = {"profileId": "p1", "query": query}
+    params = {"workspaceId": "p1", "query": query}
     params.update(over)
     res = call(db, "retrieval.search", params)
     assert res["ok"], res
@@ -161,7 +166,7 @@ def test_empty_query_returns_empty_list(db: str, tmp_path: Path) -> None:
 
 
 def test_unknown_profile_is_not_found(db: str) -> None:
-    res = call(db, "retrieval.search", {"profileId": "nope", "query": "x"})
+    res = call(db, "retrieval.search", {"workspaceId": "nope", "query": "x"})
     assert res["ok"] is False
     assert res["error"]["code"] == "NOT_FOUND"
 

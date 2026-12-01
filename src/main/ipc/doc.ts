@@ -5,9 +5,13 @@ import { call as engineCall } from '../engine/client'
 import { dbPath } from '../engine/paths'
 import { search } from '../retrieval'
 import { validate } from '../scoring/evidence'
-import type { Result } from '../../shared/ipc'
 import type { DocKind } from '../../shared/engine'
+import type { DocIngestItem } from '../../shared/engine'
 import { toResult } from './result'
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
 
 function broadcast(channel: string, payload: unknown): void {
   for (const wc of webContents.getAllWebContents()) {
@@ -37,55 +41,52 @@ export function registerDocIpc(): void {
 
   ipcMain.handle(
     'doc:ingestFolder',
-    (_e, input: { profileId: string; kind: DocKind; path: string }) =>
+    (_e, input: { workspaceId: string; kind: DocKind; path: string }) =>
       toResult(() =>
         engineCall('doc.ingestFolder', {
           dbPath: dbPath(),
-          profileId: input.profileId,
+          workspaceId: input.workspaceId,
           kind: input.kind,
           path: input.path
         })
       )
   )
 
-  ipcMain.handle('doc:list', (_e, profileId: string) => toResult(() => doc.list(profileId)))
+  ipcMain.handle('doc:list', (_e, workspaceId: string) => toResult(() => doc.list(workspaceId)))
 
   ipcMain.handle(
     'doc:ingest',
-    async (_e, input: { profileId: string; kind: DocKind; paths: string[] }) => {
-      const results: Result<{
-        documentId: string
-        chunkCount: number
-        qaCount: number
-        charCount: number
-      }>[] = []
-      for (const p of input.paths) {
-        const r = await toResult(async () => {
-          return doc.ingest({
-            profileId: input.profileId,
-            kind: input.kind,
-            path: p,
-            onProgress: (prog) => {
-              broadcast('doc:progress', {
-                path: p,
-                status: prog.status,
-                progress: prog.percent
-              })
-            }
-          })
-        })
-        results.push(r)
-      }
+    (_e, input: { workspaceId: string; kind: DocKind; paths: string[] }) =>
+      toResult(async () => {
+        const items: DocIngestItem[] = []
+        for (const path of input.paths) {
+          try {
+            const res = await doc.ingest({
+              workspaceId: input.workspaceId,
+              kind: input.kind,
+              path,
+              onProgress: (prog) => {
+                broadcast('doc:progress', { path, status: prog.status, progress: prog.percent })
+              }
+            })
+            items.push({
+              path,
+              ok: true,
+              documentId: res.documentId,
+              chunkCount: res.chunkCount,
+              qaCount: res.qaCount,
+              charCount: res.charCount
+            })
+          } catch (err) {
+            items.push({ path, ok: false, message: errorMessage(err) })
+          }
+        }
 
-      const jobIds = results.map((r) => (r.ok ? r.data.documentId : null)).filter(Boolean)
-      const firstError = results.find((r) => !r.ok)
-      if (firstError && !firstError.ok) {
-        return firstError
-      }
-      void engineCall('text.invalidateLexicon', {}).catch(() => {})
-
-      return { ok: true as const, data: { jobIds } }
-    }
+        if (items.some((i) => i.ok)) {
+          void engineCall('text.invalidateLexicon', {}).catch(() => {})
+        }
+        return { items }
+      })
   )
 
   ipcMain.handle('doc:delete', (_e, documentId: string) =>
@@ -104,7 +105,7 @@ export function registerDocIpc(): void {
 
   ipcMain.handle(
     'retrieval:search',
-    (_e, input: { profileId: string; query: string; kinds?: DocKind[]; topK?: number }) =>
+    (_e, input: { workspaceId: string; query: string; kinds?: DocKind[]; topK?: number }) =>
       toResult(() => search(input))
   )
 

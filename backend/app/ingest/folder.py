@@ -16,7 +16,12 @@ class FolderIngestResult:
 
 
 def ingest_folder(
-    cfg: RuntimeConfig, *, profile_id: str, kind: str, path: Path
+    cfg: RuntimeConfig,
+    *,
+    profile_id: str,
+    kind: str,
+    path: Path,
+    workspace_id: str | None = None,
 ) -> FolderIngestResult:
     if not path.is_dir():
         raise BadParams(f"不是目录: {path}")
@@ -27,6 +32,7 @@ def ingest_folder(
             one = ingest_file(
                 cfg,
                 profile_id=profile_id,
+                workspace_id=workspace_id,
                 kind=kind,
                 path=file_path,
                 source_path=relative,
@@ -43,6 +49,7 @@ def ingest_folder(
                 "documentId": one.document_id,
                 "chunkCount": one.chunk_count,
                 "charCount": one.char_count,
+                "qaCount": one.qa_count,
             }
         )
     return result

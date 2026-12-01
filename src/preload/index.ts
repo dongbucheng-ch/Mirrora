@@ -4,6 +4,7 @@ import type { Result, SessionEventPayload } from '../shared/ipc'
 export type { SessionEventPayload } from '../shared/ipc'
 import type {
   DimensionScore,
+  DocIngestItem,
   DocKind,
   DocProgressEvent,
   DocumentMeta,
@@ -163,21 +164,27 @@ export const api = {
     return ipcRenderer.invoke('profile:delete', profileId)
   },
 
-  docList(profileId: string): Promise<Result<DocumentMeta[]>> {
-    return ipcRenderer.invoke('doc:list', profileId)
+  docList(workspaceId: string): Promise<Result<DocumentMeta[]>> {
+    return ipcRenderer.invoke('doc:list', workspaceId)
   },
 
   docIngest(input: {
-    profileId: string
+    workspaceId: string
     kind: DocKind
     paths: string[]
-  }): Promise<Result<{ jobIds: string[] }>> {
+  }): Promise<Result<{ items: DocIngestItem[] }>> {
     return ipcRenderer.invoke('doc:ingest', input)
   },
 
-  docIngestFolder(input: { profileId: string; kind: DocKind; path: string }): Promise<
+  docIngestFolder(input: { workspaceId: string; kind: DocKind; path: string }): Promise<
     Result<{
-      imported: { path: string; documentId: string; chunkCount: number; charCount: number }[]
+      imported: {
+        path: string
+        documentId: string
+        chunkCount: number
+        charCount: number
+        qaCount: number
+      }[]
       failed: { path: string; reason: string }[]
     }>
   > {

@@ -19,8 +19,8 @@ main 侧 63 个唯一通道（`ipcMain.handle/on` 53 + 主进程主动 `send`/`b
 | dialog | `dialog:pickFiles() → Result<{paths[]}>` |
 | profile | `profile:list() → Result<ProfileSummary[]>`；`profile:create({name,targetRole?}) → Result<Profile>`；`profile:update({id,name?,targetRole?}) → Result<Profile>`；`profile:delete(profileId) → Result<{deleted}>` |
 | workspace | `workspace:list() → Result<Workspace[]>`；`workspace:save({id?,name,scenarioId?}) → Result<Workspace>`；`workspace:delete({workspaceId,force?}) → Result<{deleted}>`；`workspace:createFromTemplate({workspaceId?,name,template}) → Result<{workspace,document}>`；`scenario:list() → Result<Scenario[]>`；`scenario:save({id?,name,version,config}) → Result<Scenario>`；`scenario:get(scenarioId) → Result<Scenario>` |
-| doc | `doc:list(profileId) → Result<DocumentMeta[]>`；`doc:ingest({profileId,kind,paths[]}) → Result<{jobIds[]}>`；`doc:delete(documentId) → Result<{deleted}>`；`doc:preview(documentId) → Result<{chars[],chunkCount}>` |
-| retrieval | `retrieval:search({profileId,query,kinds?,topK?}) → Result<{chunks[]}>` |
+| doc | `doc:list(workspaceId) → Result<DocumentMeta[]>`；`doc:ingest({workspaceId,kind,paths[]}) → Result<{items: DocIngestItem[]}>`（逐文件结果，部分成功不再整体报错）；`doc:delete(documentId) → Result<{deleted}>`；`doc:preview(documentId) → Result<{chars[],chunkCount}>` |
+| retrieval | `retrieval:search({workspaceId,query,kinds?,topK?}) → Result<{chunks[]}>` |
 | scoring | `scoring:validateEvidence({answer,dimensions,baseChunks?,qaAnswer?}) → Result<ValidateResult>` |
 | session | `session:start({profileId,preset,followupLevel,withVoice}) → Result<{sessionId}>`；`session:answer({sessionId,text,source}) → Result<{accepted}>`；`session:skip({sessionId})`；`session:pttDown({sessionId}) → Result<{accepted,state}>`；`session:end({sessionId,reason}) → Result<{reportId}>`；`session:snapshot(sessionId)`（未暴露） |
 | settings | `settings:getLlm() → Result<PublicLlmConfig>`；`settings:setLlm(patch) → Result<PublicLlmConfig>`；`settings:clearKey() → Result<{cleared}>`；`settings:testKey({baseUrl?,apiKey?}) → Result<{models[]}>` |

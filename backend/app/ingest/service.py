@@ -47,6 +47,7 @@ def ingest_file(
     kind: str,
     path: Path,
     source_path: str | None = None,
+    workspace_id: str | None = None,
 ) -> IngestResult:
     conn = connect(cfg.db_path)
     doc_id = str(uuid.uuid4())
@@ -58,6 +59,9 @@ def ingest_file(
     try:
         if not repo.profile_exists(conn, profile_id):
             raise NotFound(f"档案不存在: {profile_id}")
+
+        if workspace_id is not None and not repo.workspace_exists(conn, workspace_id):
+            raise NotFound(f"工作区不存在: {workspace_id}")
 
         effective_source = source_path or filename
         existing = repo.find_document_by_source(
@@ -100,6 +104,7 @@ def ingest_file(
             source_path=effective_source,
             source_root=str(path.parent),
             content_hash=str(byte_size) + ":" + str(char_count),
+            workspace_id=workspace_id,
         )
 
         info(
@@ -128,6 +133,7 @@ def ingest_file(
             byte_size=byte_size,
             created=created,
             exc=exc,
+            workspace_id=workspace_id,
         )
         raise
 
@@ -150,6 +156,7 @@ def _write_in_transaction(
     source_path: str,
     source_root: str,
     content_hash: str,
+    workspace_id: str | None = None,
 ) -> None:
     with transaction(conn):
         repo.insert_document(
@@ -166,6 +173,7 @@ def _write_in_transaction(
             source_path=source_path,
             source_root=source_root,
             content_hash=content_hash,
+            workspace_id=workspace_id,
         )
         repo.insert_chunks(
             conn, doc_id=doc_id, profile_id=profile_id, kind=kind, chunks=chunks
@@ -217,12 +225,14 @@ def _record_failure(
     byte_size: int,
     created: str,
     exc: Exception,
+    workspace_id: str | None = None,
 ) -> None:
     try:
         repo.mark_failed(
             conn,
             doc_id=doc_id,
             profile_id=profile_id,
+            workspace_id=workspace_id,
             kind=kind,
             filename=filename,
             mime=mime,

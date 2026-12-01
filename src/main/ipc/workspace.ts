@@ -13,7 +13,7 @@ import {
 } from '../workspace/resume-template'
 
 async function ingestTemplate(
-  profileId: string,
+  workspaceId: string,
   markdown: string,
   sourcePath: string
 ): Promise<{ documentId: string; chunkCount: number }> {
@@ -23,7 +23,7 @@ async function ingestTemplate(
     await writeFile(file, markdown, 'utf8')
     const res = await call('doc.ingest', {
       dbPath: dbPath(),
-      profileId,
+      workspaceId,
       kind: 'resume',
       path: file,
       sourcePath

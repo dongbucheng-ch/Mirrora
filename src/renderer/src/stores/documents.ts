@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
-import type { DocKind, DocumentMeta } from '../../../shared/engine'
-import { empty, failed, loading, ready, type AsyncState } from '../lib/asyncState'
+import type { DocIngestItem, DocKind, DocumentMeta } from '../../../shared/engine'
+import { failed, loading, type AsyncState } from '../lib/asyncState'
+import type { ImportRow } from '../lib/documentArea'
 
 export const documentState = reactive({
   workspaceId: null as string | null,
@@ -23,7 +24,10 @@ export async function loadDocuments(workspaceId: string): Promise<void> {
     }
     documentState.documents = res.data
     documentState.error = null
-    documentState.read = res.data.length === 0 ? empty('这个空间还没有资料。') : ready()
+    documentState.read =
+      res.data.length === 0
+        ? { phase: 'empty', message: '还没有资料', retryable: false }
+        : { phase: 'ready', message: null, retryable: false }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     documentState.error = message
@@ -46,13 +50,21 @@ export async function deleteDocument(documentId: string): Promise<boolean> {
 export async function ingestDocuments(
   kind: DocKind,
   paths: string[]
-): Promise<{ ok: boolean; message?: string }> {
-  if (!documentState.workspaceId) return { ok: false, message: '未选择空间' }
+): Promise<{ ok: boolean; message?: string; items: DocIngestItem[] }> {
+  if (!documentState.workspaceId) return { ok: false, message: '未选择空间', items: [] }
 
-  const res = await window.api.docIngest({ profileId: documentState.workspaceId, kind, paths })
+  const res = await window.api.docIngest({
+    workspaceId: documentState.workspaceId,
+    kind,
+    paths
+  })
   await loadDocuments(documentState.workspaceId)
-  return res.ok ? { ok: true } : { ok: false, message: res.message }
+
+  if (!res.ok) return { ok: false, message: res.message, items: [] }
+  return { ok: res.data.items.some((i) => i.ok), items: res.data.items }
 }
+
+export type { ImportRow }
 
 export async function ingestFolder(
   kind: DocKind,
@@ -63,7 +75,7 @@ export async function ingestFolder(
   }
 
   const res = await window.api.docIngestFolder({
-    profileId: documentState.workspaceId,
+    workspaceId: documentState.workspaceId,
     kind,
     path
   })

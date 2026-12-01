@@ -19,7 +19,7 @@ def _require_str(params: dict, key: str) -> str:
 @method("retrieval.search")
 def retrieval_search(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
-    profile_id = _require_str(params, "profileId")
+    profile_id = _require_str(params, "workspaceId")
     query = params.get("query")
     if not isinstance(query, str):
         raise BadParams("query 必须是字符串")

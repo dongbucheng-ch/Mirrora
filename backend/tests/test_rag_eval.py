@@ -127,6 +127,10 @@ def test_baseline_matches_a_live_run() -> None:
         "INSERT INTO profiles (id, name, created_at, updated_at) "
         "VALUES ('p1','eval','2026-12-01T00:00:00+08:00','2026-12-01T00:00:00+08:00')"
     )
+    conn.execute(
+        "INSERT INTO workspaces (id, name, status, created_at, updated_at) "
+        "VALUES ('p1','eval','active','2026-12-01T00:00:00+08:00','2026-12-01T00:00:00+08:00')"
+    )
     conn.close()
 
     for path in sorted((FIXTURES / "rag_corpus").glob("*.md")):
@@ -136,7 +140,7 @@ def test_baseline_matches_a_live_run() -> None:
                 "method": "doc.ingest",
                 "params": {
                     "dbPath": str(db),
-                    "profileId": "p1",
+                    "workspaceId": "p1",
                     "kind": "resume",
                     "path": str(path),
                     "sourcePath": path.name,
@@ -170,7 +174,7 @@ def test_baseline_matches_a_live_run() -> None:
                 "method": "retrieval.search",
                 "params": {
                     "dbPath": str(db),
-                    "profileId": "p1",
+                    "workspaceId": "p1",
                     "query": q["text"],
                     "topK": top_k,
                 },

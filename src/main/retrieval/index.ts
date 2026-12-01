@@ -7,17 +7,17 @@ export const DEFAULT_TOP_K = 6
 
 export async function vectorRank(
   query: string,
-  profileId: string,
+  workspaceId: string,
   topK: number
 ): Promise<RetrievedChunk[]> {
   void query
-  void profileId
+  void workspaceId
   void topK
   return []
 }
 
 export async function search(args: {
-  profileId: string
+  workspaceId: string
   query: string
   kinds?: DocKind[]
   topK?: number
@@ -27,12 +27,12 @@ export async function search(args: {
   const [bm, vec] = await Promise.all([
     call('retrieval.search', {
       dbPath: dbPath(),
-      profileId: args.profileId,
+      workspaceId: args.workspaceId,
       query: args.query,
       kinds: args.kinds,
       topK
     }).then((r) => r.chunks),
-    vectorRank(args.query, args.profileId, topK)
+    vectorRank(args.query, args.workspaceId, topK)
   ])
 
   const lists = [bm, vec].filter((l) => l.length > 0)

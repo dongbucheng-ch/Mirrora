@@ -1,14 +1,12 @@
 import { ref, watch } from 'vue'
 
-export type View =
-  'workspaces' | 'workspace' | 'documents' | 'interview' | 'records' | 'report' | 'settings'
+export type View = 'workspaces' | 'workspace' | 'interview' | 'records' | 'report' | 'settings'
 export type NavView = 'workspaces' | 'interview' | 'records' | 'settings'
 export type NavKey = NavView
 
 const VIEW_TITLE: Record<View, string> = {
   workspaces: '面试空间',
   workspace: '空间详情',
-  documents: '资料',
   interview: '面试',
   records: '记录',
   report: '报告',
@@ -46,11 +44,6 @@ export function openWorkspaces(): void {
 export function openWorkspace(id: string): void {
   openWorkspaceId.value = id
   view.value = 'workspace'
-}
-
-export function openDocuments(workspaceId: string): void {
-  openWorkspaceId.value = workspaceId
-  view.value = 'documents'
 }
 
 export function openRecords(workspaceId?: string | null): void {

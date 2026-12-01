@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import AsyncState from '../components/ui/AsyncState.vue'
 import ModalDialog from '../components/ui/ModalDialog.vue'
+import DocumentArea from '../components/workspace/DocumentArea.vue'
 import { documentState, loadDocuments } from '../stores/documents'
 import {
   bindScenario,
@@ -24,7 +25,6 @@ const emit = defineEmits<{
   (e: 'back'): void
   (e: 'start', workspaceId: string, name: string): void
   (e: 'open-records', workspaceId: string): void
-  (e: 'open-documents', workspaceId: string): void
   (e: 'open-report', sessionId: string): void
 }>()
 
@@ -228,12 +228,11 @@ function startInterview(): void {
           </div>
         </section>
 
+        <DocumentArea :workspace-id="workspace.id" @changed="refresh" />
+
         <section class="card">
-          <h2 class="card__title">资料与历史</h2>
+          <h2 class="card__title">历史</h2>
           <div class="links">
-            <button type="button" class="link" @click="emit('open-documents', workspace.id)">
-              资料（导入 / 预览 / 删除）
-            </button>
             <button type="button" class="link" @click="emit('open-records', workspace.id)">
               全部面试记录
             </button>

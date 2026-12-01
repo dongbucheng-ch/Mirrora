@@ -39,10 +39,10 @@ def test_full_flow_import_interview_report(db: str, tmp_path: Path) -> None:
     resume.write_text("# 简历\n\n## 技能\n\n- Redis\n", encoding="utf-8")
 
     for path, kind in ((jd, "jd"), (resume, "resume")):
-        res = call(db, "doc.ingest", {"profileId": workspace_id, "kind": kind, "path": str(path)})
+        res = call(db, "doc.ingest", {"workspaceId": workspace_id, "kind": kind, "path": str(path)})
         assert res["ok"], res
 
-    hits = call(db, "retrieval.search", {"profileId": workspace_id, "query": "Redis"})
+    hits = call(db, "retrieval.search", {"workspaceId": workspace_id, "query": "Redis"})
     assert hits["ok"], hits
     assert hits["data"]["chunks"], "检索应命中简历里的 Redis"
 

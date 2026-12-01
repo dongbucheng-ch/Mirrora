@@ -24,14 +24,14 @@ function toProgress(raw: unknown): IngestProgress | null {
 }
 
 export async function ingest(args: {
-  profileId: string
+  workspaceId: string
   kind: DocKind
   path: string
   onProgress?: (p: IngestProgress) => void
 }): Promise<IngestResult> {
   return call(
     'doc.ingest',
-    { dbPath: dbPath(), profileId: args.profileId, kind: args.kind, path: args.path },
+    { dbPath: dbPath(), workspaceId: args.workspaceId, kind: args.kind, path: args.path },
     {
       timeoutMs: LONG_TIMEOUT_MS,
       onProgress: (raw) => {
@@ -42,8 +42,8 @@ export async function ingest(args: {
   )
 }
 
-export async function list(profileId: string): Promise<DocumentMeta[]> {
-  const res = await call('doc.list', { dbPath: dbPath(), profileId })
+export async function list(workspaceId: string): Promise<DocumentMeta[]> {
+  const res = await call('doc.list', { dbPath: dbPath(), workspaceId })
   return res.documents
 }
 

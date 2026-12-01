@@ -28,6 +28,10 @@ def run(fixtures: Path, db: Path) -> dict:
         "INSERT INTO profiles (id, name, created_at, updated_at) "
         "VALUES ('p1','eval','2026-12-01T00:00:00+08:00','2026-12-01T00:00:00+08:00')"
     )
+    conn.execute(
+        "INSERT INTO workspaces (id, name, status, created_at, updated_at) "
+        "VALUES ('p1','eval','active','2026-12-01T00:00:00+08:00','2026-12-01T00:00:00+08:00')"
+    )
     conn.close()
 
     for path in sorted((fixtures / "rag_corpus").glob("*.md")):
@@ -37,7 +41,7 @@ def run(fixtures: Path, db: Path) -> dict:
                 "method": "doc.ingest",
                 "params": {
                     "dbPath": str(db),
-                    "profileId": "p1",
+                    "workspaceId": "p1",
                     "kind": "resume",
                     "path": str(path),
                     "sourcePath": path.name,
@@ -69,7 +73,7 @@ def run(fixtures: Path, db: Path) -> dict:
                 "method": "retrieval.search",
                 "params": {
                     "dbPath": str(db),
-                    "profileId": "p1",
+                    "workspaceId": "p1",
                     "query": q["text"],
                     "topK": top_k,
                 },

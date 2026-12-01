@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import WorkspacesPage from '../pages/WorkspacesPage.vue'
 import WorkspaceDetailPage from '../pages/WorkspaceDetailPage.vue'
-import RagPage from '../pages/RagPage.vue'
 import InterviewPage from '../pages/InterviewPage.vue'
 import ReportPage from '../pages/ReportPage.vue'
 import SessionRecordsPage from '../pages/SessionRecordsPage.vue'
@@ -13,7 +12,6 @@ import {
   openWorkspace,
   openWorkspaces,
   openRecords,
-  openDocuments,
   openReport,
   openInterview,
   endInterview,
@@ -33,7 +31,6 @@ const emit = defineEmits<{
 const PAGES = {
   workspaces: WorkspacesPage,
   workspace: WorkspaceDetailPage,
-  documents: RagPage,
   interview: InterviewPage,
   report: ReportPage,
   records: SessionRecordsPage,
@@ -44,9 +41,6 @@ const current = computed(() => PAGES[view.value] ?? WorkspacesPage)
 
 const pageProps = computed<Record<string, unknown>>(() => {
   if (view.value === 'workspace' && openWorkspaceId.value) {
-    return { workspaceId: openWorkspaceId.value }
-  }
-  if (view.value === 'documents' && openWorkspaceId.value) {
     return { workspaceId: openWorkspaceId.value }
   }
   if (view.value === 'interview' && workspaceById(openWorkspaceId.value)) {
@@ -64,7 +58,6 @@ const pageProps = computed<Record<string, unknown>>(() => {
 
 const pageKey = computed(() => {
   if (view.value === 'workspace') return `workspace-${openWorkspaceId.value ?? 'none'}`
-  if (view.value === 'documents') return `documents-${openWorkspaceId.value ?? 'none'}`
   if (view.value === 'interview') return `interview-${activeSessionId.value ?? 'none'}`
   return view.value
 })
@@ -104,7 +97,6 @@ function onOpenRecords(workspaceId: string): void {
         @back="openWorkspaces"
         @start="onStart"
         @open-records="onOpenRecords"
-        @open-documents="openDocuments"
         @open-report="openReport"
         @close="onFinishInterview"
         @progress="emit('progress', $event)"

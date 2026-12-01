@@ -27,7 +27,7 @@ function buildDeps(): RunnerDeps {
 
   return {
     retrieve: async ({ profileId, query, kinds, topK }) => {
-      const chunks = await search({ profileId, query, kinds, topK })
+      const chunks = await search({ workspaceId: profileId, query, kinds, topK })
       return chunks.map((c) => ({ id: c.chunkId, kind: c.kind, text: c.text }))
     },
 

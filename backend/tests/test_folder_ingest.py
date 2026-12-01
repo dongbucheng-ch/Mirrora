@@ -18,6 +18,11 @@ def db(tmp_path: Path) -> str:
     conn.execute(
         "INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('p1','档案',?,?)", (TS, TS)
     )
+    conn.execute(
+        "INSERT INTO workspaces (id, name, status, created_at, updated_at) "
+        "VALUES ('p1','档案','active',?,?)",
+        (TS, TS),
+    )
     conn.close()
     return str(path)
 
@@ -42,7 +47,7 @@ def test_folder_ingest_imports_supported_files(db: str, tmp_path: Path) -> None:
     root.mkdir()
     make_tree(root)
 
-    res = call(db, "doc.ingestFolder", {"profileId": "p1", "kind": "resume", "path": str(root)})
+    res = call(db, "doc.ingestFolder", {"workspaceId": "p1", "kind": "resume", "path": str(root)})
     assert res["ok"], res
     paths = sorted(item["path"] for item in res["data"]["imported"])
     assert paths == ["a.md", "sub/b.md", "sub/c.txt"]
@@ -53,7 +58,7 @@ def test_folder_ingest_records_relative_source_path(db: str, tmp_path: Path) -> 
     root.mkdir()
     make_tree(root)
 
-    call(db, "doc.ingestFolder", {"profileId": "p1", "kind": "resume", "path": str(root)})
+    call(db, "doc.ingestFolder", {"workspaceId": "p1", "kind": "resume", "path": str(root)})
 
     conn = connect(db)
     try:
@@ -72,7 +77,7 @@ def test_folder_ingest_reports_failed_files_without_partial_rows(
     broken = root / "broken.md"
     broken.write_bytes(b"\xff\xfe\x00bad")
 
-    res = call(db, "doc.ingestFolder", {"profileId": "p1", "kind": "resume", "path": str(root)})
+    res = call(db, "doc.ingestFolder", {"workspaceId": "p1", "kind": "resume", "path": str(root)})
     assert res["ok"], res
     assert len(res["data"]["imported"]) == 1
 
@@ -94,7 +99,7 @@ def test_folder_ingest_rejects_a_file_path(db: str, tmp_path: Path) -> None:
     target = tmp_path / "single.md"
     target.write_text("x", encoding="utf-8")
 
-    res = call(db, "doc.ingestFolder", {"profileId": "p1", "kind": "resume", "path": str(target)})
+    res = call(db, "doc.ingestFolder", {"workspaceId": "p1", "kind": "resume", "path": str(target)})
     assert res["ok"] is False
     assert res["error"]["code"] == "BAD_PARAMS"
 
@@ -103,6 +108,6 @@ def test_folder_ingest_rejects_empty_directory(db: str, tmp_path: Path) -> None:
     root = tmp_path / "empty"
     root.mkdir()
 
-    res = call(db, "doc.ingestFolder", {"profileId": "p1", "kind": "resume", "path": str(root)})
+    res = call(db, "doc.ingestFolder", {"workspaceId": "p1", "kind": "resume", "path": str(root)})
     assert res["ok"], res
     assert res["data"]["imported"] == []

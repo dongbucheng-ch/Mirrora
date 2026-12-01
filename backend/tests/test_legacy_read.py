@@ -142,7 +142,7 @@ def test_unassigned_documents_are_listed_as_unattached(db: str) -> None:
     finally:
         conn.close()
 
-    res = call(db, "doc.list", {"profileId": "p1"})
+    res = call(db, "doc.list", {"workspaceId": "p1"})
     assert res["ok"], res
     doc = res["data"]["documents"][0]
     assert doc["workspaceId"] is None
@@ -164,7 +164,21 @@ def test_attached_document_is_not_marked_unattached(db: str) -> None:
     finally:
         conn.close()
 
-    res = call(db, "doc.list", {"profileId": "p1"})
+    conn = connect(db)
+    try:
+        conn.execute(
+            "INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('p2','x',?,?)",
+            (TS, TS),
+        )
+        conn.execute(
+            "INSERT INTO documents (id, profile_id, workspace_id, kind, filename, bytes, created_at, status) "
+            "VALUES ('d2','p2','w1','resume','mine.md',10,?,'ready')",
+            (TS,),
+        )
+    finally:
+        conn.close()
+
+    res = call(db, "doc.list", {"workspaceId": "w1"})
     doc = res["data"]["documents"][0]
     assert doc["workspaceId"] == "w1"
     assert doc["unattached"] is False
