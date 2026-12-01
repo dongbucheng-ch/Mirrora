@@ -101,7 +101,7 @@ describe('invoked channels that promise Result actually return an envelope', () 
         const channel = m[1]
         if (!resultTyped.has(channel)) continue
         const body = handlerBody(src, m.index!)
-        const viaToResult = /toResult\(/.test(body)
+        const viaToResult = /toResult\s*(<[^>]*>)?\s*\(/.test(body)
         const explicit = /^\s*(return\s+)?\{\s*ok:/.test(body) || /return\s*\{\s*ok:/.test(body)
         if (!viaToResult && !explicit) offenders.push(`${file.replace(root + '/', '')}:${channel}`)
       }

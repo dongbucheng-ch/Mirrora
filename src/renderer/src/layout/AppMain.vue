@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import WorkspacesPage from '../pages/WorkspacesPage.vue'
+import ReportPage from '../pages/ReportPage.vue'
 import SessionsPage from '../pages/SessionsPage.vue'
 import InterviewPage from '../pages/InterviewPage.vue'
 import RagPage from '../pages/RagPage.vue'
@@ -14,6 +15,7 @@ import {
   openRag,
   openSettings,
   openSessions,
+  reportSessionId,
   onWizardDone,
   cancelWizard,
   closeRag
@@ -29,6 +31,7 @@ const PAGES = {
   workspaces: WorkspacesPage,
   sessions: SessionsPage,
   interview: InterviewPage,
+  report: ReportPage,
   rag: RagPage,
   settings: SettingsPage,
   setup: SetupWizard
@@ -39,6 +42,9 @@ const current = computed(() => PAGES[view.value as keyof typeof PAGES] ?? Worksp
 const pageProps = computed(() => {
   if (view.value === 'interview' && activeSession.value) {
     return { session: activeSession.value }
+  }
+  if (view.value === 'report' && reportSessionId.value) {
+    return { sessionId: reportSessionId.value }
   }
   return {}
 })

@@ -428,3 +428,42 @@ npm run verify → 0（178 用例 / 25 方法 / pytest 81.76%）
 npm run verify → 0（194 用例 / 27 方法 / pytest 82.39%）
 覆盖率门槛 81.70 → 82.20
 ```
+
+## 十八、SQLite 访问层修复与 Execute ticket 12（2026-12-01）
+
+### 十八之一、访问层修复（用户裁定不引入 ORM）
+
+| 问题 | 处理 |
+|---|---|
+| P-01 SQL 越层 4 处 | 3 处移入 repository |
+| P-02 映射重复 7 份 | `store/rows.py` 的 `pick(row, mapping)` |
+| P-03 事务样板 + 2 处缺守卫 | `store/transaction.py` 的 `transaction(conn)` |
+| P-04 查询结果无类型 | 5 个 `TypedDict` + 与真实表比对的契约测试 |
+| P-08 TS/Python 类型无校验 | `engine-types.test.ts` 双向比对 |
+
+### 十八之二、ticket 12 实施记录
+
+- Ticket：`12 报告页：总分、维度、证据回溯与部分报告`
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/ipc/report.ts`（新） | `report:get` 通道 |
+| `src/main/index.ts`、`src/preload/index.ts` | 注册与白名单 |
+| `src/renderer/src/lib/reportView.ts`（新） | 格式化、空状态、证据定位、高亮区间 |
+| `src/renderer/src/stores/report.ts`（新） | 报告加载状态 |
+| `src/renderer/src/pages/ReportPage.vue`（新） | 总分、覆盖、维度、逐题证据跳转与高亮 |
+| `src/renderer/src/router/index.ts`、`layout/AppMain.vue`、`layout/AppSidebar.vue` | 新增 `report` 视图 |
+| `tests/unit/report-view.test.ts`（新） | 13 用例 |
+
+### 关键行为
+
+- 评分关闭 → 明确空状态，不显示空白页。
+- 部分报告带「部分报告」标识。
+- 点击证据定位到对应轮次并在回答中高亮；引文不在原文中时不误高亮。
+- 总分不可用（有效维度不足）显示「不可用」而非 0。
+
+### 验证
+
+```text
+npm run verify → 0（209 用例 / 27 方法 / pytest 83.44%）
+```

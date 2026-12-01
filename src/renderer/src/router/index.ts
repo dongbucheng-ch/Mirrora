@@ -2,7 +2,7 @@ import { ref, watch } from 'vue'
 import { sessions, activeSession, selectSession } from '../stores/sessions'
 import type { InterviewSession } from '../types'
 
-export type View = 'workspaces' | 'sessions' | 'interview' | 'rag' | 'settings' | 'setup'
+export type View = 'workspaces' | 'sessions' | 'interview' | 'report' | 'rag' | 'settings' | 'setup'
 
 export type NavView = Exclude<View, 'setup'>
 
@@ -10,6 +10,7 @@ const VIEW_TITLE: Record<View, string> = {
   workspaces: '工作区',
   sessions: '会话',
   interview: '面试',
+  report: '报告',
   rag: 'RAG',
   settings: '配置',
   setup: '初始化'
@@ -31,6 +32,18 @@ export function navigate(key: NavView): void {
     return
   }
   view.value = key
+}
+
+export const reportSessionId = ref<string | null>(null)
+
+export function openReport(sessionId: string): void {
+  reportSessionId.value = sessionId
+  view.value = 'report'
+}
+
+export function closeReport(): void {
+  reportSessionId.value = null
+  view.value = 'sessions'
 }
 
 export function openWorkspaces(): void {

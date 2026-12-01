@@ -8,7 +8,11 @@ import { useTheme } from '../composables/useTheme'
 
 const { toggleTheme } = useTheme()
 
-const active = computed(() => (view.value === 'setup' ? 'sessions' : view.value))
+const active = computed(() => {
+  if (view.value === 'setup') return 'sessions'
+  if (view.value === 'report') return 'sessions'
+  return view.value
+})
 const hasSession = computed(() => !!activeSession.value)
 </script>
 

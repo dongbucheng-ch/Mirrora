@@ -8,6 +8,7 @@ import type {
   DocProgressEvent,
   DocumentMeta,
   ProfileSummary,
+  ReportRecord,
   RetrievedChunk,
   Scenario,
   Workspace
@@ -64,6 +65,12 @@ export const api = {
 
   __engineLog(line: string): void {
     ipcRenderer.send('debug:rendererLog', line)
+  },
+
+  reportGet(
+    sessionId: string
+  ): Promise<Result<{ status: string; error: string | null; report: ReportRecord | null }>> {
+    return ipcRenderer.invoke('report:get', sessionId)
   },
 
   workspaceList(): Promise<Result<Workspace[]>> {
