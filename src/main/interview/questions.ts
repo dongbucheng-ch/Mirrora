@@ -113,6 +113,29 @@ export async function generateQuestion(args: {
   onQuestionText?: (delta: string, full: string) => void
   signal?: AbortSignal
 }): Promise<PlannedQuestion | null> {
+  const outcome = await generateQuestionOutcome(args)
+  return outcome.question
+}
+
+export interface QuestionFailure {
+  question: null
+  code: string
+  message: string
+}
+
+export type QuestionOutcome = { question: PlannedQuestion } | QuestionFailure
+
+export async function generateQuestionOutcome(args: {
+  cfg: LlmConfig
+  phase: Phase
+  chunks: PromptChunk[]
+  historyQuestions: string[]
+  turn: Turn
+  plannedTurns: number
+  level: 'gentle' | 'standard' | 'pressure'
+  onQuestionText?: (delta: string, full: string) => void
+  signal?: AbortSignal
+}): Promise<QuestionOutcome> {
   const prompt = planQuestion({
     phase: args.phase,
     chunks: args.chunks,
@@ -167,21 +190,35 @@ export async function generateQuestion(args: {
     const parsed = parseJson<PlanQuestionResult>(res.content)
 
     const question = (parsed.question ?? '').trim()
-    if (!question) return null
+    if (!question) {
+      return {
+        question: null,
+        failure: null,
+        code: 'MODEL_OUTPUT_INVALID',
+        message: '模型没有返回题目'
+      } as never
+    }
 
     const validIds = new Set(args.chunks.map((c) => c.id))
     const sources = (parsed.sources ?? []).filter((id) => validIds.has(id))
 
     return {
-      question,
-      sources,
-      qaItemId: parsed.qaItemId ?? undefined,
-      focus: parsed.focus,
-      insufficientContext: sources.length === 0
+      question: {
+        question,
+        sources,
+        qaItemId: parsed.qaItemId ?? undefined,
+        focus: parsed.focus,
+        insufficientContext: sources.length === 0
+      }
     }
   } catch (err) {
-    console.warn('[question] 生成失败', (err as Error).message)
-    return null
+    const e = err as { code?: string; message?: string }
+    console.warn('[question] 生成失败', e.code ?? '', e.message ?? String(err))
+    return {
+      question: null,
+      code: e.code ?? 'INTERNAL',
+      message: e.message ?? String(err)
+    }
   }
 }
 

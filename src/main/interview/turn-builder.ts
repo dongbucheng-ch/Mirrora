@@ -1,7 +1,7 @@
 import type { FollowupLevel, Phase, Turn } from './types'
 import type { LlmConfig } from '../llm/deepseek'
 import * as tts from '../voice/tts'
-import { createSentenceBuffer, generateQuestion } from './questions'
+import { createSentenceBuffer, generateQuestionOutcome } from './questions'
 
 export interface TurnBuilderDeps {
   retrieve: (args: {
@@ -31,10 +31,16 @@ export interface TurnBuilderInput {
   deps: TurnBuilderDeps
 }
 
+export interface TurnFailure {
+  code: string
+  message: string
+}
+
 export interface BuiltTurn {
   turn: Turn
   chunks: { id: string; kind: string; text: string }[]
   qa: { id: string; answer: string; keyPoints?: string[] } | null
+  failure?: TurnFailure
 }
 
 const PHASE_LABEL_OF = (p: Phase): string =>
@@ -87,7 +93,7 @@ export async function buildTurn(input: TurnBuilderInput): Promise<BuiltTurn | nu
     }
   })
 
-  const planned = await generateQuestion({
+  const outcome = await generateQuestionOutcome({
     cfg: deps.llmConfig(),
     onQuestionText: input.withVoice
       ? (delta) => {
@@ -113,6 +119,8 @@ export async function buildTurn(input: TurnBuilderInput): Promise<BuiltTurn | nu
     level: input.followupLevel
   })
 
+  const planned = outcome.question
+
   if (planned && presynthStarted) {
     sentences.flush()
     if (presynthRest) tts.appendSynth(turnId, presynthRest)
@@ -127,7 +135,25 @@ export async function buildTurn(input: TurnBuilderInput): Promise<BuiltTurn | nu
 
   if (!planned) {
     tts.dropPresynth(turnId)
-    return null
+    return {
+      turn: {
+        id: turnId,
+        sessionId: input.sessionId,
+        idx,
+        phase,
+        question: '',
+        questionSources: [],
+        answerSource: 'voice',
+        followupDepth,
+        skipped: false
+      },
+      chunks,
+      qa: null,
+      failure: {
+        code: 'failure' in outcome ? outcome.code : 'INTERNAL',
+        message: 'failure' in outcome ? outcome.message : '出题失败'
+      }
+    }
   }
 
   let qa: BuiltTurn['qa'] = null

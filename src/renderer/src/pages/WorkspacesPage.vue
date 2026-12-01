@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import AsyncState from '../components/ui/AsyncState.vue'
+import ModalDialog from '../components/ui/ModalDialog.vue'
 import {
   activeWorkspace,
   createScenario,
@@ -18,9 +19,19 @@ const newName = ref('')
 const newScenarioId = ref<string | null>(null)
 const busy = ref(false)
 const newScenarioName = ref('')
-const showScenarioForm = ref(false)
+const dialog = ref<'scenario' | 'workspace' | null>(null)
+const newScenarioQuestions = ref(8)
+const newScenarioMinutes = ref(15)
 
 const active = computed(() => activeWorkspace())
+
+function openWorkspaceDialog(): void {
+  dialog.value = 'workspace'
+}
+
+function openScenarioDialog(): void {
+  dialog.value = 'scenario'
+}
 
 async function submit(): Promise<void> {
   const name = newName.value.trim()
@@ -31,6 +42,7 @@ async function submit(): Promise<void> {
   if (created) {
     newName.value = ''
     newScenarioId.value = null
+    dialog.value = null
     selectWorkspace(created.id)
   }
 }
@@ -38,10 +50,21 @@ async function submit(): Promise<void> {
 async function submitScenario(): Promise<void> {
   const name = newScenarioName.value.trim()
   if (!name) return
-  const created = await createScenario({ name })
+  const created = await createScenario({
+    name,
+    config: {
+      interview_config: {
+        question_count: newScenarioQuestions.value,
+        duration_minutes: newScenarioMinutes.value,
+        follow_up_depth: 2
+      },
+      objectives: [],
+      dimensions: []
+    }
+  })
   if (created) {
     newScenarioName.value = ''
-    showScenarioForm.value = false
+    dialog.value = null
     newScenarioId.value = created.id
   }
 }
@@ -70,39 +93,16 @@ onMounted(() => {
     <div class="inner">
       <h1>工作区</h1>
 
-      <div class="scenario-bar">
-        <span class="scenario-bar__label">场景</span>
-        <span v-if="!workspaceState.scenarios.length" class="scenario-bar__empty">
-          还没有场景，先创建一个才能开始面试。
-        </span>
-        <button v-else type="button" class="link" @click="showScenarioForm = !showScenarioForm">
-          {{ showScenarioForm ? '收起' : '新建场景' }}
-        </button>
-        <button
-          v-if="!workspaceState.scenarios.length"
-          type="button"
-          class="link"
-          @click="showScenarioForm = true"
-        >
-          新建场景
-        </button>
+      <div class="toolbar">
+        <span class="toolbar__count tnum">{{ workspaceState.items.length }} 个工作区</span>
+        <span class="toolbar__gap" />
+        <button type="button" class="btn" @click="openScenarioDialog">新建场景</button>
+        <button type="button" class="btn" @click="openWorkspaceDialog">新建工作区</button>
       </div>
 
-      <form v-if="showScenarioForm" class="create" @submit.prevent="submitScenario">
-        <input v-model="newScenarioName" placeholder="场景名称，例如「后端 · 中级」" />
-        <button type="submit" :disabled="!newScenarioName.trim()">创建场景</button>
-      </form>
-
-      <form class="create" @submit.prevent="submit">
-        <input v-model="newName" placeholder="工作区名称，例如「字节 · 后端」" />
-        <select v-model="newScenarioId">
-          <option :value="null">不绑定场景</option>
-          <option v-for="s in workspaceState.scenarios" :key="s.id" :value="s.id">
-            {{ s.name }} v{{ s.version }}
-          </option>
-        </select>
-        <button type="submit" :disabled="!newName.trim() || busy">新建</button>
-      </form>
+      <p v-if="!workspaceState.scenarios.length" class="hint">
+        还没有场景。场景决定面试的题数、时长与评分维度，先创建一个。
+      </p>
 
       <AsyncState
         v-if="workspaceState.read.phase !== 'ready'"
@@ -134,6 +134,51 @@ onMounted(() => {
         </li>
       </ul>
     </div>
+
+    <ModalDialog
+      v-if="dialog === 'scenario'"
+      title="新建场景"
+      confirm-label="创建"
+      :confirm-disabled="!newScenarioName.trim()"
+      @confirm="submitScenario"
+      @cancel="dialog = null"
+    >
+      <label class="field">
+        <span class="field__label">场景名称</span>
+        <input v-model="newScenarioName" placeholder="例如「后端 · 中级」" />
+      </label>
+      <label class="field">
+        <span class="field__label">题目数量</span>
+        <input v-model.number="newScenarioQuestions" type="number" min="1" max="30" />
+      </label>
+      <label class="field">
+        <span class="field__label">时长（分钟）</span>
+        <input v-model.number="newScenarioMinutes" type="number" min="5" max="120" />
+      </label>
+    </ModalDialog>
+
+    <ModalDialog
+      v-if="dialog === 'workspace'"
+      title="新建工作区"
+      confirm-label="创建"
+      :confirm-disabled="!newName.trim()"
+      @confirm="submit"
+      @cancel="dialog = null"
+    >
+      <label class="field">
+        <span class="field__label">工作区名称</span>
+        <input v-model="newName" placeholder="例如「字节 · 后端」" />
+      </label>
+      <label class="field">
+        <span class="field__label">绑定场景</span>
+        <select v-model="newScenarioId">
+          <option :value="null">不绑定场景</option>
+          <option v-for="sc in workspaceState.scenarios" :key="sc.id" :value="sc.id">
+            {{ sc.name }} v{{ sc.version }}
+          </option>
+        </select>
+      </label>
+    </ModalDialog>
   </div>
 </template>
 
@@ -153,30 +198,32 @@ h1 {
   letter-spacing: -0.02em;
   margin: 0 0 24px;
 }
-.scenario-bar {
+.toolbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+}
+.toolbar__count {
   font-size: 13px;
   color: var(--text-3);
 }
-.scenario-bar__empty {
-  color: var(--warn);
-}
-.link {
-  background: none;
-  color: var(--accent);
-  font-size: 12px;
-  padding: 0;
-}
-.create {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-.create input {
+.toolbar__gap {
   flex: 1;
+}
+.hint {
+  font-size: 13px;
+  color: var(--warn);
+  margin: 0 0 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field__label {
+  font-size: 12px;
+  color: var(--text-3);
 }
 .list {
   list-style: none;

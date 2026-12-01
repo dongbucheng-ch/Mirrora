@@ -528,18 +528,22 @@ async function prepareFirstTurn(sessionId: string): Promise<void> {
   if (!state) return
 
   const built = await buildTurn(turnInput(state, 'intro', 1, 0))
-  const turn = built?.turn ?? null
+  const turn = built && built.turn.question ? built.turn : null
   if (!turn) {
+    const failure = built?.failure
+    const message = failure
+      ? `准备第一题失败：${failure.message}`
+      : '准备第一题失败，请检查 API Key 与资料'
     dispatch(sessionId, {
       type: 'ERROR',
-      code: 'PREPARE_FAILED',
-      message: '准备第一题失败，请检查 API Key 与资料',
+      code: failure?.code ?? 'PREPARE_FAILED',
+      message,
       recoverable: true
     })
     state.deps.emit({
       type: 'session:error',
-      code: 'PREPARE_FAILED',
-      message: '准备第一题失败，请检查 API Key 与资料',
+      code: failure?.code ?? 'PREPARE_FAILED',
+      message,
       recoverable: true
     })
     return
@@ -569,19 +573,21 @@ async function prepareNextTurn(sessionId: string, phase: Phase): Promise<void> {
   const __t = Date.now()
   const idx = state.snapshot.turns.filter((t) => t.followupDepth === 0).length + 1
   const built = await buildTurn(turnInput(state, phase, idx, 0))
-  const turn = built?.turn ?? null
+  const turn = built && built.turn.question ? built.turn : null
 
   if (!turn) {
+    const failure = built?.failure
+    const message = failure ? `出题失败：${failure.message}` : '出题失败，可以重试或结束面试'
     dispatch(sessionId, {
       type: 'ERROR',
-      code: 'PLAN_FAILED',
-      message: '出题失败，可以重试或结束面试',
+      code: failure?.code ?? 'PLAN_FAILED',
+      message,
       recoverable: true
     })
     state.deps.emit({
       type: 'session:error',
-      code: 'PLAN_FAILED',
-      message: '出题失败，可以重试或结束面试',
+      code: failure?.code ?? 'PLAN_FAILED',
+      message,
       recoverable: true
     })
     return
