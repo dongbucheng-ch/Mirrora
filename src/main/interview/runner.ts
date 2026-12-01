@@ -118,7 +118,7 @@ interface RunnerState {
   planning?: PlanningCoordinator
   intentSync?: IntentSync
   qaByTurn: Map<string, { id: string; answer: string; keyPoints?: string[] }>
-  chunksByTurn: Map<string, { id: string; text: string }[]>
+  chunksByTurn: Map<string, { id: string; kind: string; text: string }[]>
 }
 
 const runners = new Map<string, RunnerState>()
@@ -631,7 +631,7 @@ async function prepareFirstTurn(sessionId: string): Promise<void> {
     if (built.qa) state.qaByTurn.set(built.turn.id, built.qa)
     state.chunksByTurn.set(
       built.turn.id,
-      built.chunks.slice(0, 6).map((c) => ({ id: c.id, text: c.text }))
+      built.chunks.slice(0, 6).map((c) => ({ id: c.id, kind: c.kind, text: c.text }))
     )
   }
 
@@ -675,7 +675,7 @@ async function prepareNextTurn(sessionId: string, phase: Phase): Promise<void> {
     if (built.qa) state.qaByTurn.set(built.turn.id, built.qa)
     state.chunksByTurn.set(
       built.turn.id,
-      built.chunks.slice(0, 6).map((c) => ({ id: c.id, text: c.text }))
+      built.chunks.slice(0, 6).map((c) => ({ id: c.id, kind: c.kind, text: c.text }))
     )
   }
 
@@ -691,7 +691,6 @@ async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
   const state = runners.get(sessionId)
   if (!state) return
 
-  const qa = state.qaByTurn.get(turn.id)
   const baseChunks = state.chunksByTurn.get(turn.id) ?? []
 
   const t = Date.now()
@@ -700,11 +699,7 @@ async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
       cfg: state.deps.scoreConfig(),
       turn,
       dimensions: scoringDimensions(),
-      baseline: {
-        qaAnswer: qa?.answer ?? null,
-        baseChunks,
-        keyPoints: qa?.keyPoints
-      },
+      baseline: { baseChunks },
       validateEvidence: state.deps.validateEvidence
     })
 

@@ -16,6 +16,7 @@ from ..store.transaction import transaction
 from . import repository as repo
 from .chunker import chunk_text
 from .parser import parse_file
+from .qa import parse_qa_markdown
 from .repository import ChunkRecord
 
 VALID_KINDS = frozenset({"jd", "resume", "qa"})
@@ -38,6 +39,10 @@ class IngestResult:
     chunk_count: int
     qa_count: int
     char_count: int
+    question_count: int = 0
+    empty_answer_count: int = 0
+    duplicate_count: int = 0
+    warnings: tuple[str, ...] = ()
 
 
 def ingest_file(
@@ -75,6 +80,8 @@ def ingest_file(
 
         text = parse_file(path, max_bytes=cfg.limits.max_file_bytes)
         char_count = len(text)
+
+        qa_parse = parse_qa_markdown(text) if kind == "qa" else None
 
         emit_progress({"status": "chunking", "percent": 0.35})
 
@@ -120,6 +127,10 @@ def ingest_file(
             chunk_count=len(chunk_texts),
             qa_count=0,
             char_count=char_count,
+            question_count=qa_parse.question_count if qa_parse else 0,
+            empty_answer_count=qa_parse.empty_answer_count if qa_parse else 0,
+            duplicate_count=qa_parse.duplicate_count if qa_parse else 0,
+            warnings=tuple(qa_parse.warnings) if qa_parse else (),
         )
 
     except Exception as exc:

@@ -60,6 +60,10 @@ def doc_ingest(params: dict) -> dict:
         "chunkCount": result.chunk_count,
         "qaCount": result.qa_count,
         "charCount": result.char_count,
+        "questionCount": result.question_count,
+        "emptyAnswerCount": result.empty_answer_count,
+        "duplicateCount": result.duplicate_count,
+        "warnings": list(result.warnings),
     }
 
 

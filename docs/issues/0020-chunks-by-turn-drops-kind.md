@@ -1,7 +1,7 @@
 # 0020 · `chunksByTurn` 丢掉 `kind`，`qaHit` 永远算不出来
 
 - 严重度：中
-- 状态：待修
+- 状态：**已修**（2026-12-02，Ticket 35）
 - 证据：`src/main/interview/runner.ts:554-557`、`src/main/interview/scorer.ts:42-44`
 
 ## 现象
@@ -40,6 +40,10 @@ function hasQaChunk(baseline: ScoreBaseline): boolean {
 ```
 
 同时把 `ScoreBaseline.baseChunks` 与 `evidence.validate` 的 `baseChunks` 契约类型从 `{id, text}` 扩为 `{id, kind?, text}`，否则 `(c as { kind?: string })` 这种绕过类型的写法会一直留着。
+
+## 修复
+
+`chunksByTurn` 与 `evidence.validate` 的 `baseChunks` 现在都携带 `kind`，`hasQaChunk` 能真正读到 `kind='qa'`。同一批改动里 `qaByTurn`／`matchQa` 整套死接口一并删除，评分基准改为直接读检索到的 qa 片段。
 
 ## 关联
 

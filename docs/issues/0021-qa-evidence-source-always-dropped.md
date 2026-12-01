@@ -1,7 +1,7 @@
 # 0021 · `source=qa` 的证据必定被丢弃，题库基准不可用
 
 - 严重度：高
-- 状态：待修
+- 状态：**已修**（2026-12-02，Ticket 35）
 - 证据：`backend/app/scoring/evidence.py:114-119`、`src/main/ipc/interview.ts:68`
 
 ## 现象
@@ -49,6 +49,10 @@ source=resume -> dropped: []
 ## 注意
 
 修好后 `source=qa` 从「永远失败」变成「可以成功」，**会改变评分结果**。按 ADR-0023 决策 5（旧评分旧行不换算、不改写），只对新会话生效，不重算历史。
+
+## 修复
+
+`evidence.py` 的 `source == "qa"` 改用 `baseChunks` 中 `kind='qa'` 的片段做子串校验；只有完全没有 qa 片段时才拒绝，理由改为「本题没有题库基准」。`qaAnswer` 参数保留但不再参与判定，`qaByTurn` 与 `matchQa` 已删除。
 
 ## 关联
 

@@ -146,9 +146,11 @@ export function planFollowup(args: { turn: Turn; reason: string; hint: string })
 }
 
 export interface ScoreBaseline {
-  qaAnswer?: string | null
-  baseChunks: { id: string; text: string }[]
-  keyPoints?: string[]
+  baseChunks: { id: string; kind?: string; text: string }[]
+}
+
+export function qaChunksOf(baseline: ScoreBaseline): { id: string; text: string }[] {
+  return baseline.baseChunks.filter((c) => c.kind === 'qa')
 }
 
 export function scoreTurn(args: {
@@ -156,15 +158,26 @@ export function scoreTurn(args: {
   answer: string
   baseline: ScoreBaseline
 }): string {
-  const qaHit = !!args.baseline.qaAnswer
+  const qaChunks = qaChunksOf(args.baseline)
+  const otherChunks = args.baseline.baseChunks.filter((c) => c.kind !== 'qa')
 
-  const baseline = qaHit
-    ? `以下是候选人为这题准备的**标准答案**，请以此为主要基准，判断候选人答到了其中哪几个要点。
-<qa>${args.baseline.qaAnswer}</qa>
-要点列表（你必须逐条判断是否答到）：
-${(args.baseline.keyPoints ?? []).map((p, i) => `${i + 1}. ${p}`).join('\n') || '（无要点列表，请从标准答案中自行提取）'}`
-    : `候选人**没有**为这题准备答案。以下是 JD/简历里的相关要求，请据此判断回答覆盖了哪些、缺了哪些。
-${args.baseline.baseChunks.map((c) => `[${c.id}] ${c.text}`).join('\n') || '（没有相关资料）'}`
+  const parts: string[] = []
+  if (qaChunks.length > 0) {
+    parts.push(
+      `候选人**为这个知识点准备过答案**。以下题库片段是主要基准，请判断回答覆盖了其中哪些要点。
+<qa>
+${qaChunks.map((c) => `[${c.id}] ${c.text}`).join('\n')}
+</qa>`
+    )
+  }
+  if (otherChunks.length > 0) {
+    parts.push(
+      `以下是 JD/简历里的相关要求，请据此判断回答覆盖了哪些、缺了哪些。
+${otherChunks.map((c) => `[${c.id}] ${c.text}`).join('\n')}`
+    )
+  }
+  if (parts.length === 0) parts.push('（没有相关资料）')
+  const baseline = parts.join('\n\n')
 
   return `<question>${args.question}</question>
 

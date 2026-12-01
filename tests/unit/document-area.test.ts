@@ -69,7 +69,18 @@ describe('per file import results', () => {
     clearImport()
     beginImport(['/a/good.md', '/a/broken.pdf'])
     const items: DocIngestItem[] = [
-      { path: '/a/good.md', ok: true, documentId: 'd1', chunkCount: 3, qaCount: 0, charCount: 120 },
+      {
+        path: '/a/good.md',
+        ok: true,
+        documentId: 'd1',
+        chunkCount: 3,
+        qaCount: 0,
+        charCount: 120,
+        questionCount: 0,
+        emptyAnswerCount: 0,
+        duplicateCount: 0,
+        warnings: []
+      },
       { path: '/a/broken.pdf', ok: false, message: 'PDF 解析失败' }
     ]
     finishImport(items)

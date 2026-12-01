@@ -7,6 +7,10 @@ export interface IngestResult {
   chunkCount: number
   qaCount: number
   charCount: number
+  questionCount: number
+  emptyAnswerCount: number
+  duplicateCount: number
+  warnings: string[]
 }
 
 export interface IngestProgress {

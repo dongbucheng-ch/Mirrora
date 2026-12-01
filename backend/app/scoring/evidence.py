@@ -30,7 +30,7 @@ _CRITICAL_DIMENSIONS = frozenset({"accuracy", "structure"})
 def validate_evidence(
     answer: str,
     dimensions: Sequence[dict[str, Any]],
-    base_chunks: Sequence[dict[str, str]] | None = None,
+    base_chunks: Sequence[dict[str, Any]] | None = None,
     qa_answer: str | None = None,
 ) -> dict[str, Any]:
     norm_answer = normalize(answer)
@@ -38,6 +38,9 @@ def validate_evidence(
 
     norm_baselines: list[tuple[str, str]] = [
         (c.get("id", ""), normalize(c.get("text", ""))) for c in (base_chunks or [])
+    ]
+    norm_qa_chunks: list[str] = [
+        normalize(c.get("text", "")) for c in (base_chunks or []) if c.get("kind") == "qa"
     ]
 
     kept: list[dict[str, Any]] = []
@@ -59,7 +62,9 @@ def validate_evidence(
 
             quote = ev.get("quote", "")
             source = ev.get("source", "")
-            reason = _check_quote(quote, source, norm_answer, norm_qa, norm_baselines)
+            reason = _check_quote(
+                quote, source, norm_answer, norm_qa, norm_baselines, norm_qa_chunks
+            )
 
             if reason is None:
                 valid_evidence.append(ev)
@@ -95,6 +100,7 @@ def _check_quote(
     norm_answer: str,
     norm_qa: str,
     norm_baselines: Iterable[tuple[str, str]],
+    norm_qa_chunks: Sequence[str] = (),
 ) -> str | None:
     if not isinstance(quote, str) or not quote.strip():
         return "quote 为空"
@@ -112,11 +118,14 @@ def _check_quote(
         return None
 
     if source == "qa":
-        if not norm_qa:
-            return "本题未命中题库，无法使用 source=qa 的证据"
-        if norm_quote not in norm_qa:
-            return "题库答案中找不到该引用"
-        return None
+        for norm_text in norm_qa_chunks:
+            if norm_text and norm_quote in norm_text:
+                return None
+        if norm_qa and norm_quote in norm_qa:
+            return None
+        if not norm_qa_chunks and not norm_qa:
+            return "本题没有题库基准（未命中任何问答材料），无法使用 source=qa 的证据"
+        return "题库片段中找不到该引用"
 
     if not norm_baselines:
         return f"没有基准片段，无法使用 source={source!r} 的证据"

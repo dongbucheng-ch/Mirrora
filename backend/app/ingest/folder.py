@@ -50,6 +50,10 @@ def ingest_folder(
                 "chunkCount": one.chunk_count,
                 "charCount": one.char_count,
                 "qaCount": one.qa_count,
+                "questionCount": one.question_count,
+                "emptyAnswerCount": one.empty_answer_count,
+                "duplicateCount": one.duplicate_count,
+                "warnings": list(one.warnings),
             }
         )
     return result

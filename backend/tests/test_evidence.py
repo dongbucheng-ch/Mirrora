@@ -25,6 +25,7 @@ CHUNKS = [
     {"id": "c1", "text": "熟悉 Redis 缓存设计，能解决缓存穿透、击穿、雪崩问题。"},
     {"id": "c2", "text": "要求 3 年以上后端经验，精通 MySQL 索引优化。"},
 ]
+QA_CHUNK = {"id": "q1", "kind": "qa", "text": "缓存击穿用互斥锁，只让一个请求回源重建缓存。"}
 
 
 def dim(name: str, evidence: list[dict], score: float = 4.0) -> dict:
@@ -119,10 +120,36 @@ def test_qa_quote_passes_when_hit() -> None:
     assert r["dimensions"][0]["invalid"] is False
 
 
-def test_qa_quote_rejected_when_no_qa_hit() -> None:
+def test_qa_quote_rejected_when_no_qa_baseline() -> None:
     r = validate_evidence(ANSWER, [dim("accuracy", [ev("使用多级缓存", "qa")])], CHUNKS, None)
     assert r["dimensions"][0]["invalid"] is True
-    assert "未命中题库" in r["dropped"][0]["reason"]
+    assert "没有题库基准" in r["dropped"][0]["reason"]
+
+
+def test_qa_quote_passes_against_a_qa_chunk() -> None:
+    r = validate_evidence(
+        ANSWER,
+        [dim("accuracy", [ev("只让一个请求回源重建缓存", "qa")])],
+        [*CHUNKS, QA_CHUNK],
+        None,
+    )
+    assert r["dimensions"][0]["invalid"] is False
+
+
+def test_qa_quote_rejected_when_qa_chunks_exist_but_quote_misses() -> None:
+    r = validate_evidence(
+        ANSWER,
+        [dim("accuracy", [ev("完全不存在的引用片段", "qa")])],
+        [*CHUNKS, QA_CHUNK],
+        None,
+    )
+    assert r["dimensions"][0]["invalid"] is True
+    assert "题库片段中找不到该引用" in r["dropped"][0]["reason"]
+
+
+def test_qa_quote_still_works_through_the_legacy_qa_answer() -> None:
+    r = validate_evidence(ANSWER, [dim("accuracy", [ev("使用多级缓存", "qa")])], CHUNKS, QA)
+    assert r["dimensions"][0]["invalid"] is False
 
 
 def test_qa_quote_not_in_qa_answer_dropped() -> None:
@@ -241,3 +268,24 @@ def test_deterministic() -> None:
     a = validate_evidence(ANSWER, dims, CHUNKS, QA)
     b = validate_evidence(ANSWER, dims, CHUNKS, QA)
     assert a == b
+
+
+def test_qa_evidence_ignores_non_qa_chunks_as_baseline() -> None:
+    r = validate_evidence(
+        ANSWER,
+        [dim("accuracy", [ev("精通 MySQL 索引优化", "qa")])],
+        [*CHUNKS, QA_CHUNK],
+        None,
+    )
+    assert r["dimensions"][0]["invalid"] is True
+    assert "题库片段中找不到该引用" in r["dropped"][0]["reason"]
+
+
+def test_base_chunks_without_kind_still_support_jd_resume() -> None:
+    r = validate_evidence(
+        ANSWER,
+        [dim("jd_fit", [ev("精通 MySQL 索引优化", "jd")])],
+        CHUNKS,
+        None,
+    )
+    assert r["dimensions"][0]["invalid"] is False

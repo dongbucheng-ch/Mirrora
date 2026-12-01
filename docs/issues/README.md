@@ -27,5 +27,5 @@
 | [0017](0017-error-code-tables-unaudited.md) | 错误码两张表无强制映射，`LlmError` 产出表外码 | 中 | 待修 |
 | [0018](0018-preset-followup-selection-dropped.md) | 向导选择的 preset / 追问强度不会生效 | 中 | 待修 |
 | [0019](0019-retrieval-routes-are-identical.md) | 两路检索是同一条路跑两遍，RRF 融合没有发生 | 中 | 待修 |
-| [0020](0020-chunks-by-turn-drops-kind.md) | `chunksByTurn` 丢掉 `kind`，`qaHit` 永远算不出来 | 中 | 待修 |
-| [0021](0021-qa-evidence-source-always-dropped.md) | `source=qa` 的证据必定被丢弃 | 高 | 待修 |
+| [0020](0020-chunks-by-turn-drops-kind.md) | `chunksByTurn` 丢掉 `kind`，`qaHit` 永远算不出来 | 中 | **已修**（2026-12-02） |
+| [0021](0021-qa-evidence-source-always-dropped.md) | `source=qa` 的证据必定被丢弃 | 高 | **已修**（2026-12-02） |

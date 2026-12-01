@@ -81,7 +81,11 @@ async function pickFolder(): Promise<void> {
           documentId: '',
           chunkCount: res.imported,
           qaCount: 0,
-          charCount: 0
+          charCount: 0,
+          questionCount: 0,
+          emptyAnswerCount: 0,
+          duplicateCount: 0,
+          warnings: []
         }
       ])
     }

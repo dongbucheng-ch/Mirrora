@@ -87,8 +87,7 @@ export async function scoreOneTurn(args: {
   let validated = await args.validateEvidence({
     answer,
     dimensions: result.dimensions,
-    baseChunks: args.baseline.baseChunks,
-    qaAnswer: args.baseline.qaAnswer ?? null
+    baseChunks: args.baseline.baseChunks
   })
 
   if (validated.turnFailed) {
@@ -98,8 +97,7 @@ export async function scoreOneTurn(args: {
       const retryValidated = await args.validateEvidence({
         answer,
         dimensions: retry.dimensions,
-        baseChunks: args.baseline.baseChunks,
-        qaAnswer: args.baseline.qaAnswer ?? null
+        baseChunks: args.baseline.baseChunks
       })
       if (!retryValidated.turnFailed) {
         validated = retryValidated

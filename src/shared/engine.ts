@@ -54,6 +54,10 @@ export type DocIngestItem =
       chunkCount: number
       qaCount: number
       charCount: number
+      questionCount: number
+      emptyAnswerCount: number
+      duplicateCount: number
+      warnings: string[]
     }
   | { path: string; ok: false; message: string }
 
@@ -148,6 +152,10 @@ export interface EngineMethods {
       chunkCount: number
       qaCount: number
       charCount: number
+      questionCount: number
+      emptyAnswerCount: number
+      duplicateCount: number
+      warnings: string[]
     }
   }
 
@@ -160,6 +168,10 @@ export interface EngineMethods {
         chunkCount: number
         charCount: number
         qaCount: number
+        questionCount: number
+        emptyAnswerCount: number
+        duplicateCount: number
+        warnings: string[]
       }[]
       failed: { path: string; reason: string }[]
     }

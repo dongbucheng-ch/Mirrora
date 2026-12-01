@@ -75,7 +75,11 @@ export function registerDocIpc(): void {
               documentId: res.documentId,
               chunkCount: res.chunkCount,
               qaCount: res.qaCount,
-              charCount: res.charCount
+              charCount: res.charCount,
+              questionCount: res.questionCount,
+              emptyAnswerCount: res.emptyAnswerCount,
+              duplicateCount: res.duplicateCount,
+              warnings: res.warnings
             })
           } catch (err) {
             items.push({ path, ok: false, message: errorMessage(err) })
