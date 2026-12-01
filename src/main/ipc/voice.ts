@@ -1,20 +1,8 @@
 import { ipcMain, webContents } from 'electron'
-import type { Result } from '../../shared/ipc'
 import * as asr from '../voice/asr'
 import * as tts from '../voice/tts'
 import { notifyTtsPlaybackDone } from '../interview/runner'
-
-function toResult<T>(fn: () => Promise<T> | T): Promise<Result<T>> {
-  return Promise.resolve()
-    .then(fn)
-    .then(
-      (data): Result<T> => ({ ok: true, data }),
-      (err): Result<T> => {
-        const e = err as { code?: string; message?: string }
-        return { ok: false, code: e.code ?? 'INTERNAL', message: e.message ?? String(err) }
-      }
-    )
-}
+import { toResult } from './result'
 
 function broadcast(channel: string, payload: unknown): void {
   for (const wc of webContents.getAllWebContents()) {
@@ -107,8 +95,10 @@ export function registerVoiceIpc(): void {
     console.log('[tts-player] ' + String(message))
   })
 
-  ipcMain.handle('voice:ttsInterrupt', () => {
-    tts.interrupt()
-    return { interrupted: true as const }
-  })
+  ipcMain.handle('voice:ttsInterrupt', () =>
+    toResult(() => {
+      tts.interrupt()
+      return { interrupted: true as const }
+    })
+  )
 }

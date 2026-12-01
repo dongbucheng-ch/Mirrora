@@ -7,20 +7,7 @@ import { search } from '../retrieval'
 import { validate } from '../scoring/evidence'
 import type { Result } from '../../shared/ipc'
 import type { DocKind } from '../../shared/engine'
-
-function toResult<T>(fn: () => Promise<T>): Promise<Result<T>> {
-  return fn().then(
-    (data): Result<T> => ({ ok: true, data }),
-    (err): Result<T> => {
-      const e = err as { code?: string; message?: string }
-      return {
-        ok: false,
-        code: e.code ?? 'INTERNAL',
-        message: e.message ?? String(err)
-      }
-    }
-  )
-}
+import { toResult } from './result'
 
 function broadcast(channel: string, payload: unknown): void {
   for (const wc of webContents.getAllWebContents()) {

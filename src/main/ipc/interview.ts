@@ -1,10 +1,10 @@
 import { ipcMain, webContents } from 'electron'
-import type { Result } from '../../shared/ipc'
 import type { FollowupLevel, Preset } from '../interview/types'
 import { getLlmConfig } from '../llm/config-store'
 import { search } from '../retrieval'
 import * as engine from '../engine/client'
 import { dbPath } from '../engine/paths'
+import { toResult } from './result'
 import {
   dispatch,
   endSession,
@@ -13,18 +13,6 @@ import {
   type RunnerDeps,
   type SessionEventOut
 } from '../interview/runner'
-
-function toResult<T>(fn: () => Promise<T> | T): Promise<Result<T>> {
-  return Promise.resolve()
-    .then(fn)
-    .then(
-      (data): Result<T> => ({ ok: true, data }),
-      (err): Result<T> => {
-        const e = err as { code?: string; message?: string }
-        return { ok: false, code: e.code ?? 'INTERNAL', message: e.message ?? String(err) }
-      }
-    )
-}
 
 function broadcast(event: SessionEventOut): void {
   for (const wc of webContents.getAllWebContents()) {
