@@ -1,0 +1,244 @@
+{
+  "overall": {
+    "ndcg": 0.9733,
+    "mrr": 1.0,
+    "recall": 0.95
+  },
+  "byType": {
+    "body": {
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    "general": {
+      "ndcg": 0.9465,
+      "mrr": 1.0,
+      "recall": 0.9
+    },
+    "mixed": {
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    "title": {
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    }
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "type": "general",
+      "ndcg": 0.9328,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q02",
+      "type": "general",
+      "ndcg": 0.8262,
+      "mrr": 1.0,
+      "recall": 0.5
+    },
+    {
+      "id": "q03",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q04",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q05",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q06",
+      "type": "general",
+      "ndcg": 0.9328,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q07",
+      "type": "general",
+      "ndcg": 0.9448,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q08",
+      "type": "general",
+      "ndcg": 0.9639,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q09",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q10",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q11",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q12",
+      "type": "general",
+      "ndcg": 0.9448,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q13",
+      "type": "general",
+      "ndcg": 0.8262,
+      "mrr": 1.0,
+      "recall": 0.5
+    },
+    {
+      "id": "q14",
+      "type": "general",
+      "ndcg": 0.8262,
+      "mrr": 1.0,
+      "recall": 0.5
+    },
+    {
+      "id": "q15",
+      "type": "general",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q16",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q17",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q18",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q19",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q20",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q21",
+      "type": "title",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q22",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q23",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q24",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q25",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q26",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q27",
+      "type": "body",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q28",
+      "type": "mixed",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q29",
+      "type": "mixed",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q30",
+      "type": "mixed",
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "recall": 1.0
+    }
+  ],
+  "fixtureVersion": 1,
+  "checksum": "sha256:bd1c78c475d9fa4743f190bb737274e1a6b193b04db8554940fa9dfe9372c020",
+  "topK": 6
+}

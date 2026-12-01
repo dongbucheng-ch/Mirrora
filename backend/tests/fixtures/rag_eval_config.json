@@ -1,0 +1,12 @@
+{
+  "epsilon": { "ndcg": 0.02, "mrr": 0.02, "recall": 0.02 },
+  "topK": 6,
+  "relevanceScale": [0, 1, 2],
+  "weightGrid": {
+    "title": [1.0, 2.0, 3.0, 4.0],
+    "heading": [1.0, 2.0],
+    "body": [1.0],
+    "code": [1.0]
+  },
+  "queryTypes": ["general", "title", "body", "mixed"]
+}

@@ -75,7 +75,7 @@ jobs:
 
       - name: Run tests with coverage ratchet
         working-directory: backend
-        run: python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=84.50
+        run: python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=85.30
 
       - name: Comment ratchet
         run: python scripts/comment-audit/check_py.py

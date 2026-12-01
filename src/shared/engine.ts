@@ -118,7 +118,13 @@ export interface EngineMethods {
   }
 
   'doc.ingest': {
-    params: { dbPath: string; profileId: string; kind: DocKind; path: string }
+    params: {
+      dbPath: string
+      profileId: string
+      kind: DocKind
+      path: string
+      sourcePath?: string
+    }
     result: {
       documentId: string
       chunkCount: number

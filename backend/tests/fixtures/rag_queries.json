@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "queries": [
+    { "id": "q01", "type": "general", "text": "多级缓存怎么做", "expected": { "01-cache.md#多级缓存": 2, "01-cache.md#缓存穿透": 1 } },
+    { "id": "q02", "type": "general", "text": "缓存雪崩如何处理", "expected": { "01-cache.md#缓存雪崩": 2, "01-cache.md#缓存穿透": 1 } },
+    { "id": "q03", "type": "general", "text": "联合索引 最左前缀", "expected": { "02-mysql-index.md#联合索引": 2 } },
+    { "id": "q04", "type": "general", "text": "覆盖索引减少回表", "expected": { "02-mysql-index.md#覆盖索引": 2 } },
+    { "id": "q05", "type": "general", "text": "消息队列削峰", "expected": { "03-message-queue.md#削峰填谷": 2 } },
+    { "id": "q06", "type": "general", "text": "消费幂等 重复消费", "expected": { "03-message-queue.md#重复消费": 2, "10-idempotency.md#唯一键": 1 } },
+    { "id": "q07", "type": "general", "text": "分布式锁 看门狗续期", "expected": { "04-distributed-lock.md#锁续期": 2, "04-distributed-lock.md#Redis 实现": 1 } },
+    { "id": "q08", "type": "general", "text": "微服务 服务边界 拆分", "expected": { "05-microservice.md#服务边界": 2, "05-microservice.md#拆分维度": 1 } },
+    { "id": "q09", "type": "general", "text": "Kubernetes Pod Deployment 副本", "expected": { "06-k8s.md#Pod 与 Deployment": 2 } },
+    { "id": "q10", "type": "general", "text": "链路追踪 trace id", "expected": { "07-observability.md#链路追踪": 2, "07-observability.md#三个支柱": 1 } },
+    { "id": "q11", "type": "general", "text": "HTTP 协商缓存 ETag 304", "expected": { "08-http-cache.md#协商缓存": 2 } },
+    { "id": "q12", "type": "general", "text": "分库分表 数据倾斜", "expected": { "09-database-sharding.md#水平拆分": 2, "09-database-sharding.md#垂直拆分": 1 } },
+    { "id": "q13", "type": "general", "text": "接口幂等 唯一索引", "expected": { "10-idempotency.md#唯一键": 2, "03-message-queue.md#重复消费": 1 } },
+    { "id": "q14", "type": "general", "text": "G1 收集器 Region", "expected": { "11-gc-tuning.md#G1 收集器": 2, "11-gc-tuning.md#分代模型": 1 } },
+    { "id": "q15", "type": "general", "text": "令牌桶 漏桶 区别", "expected": { "12-rate-limiting.md#令牌桶": 2, "12-rate-limiting.md#漏桶": 2 } },
+
+    { "id": "q16", "type": "title", "text": "缓存设计", "expected": { "01-cache.md#缓存设计": 2 } },
+    { "id": "q17", "type": "title", "text": "MySQL 索引优化", "expected": { "02-mysql-index.md#MySQL 索引优化": 2 } },
+    { "id": "q18", "type": "title", "text": "消息队列", "expected": { "03-message-queue.md#消息队列": 2 } },
+    { "id": "q19", "type": "title", "text": "分布式锁", "expected": { "04-distributed-lock.md#分布式锁": 2 } },
+    { "id": "q20", "type": "title", "text": "可观测性", "expected": { "07-observability.md#可观测性": 2 } },
+    { "id": "q21", "type": "title", "text": "限流算法", "expected": { "12-rate-limiting.md#限流算法": 2 } },
+
+    { "id": "q22", "type": "body", "text": "布隆过滤器拦截不存在 key", "expected": { "01-cache.md#缓存穿透": 2 } },
+    { "id": "q23", "type": "body", "text": "requests limits CPU 内存", "expected": { "06-k8s.md#资源限制": 2 } },
+    { "id": "q24", "type": "body", "text": "Prometheus 采集时序指标", "expected": { "07-observability.md#指标": 2 } },
+    { "id": "q25", "type": "body", "text": "Cache-Control max-age 强缓存", "expected": { "08-http-cache.md#强缓存": 2 } },
+    { "id": "q26", "type": "body", "text": "一致性哈希 扩容迁移", "expected": { "09-database-sharding.md#扩容": 2 } },
+    { "id": "q27", "type": "body", "text": "滑动窗口 比固定窗口精确", "expected": { "12-rate-limiting.md#滑动窗口": 2 } },
+
+    { "id": "q28", "type": "mixed", "text": "Redis SET NX PX 分布式锁", "expected": { "04-distributed-lock.md#Redis 实现": 2 } },
+    { "id": "q29", "type": "mixed", "text": "G1 GC 停顿时间 吞吐量", "expected": { "11-gc-tuning.md#调优指标": 2, "11-gc-tuning.md#G1 收集器": 1 } },
+    { "id": "q30", "type": "mixed", "text": "本地消息表 最终一致性 分布式事务", "expected": { "05-microservice.md#分布式事务": 2 } }
+  ]
+}

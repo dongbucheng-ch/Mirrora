@@ -34,7 +34,13 @@ def doc_ingest(params: dict) -> dict:
     if not path.is_absolute():
         raise BadParams(f"path 必须是绝对路径，收到 {raw_path!r}")
 
-    result = ingest_file(cfg, profile_id=profile_id, kind=kind, path=path)
+    source_path = params.get("sourcePath")
+    if source_path is not None and not isinstance(source_path, str):
+        raise BadParams("sourcePath 必须是字符串或 null")
+
+    result = ingest_file(
+        cfg, profile_id=profile_id, kind=kind, path=path, source_path=source_path
+    )
 
     return {
         "documentId": result.document_id,

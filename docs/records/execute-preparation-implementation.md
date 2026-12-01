@@ -541,3 +541,46 @@ npm run verify → 0（209 用例 / 27 方法 / pytest 83.96%）
 ```text
 npm run verify → 0（209 用例 / 27 方法 / pytest 84.75%）
 ```
+
+## 二十一、Execute ticket 15 实施记录（2026-12-01）
+
+- Ticket：`15 检索质量评估基线（Golden Corpus）`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/rag/metrics.py`（新） | nDCG@6 / MRR@6 / Recall@6 纯函数 |
+| `backend/app/rag/eval.py`（新） | 语料校验和、查询加载、聚合、基线比对 |
+| `backend/app/rag/eval_run.py`（新） | 命令行评估：`--write` 生成基线，默认跑回归检查 |
+| `backend/tests/fixtures/rag_corpus/`（新） | 12 篇人工 Markdown 语料 |
+| `backend/tests/fixtures/rag_queries.json`（新） | 30 条查询，标注 0/1/2 相关等级 |
+| `backend/tests/fixtures/rag_eval_config.json`（新） | epsilon、topK、权重网格、查询类型 |
+| `backend/tests/fixtures/rag_eval_baseline.json`（新） | 当前基线：nDCG 0.9733、MRR 1.0、Recall 0.95 |
+| `backend/tests/test_rag_metrics.py`（新） | 13 用例 |
+| `backend/tests/test_rag_eval.py`（新） | 14 用例，含一次真实索引+检索的端到端对比 |
+| `doc.ingest` 契约 | 新增可选 `sourcePath`，供评估按相对路径构造 key |
+
+### 过程中修正的两个真实缺陷
+
+1. **重复 key 导致指标超过 1**：同一标题下被切成多个 chunk，key 相同，排名列表里重复计分，使 nDCG/Recall 出现 1.5、2.0 这类不可能值。加 `dedupe_ranked` 后指标落在 0–1。
+2. **topK 硬编码**：脚本里写死 `topK: 6`，改配置不生效，回归检查形同虚设。改为从 `rag_eval_config.json` 读取。
+
+### 回归检测验证
+
+把配置里的 topK 从 6 改成 2 后重跑：
+
+```
+REGRESSION: ndcg 退化: 基线 0.9733 → 当前 0.9479（允许 0.02）
+REGRESSION: recall 退化: 基线 0.95 → 当前 0.85（允许 0.02）
+EXIT=1
+```
+
+确认退化会被拦截，退出码非 0。
+
+### 验证
+
+```text
+npm run verify → 0（209 用例 / 27 方法 / pytest 85.34%）
+覆盖率门槛 84.50 → 85.30
+```
