@@ -5,6 +5,9 @@ let n = 0
 for (const f of walkFiles('src', ['.ts', '.vue'])) {
   const src = fs.readFileSync(f, 'utf8')
   const out = src.replace(/(catch \((?:[^)]*)\)|\bcatch)\s*\{\s*\n\s*\}/g, '$1 {}')
-  if (out !== src) { fs.writeFileSync(f, out); n++ }
+  if (out !== src) {
+    fs.writeFileSync(f, out)
+    n++
+  }
 }
 console.log('collapsed in', n, 'files')

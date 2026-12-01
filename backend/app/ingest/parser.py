@@ -26,7 +26,7 @@ def parse_file(path: Path, *, max_bytes: int) -> str:
 
     suffix = path.suffix.lower()
 
-    if not suffix in SUPPORTED_SUFFIXES:
+    if suffix not in SUPPORTED_SUFFIXES:
         raise ParseFailed(f"不支持的文件格式: {suffix}")
 
     if max_bytes < 0:

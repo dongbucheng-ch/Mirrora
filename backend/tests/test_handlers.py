@@ -1,14 +1,12 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from app.core.config import RuntimeConfig
 from app.core.protocol import dispatch
-from app.store import connect, migrate, table_names
+from app.store import connect, migrate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PDF = FIXTURES / "sample_cn.pdf"

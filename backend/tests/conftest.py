@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-# noqa: F401 —— 副作用：注册所有业务 handler
-from app import registry
+from app import registry  # noqa: F401 —— 副作用：注册所有业务 handler
 from app.retrieval.tokenize import warmup
 
 

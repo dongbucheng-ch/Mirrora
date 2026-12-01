@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Any
 
 from ..core.config import RuntimeConfig
-from ..core.errors import NotFound
 from ..core.protocol import method
 from ..store import connect
 from .textfix import Lexicon, postprocess

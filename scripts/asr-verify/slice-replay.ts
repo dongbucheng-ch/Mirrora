@@ -9,25 +9,21 @@ const results: Array<[string, boolean, string]> = []
 function check(name: string, got: string, want: string): void {
   const ok = got === want
   results.push([name, ok, ''])
-  console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  得到 ' + JSON.stringify(got) + ' 期望 ' + JSON.stringify(want)))
+  console.log(
+    (ok ? 'PASS ' : 'FAIL ') +
+      name +
+      (ok ? '' : '  得到 ' + JSON.stringify(got) + ' 期望 ' + JSON.stringify(want))
+  )
 }
 
 const H1 = '面试官你好我叫马志东做过两年全栈'
 
 // 1. 第一轮：没有历史，全文就是本轮内容
-check(
-  '第一轮无历史 → 全文',
-  sliceReplayedText(H1, '', 0),
-  H1
-)
+check('第一轮无历史 → 全文', sliceReplayedText(H1, '', 0), H1)
 
 // 2. 正常第二轮：历史原样重放 + 本轮新增
 const R2 = '我在做视频计费的网关项目'
-check(
-  '正常重放 → 切出本轮新增',
-  sliceReplayedText(H1 + R2, H1, H1.length),
-  R2
-)
+check('正常重放 → 切出本轮新增', sliceReplayedText(H1 + R2, H1, H1.length), R2)
 
 // 3. bestText 峰值版：返回给界面的是峰值（更长），但前缀仍是历史
 //    峰值 = 历史 + 峰值多出的内容，必须完整保留多出的部分（不吞字）
@@ -39,27 +35,15 @@ check(
 )
 
 // 4. 短答案：历史很长、本轮只回答一个字，不能把历史拼进来
-check(
-  '短答案 → 不拼接历史',
-  sliceReplayedText(H1 + '嗯', H1, H1.length),
-  '嗯'
-)
+check('短答案 → 不拼接历史', sliceReplayedText(H1 + '嗯', H1, H1.length), '嗯')
 
 // 5. 用户没说话：本轮文本 == 历史，切完为空
-check(
-  '没说话 → 切完为空',
-  sliceReplayedText(H1, H1, H1.length),
-  ''
-)
+check('没说话 → 切完为空', sliceReplayedText(H1, H1, H1.length), '')
 
 // 6. ASR 没重放（新 session 没有历史）：raw 不含历史且比 prevRoundLen 短
 //    → 不能按长度硬切，返回原文
 const noReplay = '这是全新的一轮回答'
-check(
-  '没重放且更短 → 返回原文',
-  sliceReplayedText(noReplay, H1, H1.length),
-  noReplay
-)
+check('没重放且更短 → 返回原文', sliceReplayedText(noReplay, H1, H1.length), noReplay)
 
 // 7. 文本不匹配（被改写）但更长 → 长度兜底
 const rewritten = H1.slice(0, 5) + 'XXXXX' + R2

@@ -43,6 +43,25 @@ export default defineConfig(
     }
   },
   {
+    files: ['src/renderer/**/*.{ts,mts,tsx,vue}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['electron', 'electron/*'], message: 'Renderer 不得直接使用 Electron API' },
+            { group: ['node:*'], message: 'Renderer 不得使用 Node 内置模块' },
+            {
+              group: ['fs', 'fs/*', 'path', 'path/*', 'child_process', 'crypto', 'os'],
+              message: 'Renderer 不得访问文件系统、子进程或 Node 内置模块'
+            },
+            { group: ['../main/*', '../../main/*'], message: 'Renderer 不得依赖 Main 模块' }
+          ]
+        }
+      ]
+    }
+  },
+  {
     // 工具自身与生成物不受限制（ADR-0003）
     files: ['scripts/**', 'eslint-rules/**'],
     rules: {

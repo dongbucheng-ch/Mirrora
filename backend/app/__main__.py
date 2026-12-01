@@ -7,8 +7,8 @@ import sys
 import threading
 import time
 
-from .core.errors import BadParams, ErrorCode
-from .core.logging import error, info
+from .core.errors import ErrorCode
+from .core.logging import info
 from . import registry  # noqa: F401 —— 副作用：注册所有业务 handler
 from .core.protocol import dispatch, err, registered_methods, set_event_sink
 from .retrieval.tokenize import is_jieba_available, warmup

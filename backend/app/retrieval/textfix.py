@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, Mapping
+from typing import Iterable
 
 
 _PURE_FILLERS = re.compile(r"[呃嗯诶唉]")

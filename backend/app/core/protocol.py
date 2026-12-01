@@ -6,7 +6,7 @@ from typing import Any, Callable
 
 from .config import RuntimeConfig
 from ..store import connect, migrate, table_names
-from .errors import BadParams, ErrorCode, EngineError
+from .errors import ErrorCode, EngineError
 from .logging import debug, error
 
 
