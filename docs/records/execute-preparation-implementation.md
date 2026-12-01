@@ -302,3 +302,31 @@ npm run verify → 0（114 用例 / 22 方法 / pytest 80.44%）
 ```text
 npm run verify → 0（127 用例 / 22 方法 / pytest 80.44%）
 ```
+
+## 十四、Execute ticket 08 实施记录（2026-12-01）
+
+- Ticket：`08 分层规划：整场蓝图 + 滚动窗口 + 确定性 Gate`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/interview/blueprint.ts`（新） | 意图类型、阶段顺序、终态/可选判定、确定性蓝图生成 |
+| `src/main/interview/window.ts`（新） | 窗口容量、前置 Gate、后置 Gate、确定性回填、决策应用 |
+| `src/main/interview/planning.ts`（新） | 规划编排：蓝图 → 初始窗口 → 每次回答后复核；版本隔离；三类回退 |
+| `src/main/interview/flags.ts` | 新增 `planningEnabled`（`MIRRORA_INTERVIEW_PLANNING=0` 关闭） |
+| `src/main/interview/runner.ts` | 开场先建蓝图再出题；`nextTurn` 前复核窗口；出题时标记已问 |
+| 测试 | `window-gate.test.ts`（18）、`planning.test.ts`（10） |
+
+### 关键行为
+
+- 初始窗口不调用 LLM，由确定性排序选出。
+- 蓝图失败 → 确定性大纲；复核失败 → 确定性回填；结果不合法 → 回填；三者都发 notice。
+- 版本号每次复核递增，过期结果被丢弃（变异验证：删掉版本守卫该测试即失败）。
+- 前置 Gate 硬停条件：无剩余题、无未终态意图、无合格候选。
+
+### 验证
+
+```text
+npm run verify → 0（155 用例 / 22 方法 / pytest 80.44%）
+```

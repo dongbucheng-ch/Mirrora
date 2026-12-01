@@ -3,6 +3,8 @@ import type { LlmConfig } from '../llm/deepseek'
 import * as tts from '../voice/tts'
 import { createSnapshot, reduce } from './machine'
 import { createPersistQueue } from './persist'
+import { PlanningCoordinator } from './planning'
+import { getInterviewFlags } from './flags'
 import { generateFollowup } from './questions'
 import { scoreOneTurn } from './scorer'
 import { buildTurn } from './turn-builder'
@@ -105,6 +107,7 @@ export type SessionEventOut =
 interface RunnerState {
   snapshot: SessionSnapshot
   deps: RunnerDeps
+  planning?: PlanningCoordinator
   qaByTurn: Map<string, { id: string; answer: string; keyPoints?: string[] }>
   chunksByTurn: Map<string, { id: string; text: string }[]>
 }
@@ -238,15 +241,38 @@ export function startSession(args: {
     withVoice: args.withVoice
   })
 
+  const flags = getInterviewFlags()
+  const planning = flags.planningEnabled
+    ? new PlanningCoordinator(
+        {
+          questionCount: snapshot.plannedTurns,
+          difficulties: ['easy', 'medium', 'hard'],
+          dimensions: ['technical_depth', 'problem_solving', 'communication'],
+          allowFollowUp: flags.followupEnabled,
+          onNotice: (level, message) => args.deps.emit({ type: 'notice', level, message })
+        },
+        null
+      )
+    : undefined
+
   const state: RunnerState = {
     snapshot,
     deps: args.deps,
     qaByTurn: new Map(),
-    chunksByTurn: new Map()
+    chunksByTurn: new Map(),
+    planning
   }
   runners.set(sessionId, state)
 
   dispatch(sessionId, { type: 'START' })
+
+  if (planning) {
+    void planning
+      .start()
+      .then(() => prepareFirstTurn(sessionId))
+      .catch(() => prepareFirstTurn(sessionId))
+    return sessionId
+  }
 
   void prepareFirstTurn(sessionId)
 
@@ -321,6 +347,7 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
 
     case 'askQuestion': {
       const turn = effect.turn
+      state.planning?.markAsked(state.planning.currentIntent()?.id ?? '')
       const generation = state.snapshot.generation ?? 1
       const segments = splitQuestion(turn.question)
       state.deps.emit({
@@ -436,6 +463,7 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
     }
 
     case 'nextTurn':
+      await reviewBeforeNextTurn(sessionId)
       await prepareNextTurn(sessionId, effect.phase)
       return
 
@@ -480,6 +508,18 @@ function turnInput(
     plannedTurns: state.snapshot.plannedTurns,
     turns: state.snapshot.turns,
     deps: state.deps
+  }
+}
+
+async function reviewBeforeNextTurn(sessionId: string): Promise<void> {
+  const state = runners.get(sessionId)
+  if (!state?.planning) return
+  const answered = state.snapshot.turns.filter((t) => t.followupDepth === 0).length
+  const remaining = Math.max(0, state.snapshot.plannedTurns - answered)
+  try {
+    await state.planning.review({ remainingBaseQuestions: remaining })
+  } catch (err) {
+    console.warn('[runner] 窗口复核失败', (err as Error).message)
   }
 }
 

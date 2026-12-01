@@ -10,14 +10,20 @@ afterEach(() => {
 
 describe('interview flags', () => {
   it('returns the override once set', () => {
-    setInterviewFlags({ scoringEnabled: true, followupEnabled: false })
-    expect(getInterviewFlags()).toEqual({ scoringEnabled: true, followupEnabled: false })
+    setInterviewFlags({ scoringEnabled: true, followupEnabled: false, planningEnabled: true })
+    expect(getInterviewFlags()).toEqual({
+      scoringEnabled: true,
+      followupEnabled: false,
+      planningEnabled: true
+    })
   })
 
   it('reflects a later override', () => {
     setInterviewFlags({ scoringEnabled: true, followupEnabled: true })
     setInterviewFlags({ scoringEnabled: false, followupEnabled: true })
-    expect(getInterviewFlags()).toEqual({ scoringEnabled: false, followupEnabled: true })
+    const flags = getInterviewFlags()
+    expect(flags.scoringEnabled).toBe(false)
+    expect(flags.followupEnabled).toBe(true)
   })
 
   it('does not leak mutations of the returned object', () => {
