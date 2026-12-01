@@ -352,6 +352,7 @@ export interface SessionPersistTurn {
   answerSource: 'voice' | 'text'
   followupDepth: number
   skipped: boolean
+  qaHit?: boolean | null
 }
 
 export interface SessionPersistScore {
@@ -408,6 +409,7 @@ export interface SessionTurnRecord {
   answerDisplay: string | null
   followupDepth: number
   skipped: boolean
+  qaHit?: boolean | null
 }
 
 export interface SessionScoreRecord {

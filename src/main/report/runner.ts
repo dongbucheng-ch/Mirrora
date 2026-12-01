@@ -1,7 +1,7 @@
 import { call } from '../engine/client'
 import { dbPath } from '../engine/paths'
 import { getSnapshot } from '../interview/runner'
-import { buildPayloadFromSnapshot } from '../interview/report-source'
+import { buildPayloadFromSnapshot, type QaTurnSnapshot } from '../interview/report-source'
 import { runReportPipeline, type ReportStatus } from './pipeline'
 import type { ReportPayload } from './payload'
 import type { QuestionIntent } from '../interview/blueprint'
@@ -49,6 +49,18 @@ async function loadIntents(sessionId: string): Promise<QuestionIntent[]> {
   }
 }
 
+async function loadTurnSnapshots(sessionId: string): Promise<QaTurnSnapshot[]> {
+  try {
+    const res = await call('session.get', { dbPath: dbPath(), sessionId })
+    return res.turns.map((t) => ({
+      followupDepth: t.followupDepth,
+      qaHit: t.qaHit ?? null
+    }))
+  } catch {
+    return []
+  }
+}
+
 export async function generateReport(
   sessionId: string,
   hooks: ReportRunHooks
@@ -60,6 +72,7 @@ export async function generateReport(
   }
 
   const intents = await loadIntents(sessionId)
+  const persistedTurns = await loadTurnSnapshots(sessionId)
 
   const result = await runReportPipeline(
     { sessionId, scoringEnabled: snapshot.effectiveConfig.scoring_enabled },
@@ -69,6 +82,7 @@ export async function generateReport(
         buildPayloadFromSnapshot({
           snapshot,
           intents,
+          persistedTurns,
           partial: snapshot.turns.some((t) => !t.answer),
           generatedAt: new Date().toISOString()
         }),

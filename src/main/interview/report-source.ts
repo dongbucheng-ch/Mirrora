@@ -17,6 +17,22 @@ export function defaultScoringDimensions(): ScoringDimension[] {
   ]
 }
 
+export interface QaTurnSnapshot {
+  followupDepth: number
+  qaHit: boolean | null | undefined
+}
+
+export function qaStatsFromPersisted(turns: QaTurnSnapshot[]): {
+  baseQuestions: number
+  qaHits: number
+} {
+  const judged = turns.filter(
+    (t) => t.followupDepth === 0 && t.qaHit !== null && t.qaHit !== undefined
+  )
+  const hits = judged.filter((t) => t.qaHit === true)
+  return { baseQuestions: judged.length, qaHits: hits.length }
+}
+
 export function scenarioSnapshotForReport(
   snapshot: SessionSnapshot
 ): ReportPayload['scenarioSnapshot'] {
@@ -31,6 +47,7 @@ export function scenarioSnapshotForReport(
 export function buildPayloadFromSnapshot(args: {
   snapshot: SessionSnapshot
   intents: QuestionIntent[]
+  persistedTurns?: QaTurnSnapshot[]
   dimensions?: ScoringDimension[]
   partial: boolean
   generatedAt: string
@@ -44,7 +61,7 @@ export function buildPayloadFromSnapshot(args: {
     scenarioSnapshot: scenarioSnapshotForReport(snapshot),
     turns: snapshot.turns as Turn[],
     scoresByTurn,
-    coverage: computeCoverage(args.intents),
+    coverage: computeCoverage(args.intents, qaStatsFromPersisted(args.persistedTurns ?? [])),
     versions: {
       scoringRules: snapshot.effectiveConfig.preset,
       engine: ENGINE_VERSION,

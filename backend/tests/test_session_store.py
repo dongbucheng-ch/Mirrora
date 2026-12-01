@@ -321,3 +321,62 @@ def test_mark_interrupted_leaves_terminal_states_alone(db: str) -> None:
 def test_mark_interrupted_missing_session_is_not_found(db: str) -> None:
     res = call(db, "session.markInterrupted", {"sessionId": "nope"})
     assert res["error"]["code"] == "NOT_FOUND"
+
+
+def test_qa_hit_roundtrips_through_the_turn_row(db: str) -> None:
+    payload = session_payload(state="finished")
+    payload["turns"] = [
+        {
+            "id": "t1",
+            "idx": 1,
+            "questionNo": 1,
+            "phase": "intro",
+            "question": "介绍一下自己",
+            "questionSources": [],
+            "answer": "我是后端",
+            "answerSource": "voice",
+            "followupDepth": 0,
+            "skipped": False,
+            "qaHit": True,
+        },
+        {
+            "id": "t2",
+            "idx": 2,
+            "questionNo": 2,
+            "phase": "jd_skill",
+            "question": "讲讲索引",
+            "questionSources": [],
+            "answer": "B+ 树",
+            "answerSource": "voice",
+            "followupDepth": 0,
+            "skipped": False,
+            "qaHit": False,
+        },
+    ]
+    call(db, "session.save", {"session": payload})
+
+    got = call(db, "session.get", {"sessionId": "s1"})["data"]["turns"]
+    assert [t["qaHit"] for t in got] == [True, False]
+
+
+def test_qa_hit_stays_null_when_scoring_was_off(db: str) -> None:
+    payload = session_payload(state="finished")
+    payload["turns"] = [
+        {
+            "id": "t1",
+            "idx": 1,
+            "questionNo": 1,
+            "phase": "intro",
+            "question": "介绍一下自己",
+            "questionSources": [],
+            "answer": "我是后端",
+            "answerSource": "voice",
+            "followupDepth": 0,
+            "skipped": False,
+            "qaHit": None,
+        }
+    ]
+    call(db, "session.save", {"session": payload})
+
+    got = call(db, "session.get", {"sessionId": "s1"})["data"]["turns"]
+    assert got[0]["qaHit"] is None

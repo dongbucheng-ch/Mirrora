@@ -152,6 +152,7 @@ export interface SessionPersistPayload {
     answerSource: 'voice' | 'text'
     followupDepth: number
     skipped: boolean
+    qaHit?: boolean | null
   }[]
   scores: {
     turnId: string
@@ -183,6 +184,13 @@ export function configurePersistence(deps: PersistDeps): void {
       message: persistFailureNotice(payload.id).message
     })
   })
+}
+
+function snapshotQaHit(snap: SessionSnapshot, turnId: string): boolean | null {
+  if (!snap.effectiveConfig.scoring_enabled) return null
+  const score = snap.scores.find((s) => s.turnId === turnId)
+  if (!score) return null
+  return score.qaHit
 }
 
 function questionNoOf(state: RunnerState, turn: Turn): number {
@@ -222,7 +230,8 @@ function toPersistPayload(state: RunnerState): SessionPersistPayload {
       answerDisplay: t.answerDisplay,
       answerSource: t.answerSource,
       followupDepth: t.followupDepth,
-      skipped: t.skipped
+      skipped: t.skipped,
+      qaHit: snapshotQaHit(snap, t.id)
     })),
     scores: snap.scores.map((sc) => ({
       turnId: sc.turnId,

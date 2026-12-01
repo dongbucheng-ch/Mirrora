@@ -24,8 +24,8 @@ def seed_profile(conn, profile_id: str, name: str = "老档案") -> None:
 
 
 def test_migration_reaches_latest_version(conn) -> None:
-    assert migrate(conn) == 7
-    assert current_version(conn) == 7
+    assert migrate(conn) == 8
+    assert current_version(conn) == 8
 
 
 def test_workspace_and_scenario_tables_exist(conn) -> None:
@@ -101,8 +101,8 @@ def test_scenarios_require_unique_name_and_version(conn) -> None:
 
 
 def test_migration_is_idempotent(conn) -> None:
-    assert migrate(conn) == 7
-    assert migrate(conn) == 7
+    assert migrate(conn) == 8
+    assert migrate(conn) == 8
 
 
 def test_integrity_after_migration(conn) -> None:

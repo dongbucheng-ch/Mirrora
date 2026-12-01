@@ -41,11 +41,11 @@ def upsert_turn(conn: sqlite3.Connection, row: dict) -> None:
         INSERT INTO turns (
           id, session_id, idx, question_no, phase, question, question_sources, qa_item_id,
           answer, answer_display, answer_source, followup_depth, skipped, scoring_failed,
-          started_at, answered_at
+          qa_hit, started_at, answered_at
         ) VALUES (
           :id, :session_id, :idx, :question_no, :phase, :question, :question_sources, :qa_item_id,
           :answer, :answer_display, :answer_source, :followup_depth, :skipped, :scoring_failed,
-          :started_at, :answered_at
+          :qa_hit, :started_at, :answered_at
         )
         ON CONFLICT(id) DO UPDATE SET
           idx = excluded.idx,
@@ -60,6 +60,7 @@ def upsert_turn(conn: sqlite3.Connection, row: dict) -> None:
           followup_depth = excluded.followup_depth,
           skipped = excluded.skipped,
           scoring_failed = excluded.scoring_failed,
+          qa_hit = excluded.qa_hit,
           started_at = excluded.started_at,
           answered_at = excluded.answered_at
         """,

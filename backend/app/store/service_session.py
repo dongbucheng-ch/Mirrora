@@ -56,6 +56,7 @@ def _turn_row(turn: dict, session_id: str) -> dict:
         "followup_depth": int(turn.get("followupDepth", 0)),
         "skipped": 1 if turn.get("skipped") else 0,
         "scoring_failed": 1 if turn.get("scoringFailed") else 0,
+        "qa_hit": None if turn.get("qaHit") is None else (1 if turn.get("qaHit") else 0),
         "started_at": turn.get("startedAt"),
         "answered_at": turn.get("answeredAt"),
     }
@@ -164,6 +165,7 @@ def get_session(cfg: RuntimeConfig, session_id: str) -> dict:
                     "answerDisplay": t["answer_display"],
                     "followupDepth": t["followup_depth"],
                     "skipped": bool(t["skipped"]),
+                    "qaHit": None if t["qa_hit"] is None else bool(t["qa_hit"]),
                 }
                 for t in turns
             ],

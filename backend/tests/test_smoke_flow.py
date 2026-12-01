@@ -159,7 +159,7 @@ def test_full_flow_import_interview_report(db: str, tmp_path: Path) -> None:
 def test_schema_reaches_expected_version(db: str) -> None:
     conn = connect(db)
     try:
-        assert current_version(conn) == 7
+        assert current_version(conn) == 8
         names = set(table_names(conn))
     finally:
         conn.close()

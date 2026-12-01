@@ -1,0 +1,1 @@
+ALTER TABLE turns ADD COLUMN qa_hit INTEGER CHECK (qa_hit IN (0,1));
