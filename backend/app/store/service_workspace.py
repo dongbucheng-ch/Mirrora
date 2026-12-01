@@ -7,31 +7,38 @@ from ..core.config import RuntimeConfig
 from ..core.errors import BadParams, Conflict, NotFound
 from ..store import connect, now_iso
 from . import repository_workspace as repo
+from .rows import pick
+
+
+WORKSPACE_COLUMNS = {
+    "id": "id",
+    "name": "name",
+    "scenario_id": "scenarioId",
+    "status": "status",
+    "created_at": "createdAt",
+    "updated_at": "updatedAt",
+}
+
+SCENARIO_COLUMNS = {
+    "id": "id",
+    "name": "name",
+    "version": "version",
+    "category": "category",
+    "role": "role",
+    "seniority": "seniority",
+    "created_at": "createdAt",
+    "updated_at": "updatedAt",
+}
 
 
 def _workspace_dict(row) -> dict:
-    return {
-        "id": row["id"],
-        "name": row["name"],
-        "scenarioId": row["scenario_id"],
-        "status": row["status"],
-        "createdAt": row["created_at"],
-        "updatedAt": row["updated_at"],
-    }
+    return pick(row, WORKSPACE_COLUMNS)
 
 
 def _scenario_dict(row) -> dict:
-    return {
-        "id": row["id"],
-        "name": row["name"],
-        "version": row["version"],
-        "category": row["category"],
-        "role": row["role"],
-        "seniority": row["seniority"],
-        "config": json.loads(row["config_json"]),
-        "createdAt": row["created_at"],
-        "updatedAt": row["updated_at"],
-    }
+    out = pick(row, SCENARIO_COLUMNS)
+    out["config"] = json.loads(row["config_json"])
+    return out
 
 
 def save_workspace(
@@ -64,11 +71,7 @@ def save_workspace(
             repo.insert_workspace(
                 conn, workspace_id=workspace_id, name=name, scenario_id=scenario_id, ts=ts
             )
-            conn.execute(
-                "INSERT OR IGNORE INTO profiles (id, name, target_role, created_at, updated_at) "
-                "VALUES (?, ?, NULL, ?, ?)",
-                (workspace_id, name, ts, ts),
-            )
+            repo.mirror_profile(conn, workspace_id=workspace_id, name=name, ts=ts)
 
         row = repo.get_workspace(conn, workspace_id)
         assert row is not None

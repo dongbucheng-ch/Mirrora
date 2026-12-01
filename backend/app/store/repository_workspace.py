@@ -47,6 +47,14 @@ def update_workspace(
     return cur.rowcount
 
 
+def mirror_profile(conn: sqlite3.Connection, *, workspace_id: str, name: str, ts: str) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO profiles (id, name, target_role, created_at, updated_at) "
+        "VALUES (?, ?, NULL, ?, ?)",
+        (workspace_id, name, ts, ts),
+    )
+
+
 def scenario_exists(conn: sqlite3.Connection, scenario_id: str) -> bool:
     return conn.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone() is not None
 

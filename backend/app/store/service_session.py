@@ -6,6 +6,8 @@ from ..core.config import RuntimeConfig
 from ..core.errors import BadParams, NotFound
 from ..store import connect, now_iso
 from . import repository_session as repo
+from .rows import pick
+from .transaction import transaction
 
 
 def _session_row(payload: dict, ts: str) -> dict:
@@ -86,37 +88,39 @@ def save_session(cfg: RuntimeConfig, payload: dict) -> dict:
     conn = connect(cfg.db_path)
     ts = now_iso()
     try:
-        conn.execute("BEGIN")
-        repo.upsert_session(conn, _session_row(payload, ts))
-        for turn in turns:
-            repo.upsert_turn(conn, _turn_row(turn, payload["id"]))
-        for score in scores:
-            turn_id = score["turnId"]
-            for dim in score.get("dimensions") or []:
-                repo.upsert_score_v2(conn, _score_row(turn_id, dim, ts))
-        conn.execute("COMMIT")
+        with transaction(conn):
+            repo.upsert_session(conn, _session_row(payload, ts))
+            for turn in turns:
+                repo.upsert_turn(conn, _turn_row(turn, payload["id"]))
+            for score in scores:
+                turn_id = score["turnId"]
+                for dim in score.get("dimensions") or []:
+                    repo.upsert_score_v2(conn, _score_row(turn_id, dim, ts))
         return {"saved": True, "turnCount": len(turns), "scoreCount": len(scores)}
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
     finally:
         conn.close()
 
 
+SESSION_COLUMNS = {
+    "id": "id",
+    "profile_id": "profileId",
+    "workspace_id": "workspaceId",
+    "state": "state",
+    "phase": "phase",
+    "preset": "preset",
+    "followup_level": "followupLevel",
+    "planned_turns": "plannedTurns",
+    "total_score": "totalScore",
+    "created_at": "createdAt",
+    "updated_at": "updatedAt",
+}
+
+
 def _session_dict(row) -> dict:
-    return {
-        "id": row["id"],
-        "profileId": row["profile_id"],
-        "workspaceId": row["workspace_id"] if "workspace_id" in row.keys() else None,
-        "state": row["state"],
-        "phase": row["phase"],
-        "preset": row["preset"],
-        "followupLevel": row["followup_level"],
-        "plannedTurns": row["planned_turns"],
-        "totalScore": row["total_score"],
-        "createdAt": row["created_at"],
-        "updatedAt": row["updated_at"] if "updated_at" in row.keys() else row["created_at"],
-    }
+    out = pick(row, SESSION_COLUMNS)
+    out.setdefault("workspaceId", None)
+    out.setdefault("updatedAt", row["created_at"])
+    return out
 
 
 def get_session(cfg: RuntimeConfig, session_id: str) -> dict:

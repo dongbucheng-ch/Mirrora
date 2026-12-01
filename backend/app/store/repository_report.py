@@ -40,6 +40,10 @@ def update_report_status(
     return cur.rowcount
 
 
+def session_exists(conn: sqlite3.Connection, session_id: str) -> bool:
+    return conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone() is not None
+
+
 def get_report(conn: sqlite3.Connection, session_id: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM reports WHERE session_id = ?", (session_id,)).fetchone()
 

@@ -6,6 +6,8 @@ from ..core.config import RuntimeConfig
 from ..core.errors import BadParams, NotFound
 from ..store import connect, now_iso
 from . import repository_intent as repo
+from .rows import pick
+from .transaction import transaction
 
 STATUSES = {
     'pending',
@@ -56,36 +58,36 @@ def save_intents(cfg: RuntimeConfig, intents: list[dict]) -> dict:
     conn = connect(cfg.db_path)
     ts = now_iso()
     try:
-        conn.execute('BEGIN')
-        for item in intents:
-            repo.upsert_intent(conn, _row(item, ts))
-        conn.execute('COMMIT')
+        with transaction(conn):
+            for item in intents:
+                repo.upsert_intent(conn, _row(item, ts))
         return {'saved': True, 'count': len(intents)}
-    except Exception:
-        conn.execute('ROLLBACK')
-        raise
     finally:
         conn.close()
 
 
+INTENT_COLUMNS = {
+    'id': 'id',
+    'session_id': 'sessionId',
+    'phase': 'phase',
+    'dimension': 'dimension',
+    'objective': 'objective',
+    'priority': 'priority',
+    'difficulty': 'difficulty',
+    'status': 'status',
+    'source': 'source',
+    'sort_order': 'order',
+    'status_reason': 'statusReason',
+    'covered_by_turn_id': 'coveredByTurnId',
+    'covered_evidence': 'evidence',
+    'asked_at': 'askedAt',
+}
+
+
 def _dict(row) -> dict:
-    return {
-        'id': row['id'],
-        'sessionId': row['session_id'],
-        'phase': row['phase'],
-        'dimension': row['dimension'],
-        'objective': row['objective'],
-        'priority': row['priority'],
-        'difficulty': row['difficulty'],
-        'constraints': json.loads(row['constraints_json']),
-        'status': row['status'],
-        'source': row['source'],
-        'order': row['sort_order'],
-        'statusReason': row['status_reason'],
-        'coveredByTurnId': row['covered_by_turn_id'],
-        'evidence': row['covered_evidence'],
-        'askedAt': row['asked_at'],
-    }
+    out = pick(row, INTENT_COLUMNS)
+    out['constraints'] = json.loads(row['constraints_json'])
+    return out
 
 
 def list_intents(cfg: RuntimeConfig, session_id: str) -> list[dict]:

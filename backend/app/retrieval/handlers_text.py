@@ -6,6 +6,7 @@ import sqlite3
 from ..core.config import RuntimeConfig
 from ..core.protocol import method
 from ..store import connect
+from . import repository as repo
 from .textfix import Lexicon, postprocess
 
 _LEXICON_CACHE: dict[tuple[str, str], Lexicon] = {}
@@ -22,8 +23,7 @@ def invalidate_lexicon(db_path: str | None = None, profile_id: str | None = None
 
 
 def _build_lexicon(conn: sqlite3.Connection, profile_id: str) -> Lexicon:
-    rows = conn.execute("SELECT text FROM chunks WHERE profile_id = ?", (profile_id,)).fetchall()
-    return Lexicon.from_texts([r["text"] for r in rows])
+    return Lexicon.from_texts(repo.load_texts_by_profile(conn, profile_id))
 
 
 @method("text.postprocess")
@@ -47,8 +47,7 @@ def text_postprocess(params: dict) -> dict:
 
     conn = connect(cfg.db_path)
     try:
-        row = conn.execute("SELECT 1 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
-        if row is None:
+        if not repo.profile_exists(conn, profile_id):
             result = postprocess(text, None)
             return {
                 "text": result["text"],

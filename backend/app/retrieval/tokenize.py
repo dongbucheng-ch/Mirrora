@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import re
@@ -139,7 +138,7 @@ def _load_jieba():
     try:
         import jieba
 
-        jieba.setLogLevel(60)  
+        jieba.setLogLevel(60)
 
         _jieba = jieba
         _jieba_ready = True
@@ -154,7 +153,7 @@ def _load_jieba():
 def warmup() -> None:
     jb = _load_jieba()
     if jb is not None:
-        jb.lcut("预热分词词典")  
+        jb.lcut("预热分词词典")
 
 
 def is_jieba_available() -> bool:
@@ -174,8 +173,6 @@ def add_words(words: Iterable[str]) -> int:
         jb.add_word(w)
         count += 1
     return count
-
-
 
 
 def tokenize(text: str) -> list[str]:
