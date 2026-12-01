@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import type { Preset, FollowupLevel, InterviewSession } from '../types'
+import { computed, onMounted, ref } from 'vue'
+import type { DocKind, Preset, FollowupLevel, InterviewSession } from '../types'
 import { createSession, updateSession, toSession } from '../stores/sessions'
-import { state, activeProfile, loadProfiles } from '../stores/documents'
+import {
+  state,
+  activeProfile,
+  loadProfiles,
+  ingestDocuments,
+  ingestFolder
+} from '../stores/documents'
 import { wizard, resetWizard } from '../stores/wizard'
 
 const emit = defineEmits<{
@@ -113,6 +119,41 @@ function openLibrary(): void {
   emit('open-rag')
 }
 
+const importKind = ref<DocKind>('resume')
+const importing = ref(false)
+const importMessage = ref<string | null>(null)
+
+const IMPORT_KINDS: { value: DocKind; label: string }[] = [
+  { value: 'jd', label: 'JD' },
+  { value: 'resume', label: '简历' },
+  { value: 'qa', label: '题库' }
+]
+
+async function importFiles(): Promise<void> {
+  if (!activeProfile.value) return
+  const picked = await window.api.pickFiles()
+  if (!picked.ok || picked.data.paths.length === 0) return
+  importing.value = true
+  const res = await ingestDocuments(importKind.value, picked.data.paths)
+  importing.value = false
+  importMessage.value = res.ok ? '导入完成' : (res.message ?? '导入失败')
+}
+
+async function importDirectory(): Promise<void> {
+  if (!activeProfile.value) return
+  const picked = await window.api.pickDirectory()
+  if (!picked.ok || picked.data.paths.length === 0) return
+  importing.value = true
+  const res = await ingestFolder(importKind.value, picked.data.paths[0])
+  importing.value = false
+  if (!res.ok) {
+    importMessage.value = res.message ?? '导入失败'
+    return
+  }
+  importMessage.value =
+    res.failed > 0 ? `导入 ${res.imported} 份，${res.failed} 份失败` : `导入 ${res.imported} 份`
+}
+
 async function finish(): Promise<void> {
   if (!canFinish.value) return
   submitting.value = true
@@ -184,6 +225,24 @@ onMounted(() => {
             JD 和简历是出题与评分的依据。资料在资料库里导入和管理，这里只检查是否齐备。
           </p>
         </header>
+
+        <div class="import">
+          <label class="import__kind">
+            <span>导入类型</span>
+            <select v-model="importKind">
+              <option v-for="k in IMPORT_KINDS" :key="k.value" :value="k.value">
+                {{ k.label }}
+              </option>
+            </select>
+          </label>
+          <button type="button" class="btn" :disabled="importing" @click="importFiles">
+            选择文件
+          </button>
+          <button type="button" class="btn" :disabled="importing" @click="importDirectory">
+            选择文件夹
+          </button>
+          <span v-if="importMessage" class="import__msg">{{ importMessage }}</span>
+        </div>
 
         <div class="slots">
           <section class="slot" :class="{ 'slot--empty': jdDocs.length === 0 }">
@@ -460,6 +519,23 @@ onMounted(() => {
   min-height: 0;
 }
 
+.import {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.import__kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.import__msg {
+  font-size: 12px;
+  opacity: 0.75;
+}
 .pane {
   max-width: 620px;
   margin: 0 auto;

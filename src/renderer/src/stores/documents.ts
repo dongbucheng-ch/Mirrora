@@ -92,6 +92,23 @@ export async function deleteDocument(documentId: string): Promise<boolean> {
   return true
 }
 
+export async function ingestFolder(
+  kind: DocKind,
+  path: string
+): Promise<{ ok: boolean; message?: string; imported: number; failed: number }> {
+  if (!state.activeProfileId) return { ok: false, message: '未选择档案', imported: 0, failed: 0 }
+
+  const res = await window.api.docIngestFolder({
+    profileId: state.activeProfileId,
+    kind,
+    path
+  })
+  await loadDocuments(state.activeProfileId)
+
+  if (!res.ok) return { ok: false, message: res.message, imported: 0, failed: 0 }
+  return { ok: true, imported: res.data.imported.length, failed: res.data.failed.length }
+}
+
 export async function ingestDocuments(
   kind: DocKind,
   paths: string[]

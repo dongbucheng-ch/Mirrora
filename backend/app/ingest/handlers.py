@@ -9,6 +9,7 @@ from ..core.protocol import method
 from ..rag import fts as rag_fts
 from ..store import connect
 from . import repository as repo
+from .folder import ingest_folder
 from .service import VALID_KINDS, ingest_file
 
 
@@ -82,6 +83,24 @@ def doc_preview(params: dict) -> dict:
         return {"chunks": [{"ordinal": r["ordinal"], "text": r["text"]} for r in rows]}
     finally:
         conn.close()
+
+
+@method("doc.ingestFolder")
+def doc_ingest_folder(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    profile_id = _require_str(params, "profileId")
+    kind = _require_str(params, "kind")
+    raw_path = _require_str(params, "path")
+
+    if kind not in VALID_KINDS:
+        raise BadParams(f"kind 必须是 {sorted(VALID_KINDS)} 之一，收到 {kind!r}")
+
+    path = Path(raw_path)
+    if not path.is_absolute():
+        raise BadParams(f"path 必须是绝对路径，收到 {raw_path!r}")
+
+    result = ingest_folder(cfg, profile_id=profile_id, kind=kind, path=path)
+    return {"imported": result.imported, "failed": result.failed}
 
 
 @method("doc.list")

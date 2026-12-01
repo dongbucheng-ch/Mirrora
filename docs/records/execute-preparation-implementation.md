@@ -619,3 +619,36 @@ Q3 裁定「历史 `aborted` 保留原始状态，不映射为 `closed`/`interru
 npm run verify → 0（219 用例 / 27 方法 / pytest 85.53%）
 覆盖率门槛 85.30 → 85.50
 ```
+
+## 二十三、Execute ticket 18 实施记录（2026-12-01）
+
+- Ticket：`18 资料导入向导：三类资料可选、目录可导入`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/ingest/folder.py`（新） | 目录递归导入；逐文件失败不中断；保留相对路径 |
+| `backend/app/ingest/handlers.py` | 新增 `doc.ingestFolder` |
+| `src/main/ipc/dialog.ts` | 新增 `dialog:pickDirectory` |
+| `src/main/ipc/doc.ts` | 新增 `doc:ingestFolder` 通道 |
+| `src/preload/index.ts` | `pickDirectory`、`docIngestFolder` |
+| `src/renderer/src/stores/documents.ts` | `ingestFolder` |
+| `src/renderer/src/pages/SetupWizard.vue` | 第 1 步加类型选择 + 选文件 + 选文件夹 + 结果提示 |
+| `src/shared/engine.ts` | 方法表 27 → 28 |
+| 测试 | `test_folder_ingest.py`（5） |
+
+### 关键行为
+
+- 目录导入递归 `.md`/`.txt`，跳过不支持格式，保留相对路径作为 `source_path`。
+- 单个文件失败记入 `failed` 列表，不中断其余文件，不写半成品行。
+- 类型可选 JD / 简历 / 题库；同一向导内可切换类型后继续导入。
+- 传入文件而非目录时返回 `BAD_PARAMS`。
+
+### 验证
+
+```text
+npm run verify → 0（219 用例 / 28 方法 / pytest 85.75%）
+通道 57 → 59，preload 55 → 57
+覆盖率门槛 85.50 → 85.70
+```

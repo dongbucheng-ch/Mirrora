@@ -63,6 +63,10 @@ export const api = {
     return ipcRenderer.invoke('dialog:pickFiles')
   },
 
+  pickDirectory(): Promise<Result<{ paths: string[] }>> {
+    return ipcRenderer.invoke('dialog:pickDirectory')
+  },
+
   __engineLog(line: string): void {
     ipcRenderer.send('debug:rendererLog', line)
   },
@@ -130,6 +134,15 @@ export const api = {
     paths: string[]
   }): Promise<Result<{ jobIds: string[] }>> {
     return ipcRenderer.invoke('doc:ingest', input)
+  },
+
+  docIngestFolder(input: { profileId: string; kind: DocKind; path: string }): Promise<
+    Result<{
+      imported: { path: string; documentId: string; chunkCount: number; charCount: number }[]
+      failed: { path: string; reason: string }[]
+    }>
+  > {
+    return ipcRenderer.invoke('doc:ingestFolder', input)
   },
 
   docDelete(documentId: string): Promise<Result<{ deleted: true }>> {

@@ -35,6 +35,19 @@ export function registerDocIpc(): void {
     })
   )
 
+  ipcMain.handle(
+    'doc:ingestFolder',
+    (_e, input: { profileId: string; kind: DocKind; path: string }) =>
+      toResult(() =>
+        engineCall('doc.ingestFolder', {
+          dbPath: dbPath(),
+          profileId: input.profileId,
+          kind: input.kind,
+          path: input.path
+        })
+      )
+  )
+
   ipcMain.handle('doc:list', (_e, profileId: string) => toResult(() => doc.list(profileId)))
 
   ipcMain.handle(

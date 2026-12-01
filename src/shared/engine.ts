@@ -136,6 +136,14 @@ export interface EngineMethods {
     }
   }
 
+  'doc.ingestFolder': {
+    params: { dbPath: string; profileId: string; kind: DocKind; path: string }
+    result: {
+      imported: { path: string; documentId: string; chunkCount: number; charCount: number }[]
+      failed: { path: string; reason: string }[]
+    }
+  }
+
   'doc.list': {
     params: { dbPath: string; profileId: string }
     result: { documents: DocumentMeta[] }
@@ -445,6 +453,7 @@ export const ENGINE_METHODS = [
   'profile.list',
   'profile.delete',
   'doc.ingest',
+  'doc.ingestFolder',
   'doc.list',
   'doc.preview',
   'doc.delete',
