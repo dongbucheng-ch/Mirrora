@@ -135,3 +135,34 @@ npm run verify → 0
   test ✓ 69 | engine-contract ✓ 19 方法 | pytest ✓ 222 / 79.58%
 覆盖率门槛 77.90 → 79.50（ratchet 只升不降）
 ```
+
+## 八、Execute ticket 17 实施记录（2026-12-01）
+
+- Ticket：`17 评分与追问开关：设置页可操作、主进程可读`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/llm/interview-settings.ts`（新） | 读写 `userData/interview-settings.json`；损坏/非法值回落默认 |
+| `src/main/interview/flags-env.ts`（新） | 原环境变量开关抽出 |
+| `src/main/interview/flags.ts` | 增加运行时覆盖 `setInterviewFlags` / `getInterviewFlags`，保留 env 兜底 |
+| `src/main/interview/machine.ts` | 两处开关读取改为运行时函数 |
+| `src/main/ipc/llm.ts` | 新增 `settings:getInterview` / `settings:setInterview`；启动时应用设置 |
+| `src/preload/index.ts` | 两个新方法 |
+| `src/renderer/src/pages/settings/GeneralPage.vue` | 评分、追问两个开关；读写失败提示 |
+| `tests/unit/interview-settings.test.ts`（新） | 6 用例：默认关闭、缺失文件、往返、单字段更新、损坏文件、非法类型 |
+| `tests/unit/interview-flags.test.ts`（新） | 3 用例：覆盖生效、后续覆盖、返回值不泄漏 |
+
+### 关键行为
+
+- 默认两项均关闭（Q2 B / Q3 B）。
+- 设置落非敏感明文文件；Renderer localStorage 不参与，避免双真相。
+- 状态机通过运行时函数读开关，env 仅作开发兜底。
+
+### 验证
+
+```text
+npm run verify → 0
+  test ✓ 78 用例 | engine-contract ✓ 19 | pytest ✓ 79.58%（门槛 79.50）
+```

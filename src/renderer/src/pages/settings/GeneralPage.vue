@@ -53,6 +53,30 @@ const FOLLOWUP = [
 
 onMounted(() => void loadMicDevices())
 
+const interview = ref({ scoringEnabled: false, followupEnabled: false })
+const interviewError = ref<string | null>(null)
+
+async function loadInterview(): Promise<void> {
+  const res = await window.api.settingsGetInterview()
+  if (res.ok) interview.value = res.data
+  else interviewError.value = res.message
+}
+
+async function saveInterview(patch: {
+  scoringEnabled?: boolean
+  followupEnabled?: boolean
+}): Promise<void> {
+  const res = await window.api.settingsSetInterview(patch)
+  if (res.ok) {
+    interview.value = res.data
+    interviewError.value = null
+  } else {
+    interviewError.value = res.message
+  }
+}
+
+onMounted(() => void loadInterview())
+
 const stealthHint = computed(() =>
   settings.general.stealthMode
     ? '截屏与录屏时窗口内容将被遮挡，适合边工作边练习'
@@ -99,6 +123,24 @@ const stealthHint = computed(() =>
     </SettingGroup>
 
     <SettingGroup title="面试">
+      <SettingRow title="评分" desc="开启后每轮回答会被评分，并在结束后生成复盘报告">
+        <Toggle
+          :model-value="interview.scoringEnabled"
+          @update:model-value="(v: boolean) => void saveInterview({ scoringEnabled: v })"
+        />
+      </SettingRow>
+
+      <SettingRow title="追问" desc="关闭后每题只问一次，不再根据回答追问">
+        <Toggle
+          :model-value="interview.followupEnabled"
+          @update:model-value="(v: boolean) => void saveInterview({ followupEnabled: v })"
+        />
+      </SettingRow>
+
+      <SettingRow v-if="interviewError" title="设置读写失败" :desc="interviewError">
+        <span />
+      </SettingRow>
+
       <SettingRow title="面试长度">
         <Select v-model="settings.general.preset" :options="PRESETS" />
       </SettingRow>

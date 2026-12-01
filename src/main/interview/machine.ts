@@ -6,7 +6,7 @@ import {
   type Turn
 } from './types'
 import { decideFollowup, isQuotaFull, nextPhase, plannedTurnsOf } from './planner'
-import { followupEnabled, scoringEnabled } from './flags'
+import { getInterviewFlags } from './flags'
 
 export function createSnapshot(args: {
   sessionId: string
@@ -308,7 +308,7 @@ function commitAnswer(
     next: decided.next,
     effects: [
       { kind: 'commitAnswer' as const, turn },
-      ...(scoringEnabled ? [{ kind: 'scoreAsync' as const, turn }] : []),
+      ...(getInterviewFlags().scoringEnabled ? [{ kind: 'scoreAsync' as const, turn }] : []),
       ...decided.effects
     ]
   }
@@ -327,7 +327,7 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
     }
   }
 
-  if (!followupEnabled) {
+  if (!getInterviewFlags().followupEnabled) {
     const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
     return {
       next: { ...snapshot, state: 'asking', phase },

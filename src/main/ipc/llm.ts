@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
 import {
   clearApiKey,
   getPublicLlmConfig,
@@ -8,9 +8,26 @@ import {
 } from '../llm/config-store'
 import { listModels } from '../llm/deepseek'
 import { toResult } from './result'
+import {
+  loadInterviewSettings,
+  saveInterviewSettings,
+  type InterviewSettings
+} from '../llm/interview-settings'
+import { setInterviewFlags } from '../interview/flags'
+
+function settingsDir(): string {
+  return app.getPath('userData')
+}
+
+function applyInterviewSettings(): InterviewSettings {
+  const settings = loadInterviewSettings(settingsDir())
+  setInterviewFlags(settings)
+  return settings
+}
 
 export function registerLlmIpc(): void {
   loadLlmConfig()
+  applyInterviewSettings()
 
   ipcMain.handle('settings:getLlm', () => toResult(() => getPublicLlmConfig()))
 
@@ -18,6 +35,16 @@ export function registerLlmIpc(): void {
     toResult(() => {
       saveLlmConfig(patch)
       return getPublicLlmConfig()
+    })
+  )
+
+  ipcMain.handle('settings:getInterview', () => toResult(() => applyInterviewSettings()))
+
+  ipcMain.handle('settings:setInterview', (_e, patch: Partial<InterviewSettings>) =>
+    toResult(() => {
+      const saved = saveInterviewSettings(settingsDir(), patch)
+      setInterviewFlags(saved)
+      return saved
     })
   )
 

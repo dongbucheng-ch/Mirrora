@@ -182,6 +182,17 @@ export const api = {
     return ipcRenderer.invoke('settings:setLlm', patch)
   },
 
+  settingsGetInterview(): Promise<Result<{ scoringEnabled: boolean; followupEnabled: boolean }>> {
+    return ipcRenderer.invoke('settings:getInterview')
+  },
+
+  settingsSetInterview(patch: {
+    scoringEnabled?: boolean
+    followupEnabled?: boolean
+  }): Promise<Result<{ scoringEnabled: boolean; followupEnabled: boolean }>> {
+    return ipcRenderer.invoke('settings:setInterview', patch)
+  },
+
   settingsClearKey(): Promise<Result<{ cleared: true }>> {
     return ipcRenderer.invoke('settings:clearKey')
   },
