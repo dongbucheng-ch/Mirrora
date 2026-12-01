@@ -9,6 +9,7 @@ import {
   type ReportEvidenceView
 } from '../lib/reportView'
 import { clearReport, loadReport, retryReport, reportState } from '../stores/report'
+import { partialBadge } from '../lib/partialReport'
 import AsyncState from '../components/ui/AsyncState.vue'
 import { failed, loading, type AsyncState as AsyncViewState } from '../lib/asyncState'
 
@@ -24,6 +25,14 @@ const reportAsyncState = computed<AsyncViewState>(() =>
 const emptyMessage = computed(() => emptyStateFor(reportState.status))
 
 const coverage = computed(() => payload.value?.coverage ?? null)
+
+const partialLabel = computed(() => {
+  const p = payload.value
+  if (!p) return '阶段性报告'
+  const analysed = p.turns.filter((t) => t.answer && t.answer.trim()).length
+  const total = p.turns.filter((t) => t.followupDepth === 0).length
+  return partialBadge(analysed, total)
+})
 
 function highlight(answer: string): Array<{ text: string; hit: boolean }> {
   const target = focused.value
@@ -66,7 +75,9 @@ function clearFocus(): void {
     <div class="inner">
       <header class="head">
         <h1>复盘报告</h1>
-        <span v-if="payload?.partial" class="badge badge--partial">部分报告</span>
+        <span v-if="payload?.partial" class="badge badge--partial">
+          {{ partialLabel }}
+        </span>
         <span v-if="reportState.status === 'generating'" class="badge">生成中</span>
         <span class="head__gap" />
         <button

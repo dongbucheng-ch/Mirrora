@@ -192,6 +192,12 @@ export const api = {
     return ipcRenderer.invoke('doc:ingestFolder', input)
   },
 
+  reportGeneratePartial(
+    sessionId: string
+  ): Promise<Result<{ status: string; error: string | null }>> {
+    return ipcRenderer.invoke('report:generatePartial', sessionId)
+  },
+
   reportRetry(sessionId: string): Promise<Result<{ status: string; error: string | null }>> {
     return ipcRenderer.invoke('report:retry', sessionId)
   },

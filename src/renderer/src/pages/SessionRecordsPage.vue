@@ -10,6 +10,8 @@ import {
 import { isLegacyState, isTerminal, stateLabel } from '../lib/sessionList'
 import { recordsWorkspaceId } from '../router'
 import { formatScore } from '../lib/reportView'
+import { evaluatePartialReport } from '../lib/partialReport'
+import type { SessionTurnRecord } from '../../../shared/engine'
 
 const emit = defineEmits<{
   (e: 'open-report', id: string): void
@@ -21,14 +23,57 @@ const selected = ref<string | null>(null)
 
 const detail = computed(() => recordsState.detail)
 
-function select(id: string): void {
+async function select(id: string): Promise<void> {
   selected.value = id
-  void loadSessionDetail(id)
+  await Promise.all([loadSessionDetail(id), loadScoringFlag(), loadRawTurns(id)])
+}
+
+async function loadRawTurns(id: string): Promise<void> {
+  const res = await window.api.sessionGet(id)
+  rawTurns.value = res.ok ? (res.data.turns as SessionTurnRecord[]) : []
 }
 
 function back(): void {
   selected.value = null
   clearDetail()
+}
+
+const generating = ref(false)
+const scoringEnabled = ref(false)
+const rawTurns = ref<SessionTurnRecord[]>([])
+
+const partialGate = computed(() => {
+  if (!detail.value) {
+    return { allowed: false, reason: null, answeredCount: 0, totalCount: 0 }
+  }
+  return evaluatePartialReport({
+    summary: detail.value.summary,
+    turns: rawTurns.value,
+    scoringEnabled: scoringEnabled.value,
+    alreadyHasReport: detail.value.summary.hasReport
+  })
+})
+
+async function loadScoringFlag(): Promise<void> {
+  const res = await window.api.settingsGetInterview()
+  if (res.ok) scoringEnabled.value = res.data.scoringEnabled
+}
+
+async function generatePartial(): Promise<void> {
+  if (!selected.value || generating.value) return
+  generating.value = true
+  const res = await window.api.reportGeneratePartial(selected.value)
+  generating.value = false
+  if (!res.ok) {
+    window.alert(`生成失败：${res.message}`)
+    return
+  }
+  if (res.data.status === 'failed') {
+    window.alert(`生成失败：${res.data.error ?? '未知原因'}`)
+    return
+  }
+  await loadSessionDetail(selected.value)
+  emit('open-report', selected.value)
 }
 
 function restart(): void {
@@ -70,6 +115,15 @@ watch(
           @click="emit('open-report', selected)"
         >
           查看报告
+        </button>
+        <button
+          v-if="selected && partialGate.allowed"
+          type="button"
+          class="report-link"
+          :disabled="generating"
+          @click="generatePartial()"
+        >
+          {{ generating ? '生成中…' : '生成阶段性报告' }}
         </button>
         <button
           v-if="selected && detail && isTerminal(detail.summary.state)"
@@ -114,6 +168,10 @@ watch(
 
       <template v-else-if="detail">
         <p class="readonly">只读回看，不能在这里继续作答。</p>
+        <p v-if="partialGate.reason" class="partial-hint">{{ partialGate.reason }}</p>
+        <p v-else class="partial-hint">
+          这场面试已答 {{ partialGate.answeredCount }} 题，可生成只分析这些题的阶段性报告。
+        </p>
         <p class="meta tnum">
           {{ stateLabel(detail.summary.state) }} · {{ detail.summary.answeredTurns }} /
           {{ detail.summary.plannedTurns }} 题 · 总分
@@ -160,6 +218,11 @@ watch(
   max-width: 820px;
   margin: 0 auto;
   padding: 32px 24px;
+}
+.partial-hint {
+  font-size: 12px;
+  color: var(--text-3);
+  margin: 0 0 8px;
 }
 .readonly {
   font-size: 11.5px;

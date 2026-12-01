@@ -8,6 +8,7 @@ import type { QuestionIntent } from '../interview/blueprint'
 
 export interface ReportRunHooks {
   onEvent: (event: { type: string; [key: string]: unknown }) => void
+  partial?: boolean
 }
 
 async function saveStatus(
@@ -83,7 +84,7 @@ export async function generateReport(
           snapshot,
           intents,
           persistedTurns,
-          partial: snapshot.turns.some((t) => !t.answer),
+          partial: hooks.partial === true || snapshot.turns.some((t) => !t.answer),
           generatedAt: new Date().toISOString()
         }),
       saveReady: (payload, md) => saveReady(sessionId, payload, md),

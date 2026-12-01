@@ -25,6 +25,13 @@ export function registerReportIpc(): void {
     })
   )
 
+  ipcMain.handle('report:generatePartial', (_e, sessionId: string) =>
+    toResult(async () => {
+      const res = await generateReport(sessionId, { onEvent: broadcast, partial: true })
+      return { status: res.status, error: res.error ?? null }
+    })
+  )
+
   ipcMain.handle('report:retry', (_e, sessionId: string) =>
     toResult(async () => {
       const res = await generateReport(sessionId, { onEvent: broadcast })
