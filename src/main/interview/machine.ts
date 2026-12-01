@@ -1,5 +1,6 @@
 import {
   type Phase,
+  type SessionState,
   type ReduceResult,
   type SessionAction,
   type SessionSnapshot,
@@ -33,7 +34,8 @@ export function createSnapshot(args: {
 }
 
 export function reduce(snapshot: SessionSnapshot, action: SessionAction): ReduceResult {
-  if (snapshot.state === 'finished' || snapshot.state === 'aborted') {
+  const TERMINAL: SessionState[] = ['finished', 'closed', 'interrupted', 'failed']
+  if (TERMINAL.includes(snapshot.state)) {
     if (action.type === 'ERROR') {
       return {
         next: {
@@ -155,8 +157,12 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
     }
 
     case 'FOLLOWUP': {
-      if (snapshot.state !== 'scoring' && snapshot.state !== 'asking') {
-        return ignore(snapshot, action, `FOLLOWUP 只在 scoring/asking 有效，当前 ${snapshot.state}`)
+      if (snapshot.state !== 'evaluating' && snapshot.state !== 'asking') {
+        return ignore(
+          snapshot,
+          action,
+          `FOLLOWUP 只在 evaluating/asking 有效，当前 ${snapshot.state}`
+        )
       }
       const current = findTurn(snapshot, action.turnId)
       if (!current) return ignore(snapshot, action, 'FOLLOWUP 找不到对应题目')
@@ -208,22 +214,6 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    case 'SKIP': {
-      if (snapshot.state !== 'asking' && snapshot.state !== 'listening') {
-        return ignore(snapshot, action, `SKIP 只在 asking/listening 有效，当前 ${snapshot.state}`)
-      }
-      const current = findTurn(snapshot, action.turnId)
-      if (!current) return ignore(snapshot, action, 'SKIP 找不到对应题目')
-
-      const turns = snapshot.turns.map((t) =>
-        t.id === action.turnId ? { ...t, skipped: true } : t
-      )
-      return {
-        next: { ...snapshot, turns, state: 'scoring' },
-        effects: [{ kind: 'stopListen' }]
-      }
-    }
-
     case 'FINISH': {
       return {
         next: {
@@ -236,15 +226,22 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       }
     }
 
-    case 'ABORT': {
+    case 'CLOSE': {
+      return {
+        next: { ...snapshot, state: 'closed', currentTurnId: null, terminationReason: 'user' },
+        effects: [{ kind: 'stopListen' }, { kind: 'stopSpeak' }, { kind: 'close' }]
+      }
+    }
+
+    case 'INTERRUPT': {
       return {
         next: {
           ...snapshot,
-          state: 'aborted',
+          state: 'interrupted',
           currentTurnId: null,
-          terminationReason: 'user'
+          terminationReason: 'error'
         },
-        effects: [{ kind: 'stopListen' }, { kind: 'abort' }]
+        effects: [{ kind: 'stopListen' }, { kind: 'stopSpeak' }, { kind: 'interrupt' }]
       }
     }
 
@@ -252,7 +249,7 @@ export function reduce(snapshot: SessionSnapshot, action: SessionAction): Reduce
       return {
         next: {
           ...snapshot,
-          state: 'error',
+          state: action.recoverable ? 'error' : 'failed',
           error: { code: action.code, message: action.message, recoverable: action.recoverable }
         },
         effects: [{ kind: 'stopListen' }]
@@ -351,7 +348,7 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
 
   if (decision.shouldFollowup) {
     return {
-      next: { ...snapshot, state: 'scoring' },
+      next: { ...snapshot, state: 'evaluating' },
       effects: [
         {
           kind: 'followupByRule',

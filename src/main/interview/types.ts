@@ -4,9 +4,11 @@ export type SessionState =
   | 'asking'
   | 'listening'
   | 'transcribing'
-  | 'scoring'
+  | 'evaluating'
   | 'finished'
-  | 'aborted'
+  | 'closed'
+  | 'interrupted'
+  | 'failed'
   | 'error'
 
 export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
@@ -80,9 +82,9 @@ export type SessionAction =
   | { type: 'TYPE_ANSWER'; turnId: string; text: string; displayText?: string }
   | { type: 'FOLLOWUP'; turnId: string; question: string }
   | { type: 'NEXT_TURN'; turn: Turn }
-  | { type: 'SKIP'; turnId: string }
-  | { type: 'FINISH'; reason: 'completed' | 'user' }
-  | { type: 'ABORT' }
+  | { type: 'FINISH'; reason: 'completed' | 'user' | 'error' }
+  | { type: 'CLOSE' }
+  | { type: 'INTERRUPT' }
   | { type: 'ERROR'; code: string; message: string; recoverable: boolean }
 
 export type SessionEffect =
@@ -96,8 +98,9 @@ export type SessionEffect =
   | { kind: 'scoreAsync'; turn: Turn }
   | { kind: 'followupByRule'; turn: Turn; reason: string; hint: string }
   | { kind: 'nextTurn'; phase: Phase }
-  | { kind: 'finish'; reason: 'completed' | 'user' }
-  | { kind: 'abort' }
+  | { kind: 'finish'; reason: 'completed' | 'user' | 'error' }
+  | { kind: 'close' }
+  | { kind: 'interrupt' }
   | { kind: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
 
 export interface ReduceResult {

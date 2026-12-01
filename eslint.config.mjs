@@ -55,7 +55,10 @@ export default defineConfig(
               group: ['fs', 'fs/*', 'path', 'path/*', 'child_process', 'crypto', 'os'],
               message: 'Renderer 不得访问文件系统、子进程或 Node 内置模块'
             },
-            { group: ['../main/*', '../../main/*'], message: 'Renderer 不得依赖 Main 模块' }
+            {
+              group: ['**/main/*', '../../../main/*', '../../../../main/*'],
+              message: 'Renderer 不得依赖 Main 模块'
+            }
           ]
         }
       ]

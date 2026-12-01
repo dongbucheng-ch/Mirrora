@@ -68,7 +68,7 @@ describe('invoked channels that promise Result actually return an envelope', () 
   const methodStarts = [...preload.matchAll(/^ {2}(\w+)\(/gm)].map((m) => m.index!)
   for (let i = 0; i < methodStarts.length; i++) {
     const block = preload.slice(methodStarts[i], methodStarts[i + 1] ?? preload.length)
-    if (!/Promise<Result</.test(block)) continue
+    if (!/Promise<\s*Result</.test(block)) continue
     const ch = block.match(/ipcRenderer\.invoke\(\s*['"]([^'"]+)['"]/)
     if (ch) resultTyped.add(ch[1])
   }
@@ -79,6 +79,20 @@ describe('invoked channels that promise Result actually return an envelope', () 
     expect(resultTyped.size).toBeGreaterThan(20)
   })
 
+  function handlerBody(src: string, startIndex: number): string {
+    const open = src.indexOf('(', startIndex)
+    let depth = 0
+    let i = open
+    for (; i < src.length; i++) {
+      if (src[i] === '(') depth++
+      else if (src[i] === ')') {
+        depth--
+        if (depth === 0) break
+      }
+    }
+    return src.slice(startIndex, i + 1)
+  }
+
   it('every Result-typed channel goes through toResult or returns an explicit envelope', () => {
     const offenders: string[] = []
     for (const file of list) {
@@ -86,10 +100,10 @@ describe('invoked channels that promise Result actually return an envelope', () 
       for (const m of src.matchAll(/ipcMain\.handle\(\s*['"]([^'"]+)['"]/g)) {
         const channel = m[1]
         if (!resultTyped.has(channel)) continue
-        const body = src.slice(m.index!, m.index! + 1200)
-        if (!body.includes('toResult(') && !/ok:\s*(true|false)/.test(body)) {
-          offenders.push(`${file.replace(root + '/', '')}:${channel}`)
-        }
+        const body = handlerBody(src, m.index!)
+        const viaToResult = /toResult\(/.test(body)
+        const explicit = /^\s*(return\s+)?\{\s*ok:/.test(body) || /return\s*\{\s*ok:/.test(body)
+        if (!viaToResult && !explicit) offenders.push(`${file.replace(root + '/', '')}:${channel}`)
       }
     }
     expect(offenders).toEqual([])

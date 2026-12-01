@@ -65,24 +65,30 @@ describe('createSnapshot', () => {
 })
 
 describe('terminal state guard', () => {
-  it.each(['finished', 'aborted'] as const)('%s ignores non-ERROR actions', (state) => {
-    const s = snap({ state })
-    const r = reduce(s, { type: 'START' })
-    expect(r.next).toBe(s)
-    expect(r.effects).toEqual([{ kind: 'notice', level: 'warn', message: expect.any(String) }])
-  })
+  it.each(['finished', 'closed', 'interrupted', 'failed'] as const)(
+    '%s ignores non-ERROR actions',
+    (state) => {
+      const s = snap({ state })
+      const r = reduce(s, { type: 'START' })
+      expect(r.next).toBe(s)
+      expect(r.effects).toEqual([{ kind: 'notice', level: 'warn', message: expect.any(String) }])
+    }
+  )
 
-  it.each(['finished', 'aborted'] as const)('%s still accepts ERROR', (state) => {
-    const r = reduce(snap({ state }), {
-      type: 'ERROR',
-      code: 'X',
-      message: 'm',
-      recoverable: false
-    })
-    expect(r.next.state).toBe('error')
-    expect(r.next.error).toEqual({ code: 'X', message: 'm', recoverable: false })
-    expect(r.effects).toEqual([{ kind: 'stopListen' }])
-  })
+  it.each(['finished', 'closed', 'interrupted', 'failed'] as const)(
+    '%s still accepts ERROR',
+    (state) => {
+      const r = reduce(snap({ state }), {
+        type: 'ERROR',
+        code: 'X',
+        message: 'm',
+        recoverable: true
+      })
+      expect(r.next.state).toBe('error')
+      expect(r.next.error).toEqual({ code: 'X', message: 'm', recoverable: true })
+      expect(r.effects).toEqual([{ kind: 'stopListen' }])
+    }
+  )
 })
 
 describe('START', () => {
@@ -232,12 +238,12 @@ describe('NEXT_TURN', () => {
   })
 })
 
-describe('SKIP', () => {
-  it('marks skipped and moves to scoring with only stopListen', () => {
-    const r = reduce(atAsking(), { type: 'SKIP', turnId: 't1' })
-    expect(r.next.state).toBe('scoring')
-    expect(r.next.turns[0].skipped).toBe(true)
-    expect(r.effects).toEqual([{ kind: 'stopListen' }])
+describe('CLOSE', () => {
+  it('moves to closed and clears the current turn', () => {
+    const r = reduce(atAsking(), { type: 'CLOSE' })
+    expect(r.next.state).toBe('closed')
+    expect(r.next.currentTurnId).toBeNull()
+    expect(r.effects.map((e) => e.kind)).toEqual(['stopListen', 'stopSpeak', 'close'])
   })
 })
 
@@ -253,7 +259,7 @@ describe('FOLLOWUP', () => {
   })
 })
 
-describe('FINISH / ABORT', () => {
+describe('FINISH / INTERRUPT', () => {
   it('FINISH works from any state', () => {
     const r = reduce(atAsking(), { type: 'FINISH', reason: 'user' })
     expect(r.next.state).toBe('finished')
@@ -262,10 +268,10 @@ describe('FINISH / ABORT', () => {
     expect(r.effects.map((e) => e.kind)).toEqual(['stopListen', 'finish'])
   })
 
-  it('ABORT works from any state', () => {
-    const r = reduce(atAsking(), { type: 'ABORT' })
-    expect(r.next.state).toBe('aborted')
-    expect(r.effects.map((e) => e.kind)).toEqual(['stopListen', 'abort'])
+  it('INTERRUPT works from any state', () => {
+    const r = reduce(atAsking(), { type: 'INTERRUPT' })
+    expect(r.next.state).toBe('interrupted')
+    expect(r.effects.map((e) => e.kind)).toEqual(['stopListen', 'stopSpeak', 'interrupt'])
   })
 })
 

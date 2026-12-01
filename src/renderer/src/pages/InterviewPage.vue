@@ -375,8 +375,18 @@ onBeforeUnmount(() => {
   ttsPlayer.reset()
   void recorder?.stop()
   recorder = null
-  if (sessionId) void window.api.sessionEnd({ sessionId, reason: 'user' })
 })
+
+async function closeSession(): Promise<void> {
+  if (!sessionId) return
+  const ok = window.confirm(
+    '结束这场面试？\n\n结束后本次面试标记为「已关闭」，历史记录会保留，但无法继续作答。'
+  )
+  if (!ok) return
+  const id = sessionId
+  sessionId = null
+  await window.api.sessionClose({ sessionId: id })
+}
 </script>
 
 <template>
@@ -391,6 +401,8 @@ onBeforeUnmount(() => {
       <span class="banner__text">{{ notice }}</span>
       <button class="banner__x" @click="notice = null">×</button>
     </div>
+
+    <button v-if="sessionId" class="end-btn" type="button" @click="closeSession">结束面试</button>
 
     <ChatStream :messages="messages" :thinking="state === 'thinking'" />
 
@@ -412,6 +424,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.end-btn {
+  align-self: flex-end;
+  margin: 8px 16px 0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
 .panel {
   flex: 1 1 auto;
   display: flex;

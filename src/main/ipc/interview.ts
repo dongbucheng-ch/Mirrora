@@ -174,13 +174,12 @@ export function registerInterviewIpc(): void {
     })
   )
 
-  ipcMain.handle('session:skip', (_e, input: { sessionId: string }) =>
-    toResult(() => {
-      const snap = getSnapshot(input.sessionId)
-      if (!snap?.currentTurnId) throw new Error('当前没有正在进行的题目')
-
-      dispatch(input.sessionId, { type: 'SKIP', turnId: snap.currentTurnId })
-      return { accepted: true as const }
+  ipcMain.handle('session:close', (_e, input: { sessionId: string }) =>
+    toResult(async () => {
+      dispatch(input.sessionId, { type: 'CLOSE' })
+      endSession(input.sessionId)
+      await flushPersistence()
+      return { closed: true as const }
     })
   )
 

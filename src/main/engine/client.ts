@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IS_DEV } from '../env'
 import { ENGINE_METHODS } from '../../shared/engine'
+import { isEngineMessage } from './shape'
 import type {
   ParamsOf,
   ResultOf,
@@ -152,13 +153,19 @@ export async function start(): Promise<void> {
 }
 
 function handleLine(line: string): void {
-  let msg: EngineMessage
+  let raw: unknown
   try {
-    msg = JSON.parse(line) as EngineMessage
+    raw = JSON.parse(line)
   } catch {
     console.error('[engine] 非 JSON 输出，已忽略：', line.slice(0, 200))
     return
   }
+
+  if (!isEngineMessage(raw)) {
+    console.error('[engine] 消息形状不合契约，已忽略：', line.slice(0, 200))
+    return
+  }
+  const msg: EngineMessage = raw
 
   const id = msg.id === null ? '' : String(msg.id)
   const p = pending.get(id)

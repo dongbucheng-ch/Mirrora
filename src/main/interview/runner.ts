@@ -49,6 +49,8 @@ export interface RunnerDeps {
 
 export type SessionEventOut =
   | { type: 'session:ready'; sessionId: string; plannedTurns: number; phase: Phase }
+  | { type: 'session:closed'; sessionId: string }
+  | { type: 'session:interrupted'; sessionId: string }
   | { type: 'phase:changed'; phase: Phase; label: string }
   | {
       type: 'question:start'
@@ -385,11 +387,17 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
       })
       return
 
-    case 'abort':
+    case 'close':
       state.deps.emit({
-        type: 'session:finished',
-        sessionId,
-        reportId: `report-${sessionId}`
+        type: 'session:closed',
+        sessionId
+      })
+      return
+
+    case 'interrupt':
+      state.deps.emit({
+        type: 'session:interrupted',
+        sessionId
       })
       return
   }

@@ -67,7 +67,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r backend/requirements.txt
-          pip install "ruff>=0.17"
+          pip install ruff==0.17.6
 
       - name: Ruff lint
         working-directory: backend
@@ -75,7 +75,19 @@ jobs:
 
       - name: Run tests with coverage ratchet
         working-directory: backend
-        run: python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=79.50
+        run: python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=80.40
 
       - name: Comment ratchet
         run: python scripts/comment-audit/check_py.py
+
+      - name: Guard coverage threshold matches package.json
+        run: |
+          node -e "
+          const fs=require('fs');
+          const pkg=require('./package.json').scripts['test:py:cov'];
+          const ci=fs.readFileSync('.github/workflows/ci.yml','utf8');
+          const a=pkg.match(/--cov-fail-under=([0-9.]+)/);
+          const b=ci.match(/--cov-fail-under=([0-9.]+)/);
+          if(!a||!b||a[1]!==b[1]){console.error('coverage threshold mismatch',a&&a[1],b&&b[1]);process.exit(1)}
+          console.log('coverage threshold in sync:',a[1]);
+          ""

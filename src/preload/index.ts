@@ -180,8 +180,8 @@ export const api = {
     return ipcRenderer.invoke('session:answer', input)
   },
 
-  sessionSkip(input: { sessionId: string }): Promise<Result<{ accepted: true }>> {
-    return ipcRenderer.invoke('session:skip', input)
+  sessionClose(input: { sessionId: string }): Promise<Result<{ closed: true }>> {
+    return ipcRenderer.invoke('session:close', input)
   },
 
   sessionPttDown(input: {

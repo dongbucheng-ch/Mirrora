@@ -10,6 +10,7 @@ import { registerInterviewIpc } from './ipc/interview'
 import { registerLlmIpc } from './ipc/llm'
 import { registerVoiceIpc } from './ipc/voice'
 import { registerWorkspaceIpc } from './ipc/workspace'
+import { flushPersistence } from './interview/runner'
 import * as asr from './voice/asr'
 import * as tts from './voice/tts'
 import * as engine from './engine/client'
@@ -281,16 +282,28 @@ app.whenReady().then(() => {
   })
 })
 
-app.on('before-quit', () => {
-  asr.shutdown()
+let quitting = false
+
+app.on('before-quit', (event) => {
+  if (quitting) return
+  event.preventDefault()
+  quitting = true
+
+  void (async () => {
+    try {
+      await flushPersistence()
+    } catch (err) {
+      console.warn('[main] 退出前保存会话失败', (err as Error).message)
+    }
+    tts.shutdown()
+    asr.shutdown()
+    await engine.stop()
+    app.quit()
+  })()
 })
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
-})
-
-app.on('before-quit', () => {
-  void engine.stop()
 })

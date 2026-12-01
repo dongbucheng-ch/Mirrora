@@ -39,5 +39,7 @@ export type SessionEventPayload =
   | { type: 'answer:committed'; turnId: string; text: string; source: 'voice' | 'text' }
   | { type: 'followup:planned'; turnId: string; depth: number }
   | { type: 'session:finished'; sessionId: string; reportId: string }
+  | { type: 'session:closed'; sessionId: string }
+  | { type: 'session:interrupted'; sessionId: string }
   | { type: 'session:error'; code: string; message: string; recoverable: boolean }
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }

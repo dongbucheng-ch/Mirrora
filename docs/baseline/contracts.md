@@ -8,7 +8,7 @@
 
 ## 一、Electron IPC
 
-main 侧 56 个唯一通道（`ipcMain.handle/on` 46 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 54 个方法（invoke 40 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上由 `tests/unit/ipc-channels.test.ts` 静态断言。
+main 侧 56 个唯一通道（`ipcMain.handle/on` 46 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 54 个方法（invoke 40 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上数字由 `tests/unit/ipc-channels.test.ts` 的「documented channel counts」断言与实现比对，漂移即失败。
 
 ### 1.1 调用通道
 

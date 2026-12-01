@@ -227,3 +227,51 @@ npm run build → 0
 npm run verify → 0（83 用例 / 22 方法 / pytest 80.44%）
 覆盖率门槛 79.50 → 80.40
 ```
+
+## 十一、代码审查发现与修复（ticket 01/06 期间，2026-12-01）
+
+审查由独立 subagent 执行，逐项复现后修复：
+
+| # | 发现 | 处理 |
+|---|---|---|
+| 1 | `ipc-result` 的「Result 型通道必须返回信封」用固定 1200 字符窗口，且接受邻近 handler 的 `ok:`，改 3 处仍通过 | 改为括号配平提取真实 handler 体；变异测试确认能捕获 |
+| 2 | 只匹配单行 `Promise<Result<`，漏掉换行写法的 `scoring:validateEvidence`、`voice:ttsStatus` | 正则允许空白；变异测试确认能捕获 |
+| 3 | renderer 禁导入 main 只写 `../main/*`，而实际层级是 `../../../main/*`，规则形同虚设 | 改为 `**/main/*` 等模式；用真实路径建临时文件验证会被拦 |
+| 4 | 「同一通道不重复注册」比较的是两个 Set，重复项已被折叠，永远通过 | 改为对原始注册数组查重；注入重复注册验证会失败 |
+| 5 | preload 的 send 与 main 的 handle/on 混为一谈，把 `on` 改成 `handle` 不会被发现 | 拆出 handler 与 listener 两个集合分别断言；变异验证通过 |
+| 6 | `engine-shape` 只测本地副本函数，生产代码不校验形状 | 新增 `src/main/engine/shape.ts` 并接入 `client.ts`；畸形消息被丢弃而不是让 invoke 永久挂起 |
+| 7 | 覆盖率门槛 CI 79.50、`verify` 80.40，两个门禁不一致 | 统一为 80.40，并在 CI 加一步校验两处数字一致 |
+| 8 | CI 的 `ruff>=0.17` 浮在固定版本之上；ruff 又被放进运行时依赖 | CI 固定 `ruff==0.17.6`；从 `requirements.txt` 移除（`pyproject.toml` 的 dev extra 保留） |
+| 9 | `contracts.md` 声称通道数由测试断言，实际没有计数断言 | 新增 4 个计数断言，文档数字与实现绑定；文档措辞同步修正 |
+
+修复后 `npm run verify` 退出 0，用例由 105 增至 114。
+
+## 十二、Execute ticket 06 实施记录（2026-12-01）
+
+- Ticket：`06 面试生命周期收口：四终态与退出清理`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/interview/types.ts` | 状态机改为 `evaluating`，四终态 `finished/closed/interrupted/failed`；删除 `SKIP`/`ABORT`；新增 `CLOSE`/`INTERRUPT`；错误效果 `close`/`interrupt` |
+| `src/main/interview/machine.ts` | 删除 SKIP 分支；新增 CLOSE/INTERRUPT；`ERROR` 按 recoverable 分 `error`/`failed`；终态守卫覆盖四态 |
+| `src/main/interview/runner.ts` | `abort` 效果改为 `close`/`interrupt`，新增对应事件 |
+| `src/main/ipc/interview.ts` | `session:skip` → `session:close` |
+| `src/preload/index.ts` | `sessionSkip` → `sessionClose` |
+| `src/shared/ipc.ts` | 事件联合新增 `session:closed`、`session:interrupted` |
+| `src/main/index.ts` | 退出流程：flush 持久化 → TTS → ASR → 引擎，带重入保护 |
+| `src/renderer/src/pages/InterviewPage.vue` | 卸载不再结束会话；「结束面试」按钮 + 二次确认 |
+| 测试 | 新增 `lifecycle-closure.test.ts`（10）、`lifecycle-cleanup.test.ts`（8）；改写 `machine.test.ts` 三处 |
+
+### 关键行为
+
+- 离开页面不再自动结束会话（Q7-a）。
+- `FINISH(reason: error)` 走 `finished` 并记录原因；不可恢复错误直接进 `failed`。
+- 退出时一个 `before-quit` 处理器按序清理，`quitting` 标记防止重入。
+
+### 验证
+
+```text
+npm run verify → 0（114 用例 / 22 方法 / pytest 80.44%）
+```
