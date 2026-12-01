@@ -1,5 +1,9 @@
 import { ipcMain, webContents } from 'electron'
 import type { FollowupLevel, Preset } from '../interview/types'
+import type { DocumentMeta, Workspace } from '../../shared/engine'
+import { resolveEffectiveConfig, type ScenarioSnapshot } from '../../shared/interview-config'
+import { activeSessionId } from '../interview/runner'
+import { checkDocumentsReady, checkNoActiveSession } from '../interview/start-preflight'
 import { getLlmConfig } from '../llm/config-store'
 import { search } from '../retrieval'
 import * as engine from '../engine/client'
@@ -15,6 +19,56 @@ import {
   type RunnerDeps,
   type SessionEventOut
 } from '../interview/runner'
+
+function fail(code: string, message: string): Error {
+  return Object.assign(new Error(message), { code })
+}
+
+interface PreflightInput {
+  workspaceId: string
+  scenarioId: string | null
+}
+
+async function loadWorkspace(workspaceId: string): Promise<Workspace> {
+  const res = await engine.call('workspace.list', { dbPath: dbPath() })
+  const found = res.workspaces.find((w) => w.id === workspaceId)
+  if (!found) throw fail('NOT_FOUND', '面试空间不存在')
+  return found
+}
+
+async function loadScenarioSnapshot(args: PreflightInput): Promise<ScenarioSnapshot | null> {
+  if (!args.scenarioId) return null
+  try {
+    const res = await engine.call('scenario.get', {
+      dbPath: dbPath(),
+      scenarioId: args.scenarioId
+    })
+    return {
+      id: res.scenario.id,
+      name: res.scenario.name,
+      version: res.scenario.version,
+      config: res.scenario.config,
+      capturedAt: new Date().toISOString()
+    }
+  } catch {
+    throw fail('NOT_FOUND', '绑定的场景已不存在，请重新选择场景')
+  }
+}
+
+async function loadDocuments(workspaceId: string): Promise<DocumentMeta[]> {
+  const res = await engine.call('doc.list', { dbPath: dbPath(), workspaceId })
+  return res.documents
+}
+
+function assertStartable(documents: DocumentMeta[]): void {
+  const blocker = checkDocumentsReady(documents)
+  if (blocker) throw fail(blocker.code, blocker.message)
+}
+
+function assertNoActiveSession(): void {
+  const blocker = checkNoActiveSession(activeSessionId())
+  if (blocker) throw fail(blocker.code, blocker.message)
+}
 
 function broadcast(event: SessionEventOut): void {
   for (const wc of webContents.getAllWebContents()) {
@@ -88,26 +142,45 @@ export function registerInterviewIpc(): void {
     'session:start',
     (
       _e,
-      input: { profileId: string; preset: Preset; followupLevel: FollowupLevel; withVoice: boolean }
+      input: {
+        workspaceId: string
+        scenarioId: string | null
+        scoringEnabled: boolean
+        preset: Preset
+        followupLevel: FollowupLevel
+        withVoice: boolean
+      }
     ) =>
       toResult(async () => {
         const cfg = getLlmConfig()
-        if (!cfg.apiKey) {
-          throw Object.assign(new Error('还没有配置 DeepSeek API Key，请先到设置页填写'), {
-            code: 'NO_API_KEY'
-          })
-        }
+        if (!cfg.apiKey) throw fail('NO_API_KEY', '还没有配置 DeepSeek API Key，请先到设置页填写')
+
+        assertNoActiveSession()
+        const workspace = await loadWorkspace(input.workspaceId)
+        const scenario = await loadScenarioSnapshot(input)
+        const documents = await loadDocuments(input.workspaceId)
+        assertStartable(documents)
+
+        const effectiveConfig = resolveEffectiveConfig({
+          scenario,
+          preset: input.preset,
+          followup: input.followupLevel,
+          scoringEnabled: input.scoringEnabled
+        })
 
         const sessionId = startSession({
           deps: buildDeps(),
-          profileId: input.profileId,
+          workspaceId: workspace.id,
+          scenarioId: scenario?.id ?? null,
+          scenarioSnapshot: scenario,
+          effectiveConfig,
           preset: input.preset,
           followupLevel: input.followupLevel,
           withVoice: input.withVoice
         })
 
         await flushPersistence()
-        return { sessionId }
+        return { sessionId, effectiveConfig }
       })
   )
 

@@ -1,12 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { createSnapshot, reduce } from '../../src/main/interview/machine'
 import type { SessionSnapshot, Turn } from '../../src/main/interview/types'
+import { resolveEffectiveConfig, type ScenarioSnapshot } from '../../src/shared/interview-config'
+
+function config(preset: 'quick' | 'standard'): ReturnType<typeof resolveEffectiveConfig> {
+  return resolveEffectiveConfig({
+    scenario: null,
+    preset,
+    followup: 'standard',
+    scoringEnabled: false
+  })
+}
+
+function scenario(id: string): ScenarioSnapshot {
+  return {
+    id,
+    name: '后端',
+    version: '1.0.0',
+    config: { interview_config: { question_count: 6 } },
+    capturedAt: '2026-12-01T00:00:00+08:00'
+  }
+}
 
 function snap(over: Partial<SessionSnapshot> = {}): SessionSnapshot {
   return {
     ...createSnapshot({
       sessionId: 's1',
-      profileId: 'p1',
+      workspaceId: 'p1',
+      scenarioId: null,
+      scenarioSnapshot: null,
+      effectiveConfig: config('quick'),
       preset: 'quick',
       followupLevel: 'standard',
       withVoice: true
@@ -52,15 +75,46 @@ describe('createSnapshot', () => {
     expect(s.consecutiveFollowups).toBe(0)
   })
 
-  it('derives plannedTurns from preset', () => {
+  it('takes plannedTurns from the resolved effective config', () => {
     const base = {
       sessionId: 's1',
-      profileId: 'p1',
+      workspaceId: 'w1',
+      scenarioId: null,
+      scenarioSnapshot: null,
       followupLevel: 'standard' as const,
       withVoice: true
     }
-    expect(createSnapshot({ ...base, preset: 'quick' }).plannedTurns).toBe(8)
-    expect(createSnapshot({ ...base, preset: 'standard' }).plannedTurns).toBe(15)
+    const quick = createSnapshot({ ...base, preset: 'quick', effectiveConfig: config('quick') })
+    const standard = createSnapshot({
+      ...base,
+      preset: 'standard',
+      effectiveConfig: config('standard')
+    })
+    expect(quick.plannedTurns).toBe(quick.effectiveConfig.question_count)
+    expect(standard.plannedTurns).toBe(standard.effectiveConfig.question_count)
+    expect(standard.plannedTurns).toBeGreaterThan(quick.plannedTurns)
+  })
+
+  it('keeps the scenario snapshot and effective config on the snapshot', () => {
+    const snapshot = scenario('s1')
+    const s = createSnapshot({
+      sessionId: 's1',
+      workspaceId: 'w1',
+      scenarioId: 's1',
+      scenarioSnapshot: snapshot,
+      effectiveConfig: resolveEffectiveConfig({
+        scenario: snapshot,
+        preset: 'quick',
+        followup: 'standard',
+        scoringEnabled: true
+      }),
+      preset: 'quick',
+      followupLevel: 'standard',
+      withVoice: true
+    })
+    expect(s.scenarioId).toBe('s1')
+    expect(s.scenarioSnapshot?.version).toBe('1.0.0')
+    expect(s.effectiveConfig.scoring_enabled).toBe(true)
   })
 })
 

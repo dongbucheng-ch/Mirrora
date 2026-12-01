@@ -23,7 +23,7 @@ const props = defineProps<{ workspaceId: string }>()
 
 const emit = defineEmits<{
   (e: 'back'): void
-  (e: 'start', workspaceId: string, name: string): void
+  (e: 'start', workspaceId: string, name: string, scoringEnabled: boolean): void
   (e: 'open-records', workspaceId: string): void
   (e: 'open-report', sessionId: string): void
 }>()
@@ -43,6 +43,7 @@ const preset = computed<Preset>(() => settings.general.preset)
 const recent = computed(() => latestSession(recordsState.items))
 
 const switching = ref(false)
+const scoringEnabled = ref(false)
 const pickerOpen = ref(false)
 const pendingScenarioId = ref<string>('')
 
@@ -67,7 +68,13 @@ const docSummary = computed(() => {
   return counts
 })
 
+async function loadScoringFlag(): Promise<void> {
+  const res = await window.api.settingsGetInterview()
+  if (res.ok) scoringEnabled.value = res.data.scoringEnabled
+}
+
 async function refresh(): Promise<void> {
+  await loadScoringFlag()
   await loadWorkspaces()
   await loadScenarios()
   selectWorkspace(props.workspaceId)
@@ -112,7 +119,7 @@ async function unbindScenario(): Promise<void> {
 
 function startInterview(): void {
   if (!workspace.value || !readiness.value.canStart) return
-  emit('start', workspace.value.id, workspace.value.name)
+  emit('start', workspace.value.id, workspace.value.name, scoringEnabled.value)
 }
 </script>
 

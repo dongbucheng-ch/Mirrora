@@ -9,10 +9,13 @@ import { startRecording, type RecorderHandle } from '../lib/useRecorder'
 import { useVoicePlayer } from '../lib/useVoicePlayer'
 import { applySessionEvent, type SessionView } from '../lib/sessionView'
 import type { SessionEventPayload } from '../../../shared/ipc'
+import type { EffectiveConfig } from '../../../shared/interview-config'
 
 const props = defineProps<{
   workspaceId: string
   workspaceName: string
+  scenarioId: string | null
+  scoringEnabled: boolean
   preset: Preset
 }>()
 
@@ -25,7 +28,8 @@ const PREVIEW = new URLSearchParams(location.search).get('state')
 const state = ref<InterviewerState>('thinking')
 const phase = ref<Phase>('intro')
 const turnIdx = ref(1)
-const total = ref(props.preset === 'quick' ? 8 : 15)
+const total = ref(0)
+const effective = ref<EffectiveConfig | null>(null)
 const elapsed = ref('00:00')
 const messages = ref<Message[]>([])
 const currentTurnId = ref<string | null>(null)
@@ -358,7 +362,9 @@ onMounted(async () => {
   })()
 
   const res = await window.api.sessionStart({
-    profileId: props.workspaceId,
+    workspaceId: props.workspaceId,
+    scenarioId: props.scenarioId,
+    scoringEnabled: props.scoringEnabled,
     preset: props.preset,
     followupLevel: settings.general.followupLevel,
     withVoice: settings.general.ttsEnabled
@@ -371,6 +377,8 @@ onMounted(async () => {
   }
 
   sessionId = res.data.sessionId
+  effective.value = res.data.effectiveConfig
+  total.value = res.data.effectiveConfig.question_count
 })
 
 onBeforeUnmount(() => {
@@ -407,7 +415,20 @@ async function closeSession(): Promise<void> {
       <button class="banner__x" @click="notice = null">×</button>
     </div>
 
-    <button v-if="sessionId" class="end-btn" type="button" @click="closeSession">结束面试</button>
+    <div class="hud">
+      <span v-if="effective?.scenario_name" class="hud__item">
+        {{ effective.scenario_name }} v{{ effective.scenario_version }}
+      </span>
+      <span v-if="effective" class="hud__item tnum">共 {{ effective.question_count }} 题</span>
+      <span
+        class="hud__item"
+        :class="{ 'hud__item--off': effective && !effective.scoring_enabled }"
+      >
+        {{ effective?.scoring_enabled ? '本轮评分开启' : '本轮不评分' }}
+      </span>
+      <span class="hud__gap" />
+      <button v-if="sessionId" class="end-btn" type="button" @click="closeSession">结束面试</button>
+    </div>
 
     <ChatStream :messages="messages" :thinking="state === 'thinking'" />
 
@@ -437,6 +458,33 @@ async function closeSession(): Promise<void> {
   background: var(--surface-2);
 }
 
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--stroke-1);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.hud__item {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--chip);
+}
+.hud__item--off {
+  color: var(--warn);
+}
+.hud__gap {
+  flex: 1 1 auto;
+}
+.end-btn {
+  padding: 4px 10px;
+  border-radius: var(--r-chip);
+  background: var(--danger-dim);
+  color: var(--danger);
+  font-size: 11.5px;
+}
 .panel {
   flex: 1 1 auto;
   display: flex;

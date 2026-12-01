@@ -27,6 +27,8 @@ export const activeSessionId = ref<string | null>(null)
 
 export const activeSessionTitle = ref<string>('')
 
+export const activeSessionScoring = ref(false)
+
 export function navigate(key: NavView): void {
   if (key === 'interview' && !activeSessionId.value) {
     openWorkspaces()
@@ -61,9 +63,10 @@ export function closeReport(): void {
   view.value = openWorkspaceId.value ? 'workspace' : 'records'
 }
 
-export function openInterview(sessionId: string, title: string): void {
+export function openInterview(sessionId: string, title: string, scoringEnabled: boolean): void {
   activeSessionId.value = sessionId
   activeSessionTitle.value = title
+  activeSessionScoring.value = scoringEnabled
   view.value = 'interview'
 }
 

@@ -15,11 +15,12 @@ export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing
 
 export type { Preset } from '../../shared/engine'
 
-export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
+export type { FollowupLevel }
 
 export type AnswerSource = 'voice' | 'text'
 
-import type { DimensionScore, Preset } from '../../shared/engine'
+import type { DimensionScore, FollowupLevel, Preset } from '../../shared/engine'
+import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
 export type { Dimension, DimensionScore, Evidence, EvidenceSource } from '../../shared/engine'
 
 export interface Turn {
@@ -50,6 +51,10 @@ export interface TurnScore {
 export interface SessionSnapshot {
   sessionId: string
   profileId: string
+  workspaceId: string
+  scenarioId: string | null
+  scenarioSnapshot: ScenarioSnapshot | null
+  effectiveConfig: EffectiveConfig
   state: SessionState
   phase: Phase
   preset: Preset

@@ -196,3 +196,103 @@ def test_list_rejects_non_string_workspace(db: str) -> None:
     res = call(db, "session.list", {"limit": 10, "workspaceId": 123})
     assert res["ok"] is False
     assert res["error"]["code"] == "BAD_PARAMS"
+
+
+def test_session_persists_scenario_snapshot_and_effective_config(db: str) -> None:
+    conn = connect(db)
+    try:
+        conn.execute(
+            "INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('w1','空间',?,?)",
+            (TS, TS),
+        )
+        conn.execute(
+            "INSERT INTO workspaces (id, name, status, created_at, updated_at) "
+            "VALUES ('w1','空间','active',?,?)",
+            (TS, TS),
+        )
+        conn.execute(
+            "INSERT INTO scenarios (id, name, version, config_json, created_at, updated_at) "
+            "VALUES ('sc-1','后端','1.0.0','{}',?,?)",
+            (TS, TS),
+        )
+    finally:
+        conn.close()
+
+    call(
+        db,
+        "session.save",
+        {
+            "session": {
+                "id": "s-snap",
+                "profileId": "w1",
+                "workspaceId": "w1",
+                "scenarioId": "sc-1",
+                "scenarioSnapshot": {
+                    "id": "sc-1",
+                    "name": "后端",
+                    "version": "1.0.0",
+                    "config": {"interview_config": {"question_count": 6}},
+                    "capturedAt": TS,
+                },
+                "effectiveConfig": {
+                    "preset": "quick",
+                    "followup": "standard",
+                    "question_count": 6,
+                    "duration_minutes": 12,
+                    "follow_up_depth": 1,
+                    "follow_up_rules": [],
+                    "scoring_enabled": True,
+                },
+                "preset": "quick",
+                "followupLevel": "standard",
+                "state": "created",
+                "phase": "intro",
+                "plannedTurns": 6,
+                "turns": [],
+                "scores": [],
+            }
+        },
+    )
+
+    got = call(db, "session.get", {"sessionId": "s-snap"})
+    assert got["ok"], got
+    session = got["data"]["session"]
+    assert session["workspaceId"] == "w1"
+    assert session["scenarioId"] == "sc-1"
+    assert session["scenarioSnapshot"]["version"] == "1.0.0"
+    assert session["effectiveConfig"]["question_count"] == 6
+    assert session["effectiveConfig"]["scoring_enabled"] is True
+
+
+def test_session_without_snapshot_reads_back_as_null(db: str) -> None:
+    conn = connect(db)
+    try:
+        conn.execute(
+            "INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('w2','空间',?,?)",
+            (TS, TS),
+        )
+    finally:
+        conn.close()
+
+    call(
+        db,
+        "session.save",
+        {
+            "session": {
+                "id": "s-legacy",
+                "profileId": "w2",
+                "preset": "quick",
+                "followupLevel": "standard",
+                "state": "created",
+                "phase": "intro",
+                "plannedTurns": 8,
+                "turns": [],
+                "scores": [],
+            }
+        },
+    )
+
+    got = call(db, "session.get", {"sessionId": "s-legacy"})
+    session = got["data"]["session"]
+    assert session["scenarioSnapshot"] is None
+    assert session["effectiveConfig"] is None

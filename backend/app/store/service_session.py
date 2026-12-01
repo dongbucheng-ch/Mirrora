@@ -107,6 +107,7 @@ SESSION_COLUMNS = {
     "id": "id",
     "profile_id": "profileId",
     "workspace_id": "workspaceId",
+    "scenario_id": "scenarioId",
     "state": "state",
     "phase": "phase",
     "preset": "preset",
@@ -121,8 +122,21 @@ SESSION_COLUMNS = {
 def _session_dict(row) -> dict:
     out = pick(row, SESSION_COLUMNS)
     out.setdefault("workspaceId", None)
+    out.setdefault("scenarioId", None)
     out.setdefault("updatedAt", row["created_at"])
+    out["scenarioSnapshot"] = _load_json(row["scenario_snapshot"])
+    out["effectiveConfig"] = _load_json(row["effective_config"])
     return out
+
+
+def _load_json(raw) -> dict | None:
+    if raw is None:
+        return None
+    try:
+        value = json.loads(raw)
+    except (TypeError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
 
 
 def get_session(cfg: RuntimeConfig, session_id: str) -> dict:

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { Result, SessionEventPayload } from '../shared/ipc'
+import type { EffectiveConfig } from '../shared/interview-config'
 export type { SessionEventPayload } from '../shared/ipc'
 import type {
   DimensionScore,
@@ -230,11 +231,13 @@ export const api = {
   },
 
   sessionStart(input: {
-    profileId: string
+    workspaceId: string
+    scenarioId: string | null
+    scoringEnabled: boolean
     preset: 'quick' | 'standard'
     followupLevel: 'gentle' | 'standard' | 'pressure'
     withVoice: boolean
-  }): Promise<Result<{ sessionId: string }>> {
+  }): Promise<Result<{ sessionId: string; effectiveConfig: EffectiveConfig }>> {
     return ipcRenderer.invoke('session:start', input)
   },
 

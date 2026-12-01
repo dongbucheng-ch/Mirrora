@@ -1,3 +1,4 @@
+import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
 import {
   type Phase,
   type SessionState,
@@ -6,25 +7,32 @@ import {
   type SessionSnapshot,
   type Turn
 } from './types'
-import { decideFollowup, isQuotaFull, nextPhase, plannedTurnsOf } from './planner'
+import { decideFollowup, isQuotaFull, nextPhase } from './planner'
 import { getInterviewFlags } from './flags'
 
 export function createSnapshot(args: {
   sessionId: string
-  profileId: string
+  workspaceId: string
+  scenarioId: string | null
+  scenarioSnapshot: ScenarioSnapshot | null
+  effectiveConfig: EffectiveConfig
   preset: 'quick' | 'standard'
   followupLevel: 'gentle' | 'standard' | 'pressure'
   withVoice: boolean
 }): SessionSnapshot {
   return {
     sessionId: args.sessionId,
-    profileId: args.profileId,
+    profileId: args.workspaceId,
+    workspaceId: args.workspaceId,
+    scenarioId: args.scenarioId,
+    scenarioSnapshot: args.scenarioSnapshot,
+    effectiveConfig: args.effectiveConfig,
     state: 'created',
     phase: 'intro',
     preset: args.preset,
     followupLevel: args.followupLevel,
     withVoice: args.withVoice,
-    plannedTurns: plannedTurnsOf(args.preset),
+    plannedTurns: args.effectiveConfig.question_count,
     turns: [],
     currentTurnId: null,
     scores: [],

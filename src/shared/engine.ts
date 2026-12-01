@@ -38,6 +38,8 @@ export interface EngineRequest<P = Record<string, unknown>> {
 
 export type Preset = 'quick' | 'standard'
 
+export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
+
 export type DocKind = 'jd' | 'resume' | 'qa'
 
 export type DocStatus = 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'
@@ -349,6 +351,8 @@ export interface SessionPersist {
   profileId: string
   workspaceId?: string | null
   scenarioId?: string | null
+  scenarioSnapshot?: unknown
+  effectiveConfig?: unknown
   preset: 'quick' | 'standard'
   followupLevel: 'gentle' | 'standard' | 'pressure'
   state: string

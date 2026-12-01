@@ -3,12 +3,25 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createSnapshot, reduce } from '../../src/main/interview/machine'
 import type { SessionSnapshot, SessionState, Turn } from '../../src/main/interview/types'
+import { resolveEffectiveConfig } from '../../src/shared/interview-config'
+
+function config(preset: 'quick' | 'standard'): ReturnType<typeof resolveEffectiveConfig> {
+  return resolveEffectiveConfig({
+    scenario: null,
+    preset,
+    followup: 'standard',
+    scoringEnabled: false
+  })
+}
 
 function snap(over: Partial<SessionSnapshot> = {}): SessionSnapshot {
   return {
     ...createSnapshot({
       sessionId: 's1',
-      profileId: 'p1',
+      workspaceId: 'p1',
+      scenarioId: null,
+      scenarioSnapshot: null,
+      effectiveConfig: config('quick'),
       preset: 'quick',
       followupLevel: 'standard',
       withVoice: true

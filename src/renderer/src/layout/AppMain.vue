@@ -18,7 +18,8 @@ import {
   openWorkspaceId,
   reportSessionId,
   activeSessionId,
-  activeSessionTitle
+  activeSessionTitle,
+  activeSessionScoring
 } from '../router'
 import { workspaceById } from '../stores/workspaces'
 import { settings } from '../stores/settings'
@@ -44,9 +45,12 @@ const pageProps = computed<Record<string, unknown>>(() => {
     return { workspaceId: openWorkspaceId.value }
   }
   if (view.value === 'interview' && workspaceById(openWorkspaceId.value)) {
+    const workspace = workspaceById(openWorkspaceId.value)
     return {
       workspaceId: openWorkspaceId.value,
       workspaceName: activeSessionTitle.value,
+      scenarioId: workspace?.scenarioId ?? null,
+      scoringEnabled: activeSessionScoring.value,
       preset: settings.general.preset
     }
   }
@@ -73,8 +77,8 @@ function onBoundaryReset(): void {
   openWorkspaces()
 }
 
-function onStart(workspaceId: string, name: string): void {
-  openInterview(workspaceId, name)
+function onStart(workspaceId: string, name: string, scoringEnabled: boolean): void {
+  openInterview(workspaceId, name, scoringEnabled)
 }
 
 function onFinishInterview(): void {

@@ -8,6 +8,7 @@ import { getInterviewFlags } from './flags'
 import { generateFollowup } from './questions'
 import { scoreOneTurn } from './scorer'
 import { buildTurn } from './turn-builder'
+import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
 import type {
   DimensionScore,
   Phase,
@@ -121,6 +122,10 @@ export interface PersistDeps {
 export interface SessionPersistPayload {
   id: string
   profileId: string
+  workspaceId: string
+  scenarioId: string | null
+  scenarioSnapshot: ScenarioSnapshot | null
+  effectiveConfig: EffectiveConfig
   preset: 'quick' | 'standard'
   followupLevel: 'gentle' | 'standard' | 'pressure'
   state: string
@@ -181,6 +186,10 @@ function toPersistPayload(state: RunnerState): SessionPersistPayload {
   return {
     id: snap.sessionId,
     profileId: snap.profileId,
+    workspaceId: snap.workspaceId,
+    scenarioId: snap.scenarioId,
+    scenarioSnapshot: snap.scenarioSnapshot,
+    effectiveConfig: snap.effectiveConfig,
     preset: snap.preset,
     followupLevel: snap.followupLevel,
     state: snap.state,
@@ -226,7 +235,10 @@ export async function flushPersistence(): Promise<void> {
 
 export function startSession(args: {
   deps: RunnerDeps
-  profileId: string
+  workspaceId: string
+  scenarioId: string | null
+  scenarioSnapshot: ScenarioSnapshot | null
+  effectiveConfig: EffectiveConfig
   preset: 'quick' | 'standard'
   followupLevel: 'gentle' | 'standard' | 'pressure'
   withVoice: boolean
@@ -235,7 +247,10 @@ export function startSession(args: {
 
   const snapshot = createSnapshot({
     sessionId,
-    profileId: args.profileId,
+    workspaceId: args.workspaceId,
+    scenarioId: args.scenarioId,
+    scenarioSnapshot: args.scenarioSnapshot,
+    effectiveConfig: args.effectiveConfig,
     preset: args.preset,
     followupLevel: args.followupLevel,
     withVoice: args.withVoice
@@ -306,6 +321,17 @@ export function dispatch(sessionId: string, action: SessionAction): SessionSnaps
   }
 
   return next
+}
+
+export function activeSessionId(): string | null {
+  for (const [id, state] of runners) {
+    if (!isTerminalState(state.snapshot.state)) return id
+  }
+  return null
+}
+
+function isTerminalState(state: string): boolean {
+  return state === 'finished' || state === 'closed' || state === 'interrupted' || state === 'failed'
 }
 
 export function getSnapshot(sessionId: string): SessionSnapshot | null {
