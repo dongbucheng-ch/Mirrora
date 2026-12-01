@@ -4,6 +4,7 @@ import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 const props = defineProps<{
   modelValue: string
   options: { value: string; label: string }[]
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
@@ -15,6 +16,7 @@ const current = computed(
 )
 
 function pick(v: string): void {
+  if (props.disabled) return
   emit('update:modelValue', v)
   open.value = false
 }
@@ -28,8 +30,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <div ref="root" class="sel">
-    <button class="sel__btn tap" :class="{ 'sel__btn--open': open }" @click="open = !open">
+  <div ref="root" class="sel" :class="{ 'sel--disabled': disabled }">
+    <button
+      class="sel__btn tap"
+      :class="{ 'sel__btn--open': open }"
+      :disabled="disabled"
+      @click="open = !disabled && !open"
+    >
       <span class="sel__label">{{ current }}</span>
       <svg class="sel__chev" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
         <path
@@ -75,6 +82,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </template>
 
 <style scoped>
+.sel--disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .sel {
   position: relative;
   flex: 0 0 auto;
@@ -123,11 +135,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   padding: 5px;
   list-style: none;
   border-radius: var(--r-block);
-  background: rgba(44, 44, 46, 0.96);
+  background: var(--overlay-strong);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--stroke-2);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--pop-shadow-strong);
 }
 
 .sel__item {
@@ -144,7 +156,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 }
 
 .sel__item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--chip-hover);
   color: var(--text-1);
 }
 

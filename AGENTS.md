@@ -300,6 +300,7 @@ npm run check:engine-contract                 # 改过引擎方法时必跑
 - 禁止未经评估引入新依赖。
 - 禁止把调试输出写进 Python 的 stdout。
 - 禁止修改 `theme.css` 之外的定义品牌色；唯一强调色是 `--accent`。
+- 渲染层（`styles/theme.css` 除外）禁止出现硬编码颜色，必须使用设计令牌；`tests/unit/design-tokens.test.ts` 强制。
 
 ## 容易踩的坑
 

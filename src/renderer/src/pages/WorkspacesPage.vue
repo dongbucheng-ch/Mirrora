@@ -156,7 +156,7 @@ h1 {
   gap: 8px;
 }
 .danger {
-  color: var(--danger, #e5534b);
+  color: var(--danger);
 }
 .write-msg {
   font-size: 12px;

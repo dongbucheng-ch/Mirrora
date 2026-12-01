@@ -6,10 +6,12 @@ const props = defineProps<{
   step?: number
   suffix?: string
   format?: (v: number) => string
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: number): void }>()
 
 function onInput(e: Event): void {
+  if (props.disabled) return
   emit('update:modelValue', Number((e.target as HTMLInputElement).value))
 }
 
@@ -27,9 +29,10 @@ function display(): string {
 </script>
 
 <template>
-  <div class="slider">
+  <div class="slider" :class="{ 'slider--disabled': disabled }">
     <input
       class="slider__input"
+      :disabled="disabled"
       type="range"
       :min="min ?? 0"
       :max="max ?? 1"
@@ -43,6 +46,11 @@ function display(): string {
 </template>
 
 <style scoped>
+.slider--disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .slider {
   display: flex;
   align-items: center;
@@ -60,8 +68,8 @@ function display(): string {
     to right,
     var(--accent) 0%,
     var(--accent) var(--pct),
-    rgba(255, 255, 255, 0.14) var(--pct),
-    rgba(255, 255, 255, 0.14) 100%
+    var(--track) var(--pct),
+    var(--track) 100%
   );
   outline: none;
   cursor: pointer;
@@ -73,8 +81,8 @@ function display(): string {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: var(--control-knob);
+  box-shadow: var(--knob-shadow-lg);
   transition: transform 0.16s var(--ease);
 }
 

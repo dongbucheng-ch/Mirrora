@@ -734,3 +734,40 @@ npm run verify → 0（254 用例 / 28 方法 / pytest 85.75%）
 ```text
 npm run verify → 0（266 用例 / 28 方法 / pytest 85.75%）
 ```
+
+## 二十六、Execute ticket 22 实施记录（2026-12-01）
+
+- Ticket：`22 设计令牌收敛与基础组件状态补齐`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `styles/theme.css` | 新增 14 个语义令牌（强调色深浅档、成功/危险档、控件轨道与旋钮、遮罩档、阴影档），深浅两套 |
+| 12 个组件与页面 | 31 处硬编码颜色替换为令牌 |
+| `ui/Select.vue` | 新增 `disabled` 属性与样式 |
+| `ui/Slider.vue` | 新增 `disabled` 属性与样式 |
+| `ui/SettingRow.vue` | 新增 `error` 属性；错误时标题与说明用危险色 |
+| `ui/Toggle.vue` | 旋钮阴影改用令牌 |
+| `tests/unit/design-tokens.test.ts`（新） | 4 个守护用例 |
+| `AGENTS.md` | 补充「渲染层禁止硬编码颜色」规则 |
+
+### 守护测试
+
+| 用例 | 作用 |
+|---|---|
+| 无硬编码颜色 | 遍历渲染层所有 `.vue/.css/.ts`，`theme.css` 外出现 `#hex` 或 `rgb()` 即失败 |
+| 两侧主题令牌齐全 | 深色定义的令牌必须在浅色也有（圆角/缓动/尺寸等共享值除外） |
+| 唯一强调色 | 文件内只允许两处 `--accent` 定义（深浅各一） |
+| 语义令牌存在 | `--danger`/`--danger-dim`/`--ok`/`--warn` 必须齐全 |
+
+### 过程中发现的问题
+
+`--danger-dim` 在我批量替换时被覆盖丢失，而 `AsyncState.vue` 正在使用它——守护测试立刻捕获。同时发现 `--danger-dim` 与 `--danger-soft` 值相同、语义重复，合并为一个。
+
+### 验证
+
+```text
+npm run verify → 0（270 用例 / 28 方法 / pytest 85.75%）
+硬编码颜色：31 → 0
+```

@@ -218,7 +218,7 @@ const segments = computed(() => {
 }
 
 .hl {
-  background: rgba(74, 158, 255, 0.18);
+  background: var(--accent-soft);
   color: var(--accent-hi);
   border-radius: 4px;
   padding: 1px 2px;

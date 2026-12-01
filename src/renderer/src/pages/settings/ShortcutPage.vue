@@ -87,7 +87,7 @@ function restore(section: 'all' | 'group', key?: string): void {
   margin-bottom: 20px;
   padding: 11px 13px;
   border-radius: var(--r-block);
-  background: rgba(74, 158, 255, 0.08);
+  background: var(--accent-faint);
   border: 1px solid var(--accent-line);
   color: var(--text-2);
   font-size: 12px;
@@ -108,7 +108,7 @@ function restore(section: 'all' | 'group', key?: string): void {
   height: 17px;
   padding: 0 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--chip-hover);
   font-family: inherit;
   font-size: 11px;
   color: var(--text-1);

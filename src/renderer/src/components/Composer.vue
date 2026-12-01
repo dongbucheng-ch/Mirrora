@@ -76,8 +76,8 @@ function up(): void {
   background: var(--bg-panel);
   border: 1px solid var(--stroke-2);
   box-shadow:
-    0 -1px 0 rgba(255, 255, 255, 0.03) inset,
-    0 12px 32px rgba(0, 0, 0, 0.4);
+    0 -1px 0 var(--inset-line) inset,
+    var(--panel-shadow-strong);
 }
 
 .ptt {
@@ -117,7 +117,7 @@ function up(): void {
 
 .ptt--locked {
   color: var(--text-3);
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--chip);
   border-color: transparent;
 }
 
@@ -127,14 +127,14 @@ function up(): void {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--control-knob);
   animation: pulse 1.1s var(--ease) infinite;
 }
 
 .ptt__wave {
   width: 56%;
   max-width: 320px;
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .ptt__time {
@@ -148,7 +148,7 @@ function up(): void {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  border: 1.6px solid rgba(255, 255, 255, 0.18);
+  border: 1.6px solid var(--input-line);
   border-top-color: var(--text-3);
   animation: spin 0.9s linear infinite;
 }

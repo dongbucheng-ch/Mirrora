@@ -121,7 +121,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
   height: 19px;
   padding: 0 5px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--chip-hover);
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-1);

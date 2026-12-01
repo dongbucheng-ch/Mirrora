@@ -4,14 +4,16 @@ defineProps<{
   desc?: string
   block?: boolean
   danger?: boolean
+  error?: string
 }>()
 </script>
 
 <template>
-  <div class="row" :class="{ 'row--block': block, 'row--danger': danger }">
+  <div class="row" :class="{ 'row--block': block, 'row--danger': danger, 'row--error': error }">
     <div class="row__text">
       <span class="row__title">{{ title }}</span>
-      <span v-if="desc" class="row__desc">{{ desc }}</span>
+      <span v-if="error" class="row__error">{{ error }}</span>
+      <span v-else-if="desc" class="row__desc">{{ desc }}</span>
     </div>
     <div class="row__ctl">
       <slot />
@@ -20,6 +22,14 @@ defineProps<{
 </template>
 
 <style scoped>
+.row--error .row__title {
+  color: var(--danger);
+}
+.row__error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -32,7 +42,7 @@ defineProps<{
 }
 
 .row:hover {
-  background: rgba(255, 255, 255, 0.028);
+  background: var(--row-tint);
 }
 
 .row--block {

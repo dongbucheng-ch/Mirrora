@@ -121,9 +121,9 @@ defineExpose({ toBottom })
   border-radius: 4px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.055) 0%,
-    rgba(255, 255, 255, 0.11) 50%,
-    rgba(255, 255, 255, 0.055) 100%
+    var(--highlight-wash) 0%,
+    var(--highlight-wash-hi) 50%,
+    var(--highlight-wash) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s var(--ease) infinite;

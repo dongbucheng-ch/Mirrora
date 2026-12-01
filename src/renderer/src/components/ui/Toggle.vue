@@ -27,7 +27,7 @@ function toggle(): void {
   width: 40px;
   height: 24px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--track);
   transition: background-color 0.24s var(--ease);
 }
 
@@ -46,8 +46,8 @@ function toggle(): void {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  background: var(--control-knob);
+  box-shadow: var(--knob-shadow);
   transition: transform 0.26s var(--ease);
 }
 

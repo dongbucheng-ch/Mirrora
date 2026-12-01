@@ -160,13 +160,13 @@ onMounted(() => void loadProfiles())
 }
 
 .kb__badge[data-kind='jd'] {
-  background: rgba(74, 158, 255, 0.15);
+  background: var(--accent-dim);
   color: var(--accent-hi);
 }
 
 .kb__badge[data-kind='qa'] {
-  background: rgba(52, 199, 89, 0.14);
-  color: #4ad66d;
+  background: var(--ok-dim);
+  color: var(--ok-text);
 }
 
 .kb__name {
@@ -202,7 +202,7 @@ onMounted(() => void loadProfiles())
 }
 
 .kb__del:hover {
-  background: rgba(255, 69, 58, 0.14);
+  background: var(--danger-dim);
   color: var(--danger);
 }
 

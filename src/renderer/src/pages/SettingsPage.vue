@@ -125,7 +125,7 @@ function cancel(): void {
   flex-direction: column;
   padding: 0 8px 10px;
   border-right: 1px solid var(--stroke-1);
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--scrim-soft);
 }
 
 .side__head {
@@ -261,7 +261,7 @@ function cancel(): void {
   gap: 8px;
   padding: 10px 22px;
   border-top: 1px solid var(--stroke-1);
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--scrim-faint);
 }
 
 .foot__dirty,
