@@ -1,6 +1,12 @@
 import type { LlmConfig } from '../llm/deepseek'
 import { chat, chatStream, parseJson } from '../llm/deepseek'
-import { PHASE_LABEL, planFollowup, planQuestion, type PromptChunk } from '../llm/prompts'
+import {
+  PHASE_LABEL,
+  planFollowup,
+  planQuestion,
+  type PromptChunk,
+  type ScenarioBriefing
+} from '../llm/prompts'
 import type { Phase, Turn } from './types'
 
 interface PlanQuestionResult {
@@ -133,13 +139,15 @@ export async function generateQuestionOutcome(args: {
   turn: Turn
   plannedTurns: number
   level: 'gentle' | 'standard' | 'pressure'
+  briefing?: ScenarioBriefing
   onQuestionText?: (delta: string, full: string) => void
   signal?: AbortSignal
 }): Promise<QuestionOutcome> {
   const prompt = planQuestion({
     phase: args.phase,
     chunks: args.chunks,
-    historyQuestions: args.historyQuestions
+    historyQuestions: args.historyQuestions,
+    briefing: args.briefing
   })
 
   const { systemInterviewer } = await import('../llm/prompts')
@@ -147,7 +155,8 @@ export async function generateQuestionOutcome(args: {
     phase: args.phase,
     turnIdx: args.turn.idx,
     plannedTurns: args.plannedTurns,
-    level: args.level
+    level: args.level,
+    briefing: args.briefing
   })
 
   try {
@@ -233,6 +242,7 @@ export async function generateFollowup(args: {
   reason: string
   hint: string
   plannedTurns: number
+  briefing?: ScenarioBriefing
 }): Promise<string | null> {
   const prompt = planFollowup({ turn: args.turn, reason: args.reason, hint: args.hint })
 
@@ -241,7 +251,8 @@ export async function generateFollowup(args: {
     phase: args.turn.phase,
     turnIdx: args.turn.idx,
     plannedTurns: args.plannedTurns,
-    level: 'standard'
+    level: 'standard',
+    briefing: args.briefing
   })
 
   try {

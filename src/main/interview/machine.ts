@@ -8,6 +8,7 @@ import {
   type Turn
 } from './types'
 import { decideFollowup, isQuotaFull, nextPhase } from './planner'
+import { deriveQuota } from './phase-quota'
 import { getInterviewFlags } from './flags'
 
 export function createSnapshot(args: {
@@ -19,6 +20,7 @@ export function createSnapshot(args: {
   preset: 'quick' | 'standard'
   followupLevel: 'gentle' | 'standard' | 'pressure'
   withVoice: boolean
+  focusPhases?: Phase[]
 }): SessionSnapshot {
   return {
     sessionId: args.sessionId,
@@ -33,6 +35,7 @@ export function createSnapshot(args: {
     followupLevel: args.followupLevel,
     withVoice: args.withVoice,
     plannedTurns: args.effectiveConfig.question_count,
+    phaseQuota: deriveQuota(args.effectiveConfig.question_count, args.focusPhases),
     turns: [],
     currentTurnId: null,
     scores: [],
@@ -333,7 +336,7 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
   }
 
   if (!getInterviewFlags().followupEnabled) {
-    const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
+    const phase = nextPhase(snapshot.phaseQuota, snapshot.phaseUsed)
     return {
       next: { ...snapshot, state: 'asking', phase },
       effects: [{ kind: 'nextTurn', phase }]
@@ -344,6 +347,7 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
     turn,
     score: null,
     level: snapshot.followupLevel,
+    maxDepth: snapshot.effectiveConfig.follow_up_depth,
     consecutiveFollowups: snapshot.consecutiveFollowups
   })
 
@@ -368,7 +372,7 @@ function decideWithoutScore(snapshot: SessionSnapshot, turn: Turn): ReduceResult
     }
   }
 
-  const phase = nextPhase(snapshot.preset, snapshot.phaseUsed)
+  const phase = nextPhase(snapshot.phaseQuota, snapshot.phaseUsed)
   return {
     next: { ...snapshot, state: 'asking', phase },
     effects: [{ kind: 'nextTurn', phase }]

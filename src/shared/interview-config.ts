@@ -1,4 +1,4 @@
-import type { FollowupLevel, Preset } from './engine'
+import type { FollowupLevel, Phase, Preset } from './engine'
 
 export interface ScenarioInterviewConfig {
   question_count?: number
@@ -101,4 +101,47 @@ export function resolveEffectiveConfig(args: {
     scenario_name: args.scenario?.name ?? null,
     scenario_version: args.scenario?.version ?? null
   }
+}
+
+export interface ScenarioTeaching {
+  objectives: string[]
+  dimensions: string[]
+  difficulties: string[]
+  focusPhases: Phase[]
+}
+
+const FOCUS_PHASE_BY_KEYWORD: { key: string; phase: Phase }[] = [
+  { key: '简历', phase: 'resume_deep' },
+  { key: '项目', phase: 'resume_deep' },
+  { key: '技术', phase: 'jd_skill' },
+  { key: '岗位', phase: 'jd_skill' },
+  { key: '协作', phase: 'behavior' },
+  { key: '沟通', phase: 'behavior' }
+]
+
+export function readScenarioTeaching(snapshot: ScenarioSnapshot | null): ScenarioTeaching {
+  if (!snapshot) return { objectives: [], dimensions: [], difficulties: [], focusPhases: [] }
+  const objectives = stringList(snapshot.config['objectives'])
+  const dimensions = stringList(snapshot.config['dimensions'])
+  const difficulties = stringList(snapshot.config['difficulties'])
+  const focusPhases = new Set<Phase>()
+  for (const text of [...objectives, ...stringList(snapshot.config['focus'])]) {
+    for (const rule of FOCUS_PHASE_BY_KEYWORD) {
+      if (text.includes(rule.key)) focusPhases.add(rule.phase)
+    }
+  }
+  return {
+    objectives,
+    dimensions,
+    difficulties: difficulties.length > 0 ? difficulties : ['easy', 'medium', 'hard'],
+    focusPhases: [...focusPhases]
+  }
+}
+
+export function effectiveConfigLabel(config: EffectiveConfig): string {
+  const scenario = config.scenario_name
+    ? `${config.scenario_name} v${config.scenario_version ?? ''}`.trim()
+    : '未绑定场景'
+  const scoring = config.scoring_enabled ? '评分开启' : '不评分'
+  return `${scenario} · ${config.question_count} 题 · ${config.duration_minutes} 分钟 · 追问深度 ${config.follow_up_depth} · ${scoring}`
 }

@@ -1,21 +1,16 @@
-import type { FollowupLevel, Phase, Preset, Turn, TurnScore } from './types'
-
-export const SEGMENT_QUOTA: Record<Preset, Record<Phase, number>> = {
-  quick: { intro: 1, resume_deep: 3, jd_skill: 2, behavior: 1, closing: 1 },
-  standard: { intro: 1, resume_deep: 5, jd_skill: 5, behavior: 3, closing: 1 }
-}
+import type { FollowupLevel, Phase, Turn, TurnScore } from './types'
+import { PHASE_ORDER, type PhaseQuota } from './phase-quota'
 
 export const FOLLOWUP_POLICY: Record<
   FollowupLevel,
   {
-    maxDepth: number
     minScoreToSkipFollow: number
     triggerOnVague: boolean
   }
 > = {
-  gentle: { maxDepth: 0, minScoreToSkipFollow: 0, triggerOnVague: false },
-  standard: { maxDepth: 1, minScoreToSkipFollow: 3.5, triggerOnVague: true },
-  pressure: { maxDepth: 3, minScoreToSkipFollow: 5.0, triggerOnVague: true }
+  gentle: { minScoreToSkipFollow: 0, triggerOnVague: false },
+  standard: { minScoreToSkipFollow: 3.5, triggerOnVague: true },
+  pressure: { minScoreToSkipFollow: 5.0, triggerOnVague: true }
 }
 
 const VAGUE_PATTERNS = [
@@ -36,19 +31,11 @@ const METRIC_PATTERN = /\d+(?:\.\d+)?\s*(?:%|ms|s|万|亿|倍|qps|tps|次)/i
 
 const BASELINE_PATTERN = /(?:从|由).{1,12}(?:到|至|降|升|提升|下降)|相比|对比|基线|之前是/
 
-export function nextPhase(preset: Preset, phaseUsed: Record<Phase, number>): Phase {
-  const quota = SEGMENT_QUOTA[preset]
-  const order: Phase[] = ['intro', 'resume_deep', 'jd_skill', 'behavior', 'closing']
-
-  for (const p of order) {
-    if ((phaseUsed[p] ?? 0) < quota[p]) return p
+export function nextPhase(quota: PhaseQuota, phaseUsed: Record<Phase, number>): Phase {
+  for (const phase of PHASE_ORDER) {
+    if ((phaseUsed[phase] ?? 0) < quota[phase]) return phase
   }
   return 'closing'
-}
-
-export function plannedTurnsOf(preset: Preset): number {
-  const q = SEGMENT_QUOTA[preset]
-  return Object.values(q).reduce((a, b) => a + b, 0)
 }
 
 function averageScore(score: TurnScore): number {
@@ -75,12 +62,13 @@ export function decideFollowup(args: {
   turn: Turn
   score: TurnScore | null
   level: FollowupLevel
+  maxDepth: number
   consecutiveFollowups: number
 }): FollowupDecision {
-  const { turn, score, level, consecutiveFollowups } = args
+  const { turn, score, level, consecutiveFollowups, maxDepth } = args
   const policy = FOLLOWUP_POLICY[level]
 
-  if (turn.followupDepth >= policy.maxDepth) {
+  if (turn.followupDepth >= maxDepth) {
     return { shouldFollowup: false, reason: 'maxDepth', hint: '' }
   }
 

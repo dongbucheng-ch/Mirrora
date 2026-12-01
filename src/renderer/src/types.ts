@@ -1,6 +1,6 @@
 export type Role = 'interviewer' | 'candidate'
 
-export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
+export type { Phase }
 
 export type InterviewerState = 'idle' | 'thinking' | 'speaking' | 'listening' | 'transcribing'
 
@@ -38,7 +38,7 @@ export type ThemeMode = 'dark' | 'light'
 export type ProviderId = 'deepseek' | 'openai' | 'anthropic' | 'ollama' | 'custom'
 export type ThinkingLevel = 'disabled' | 'low' | 'high' | 'max'
 export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
-import type { DocKind, Preset } from '../../shared/engine'
+import type { DocKind, Phase, Preset } from '../../shared/engine'
 
 export type { Preset } from '../../shared/engine'
 

@@ -40,6 +40,8 @@ export type Preset = 'quick' | 'standard'
 
 export type FollowupLevel = 'gentle' | 'standard' | 'pressure'
 
+export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
+
 export type DocKind = 'jd' | 'resume' | 'qa'
 
 export type DocStatus = 'pending' | 'parsing' | 'chunking' | 'indexing' | 'ready' | 'failed'

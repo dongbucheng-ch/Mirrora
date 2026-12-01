@@ -11,7 +11,7 @@ export type SessionState =
   | 'failed'
   | 'error'
 
-export type Phase = 'intro' | 'resume_deep' | 'jd_skill' | 'behavior' | 'closing'
+export type { Phase }
 
 export type { Preset } from '../../shared/engine'
 
@@ -19,7 +19,7 @@ export type { FollowupLevel }
 
 export type AnswerSource = 'voice' | 'text'
 
-import type { DimensionScore, FollowupLevel, Preset } from '../../shared/engine'
+import type { DimensionScore, FollowupLevel, Phase, Preset } from '../../shared/engine'
 import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
 export type { Dimension, DimensionScore, Evidence, EvidenceSource } from '../../shared/engine'
 
@@ -63,6 +63,7 @@ export interface SessionSnapshot {
   generation?: number
 
   plannedTurns: number
+  phaseQuota: Record<Phase, number>
   turns: Turn[]
   currentTurnId: string | null
   scores: TurnScore[]

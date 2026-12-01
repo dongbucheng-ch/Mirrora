@@ -9,6 +9,8 @@ import { generateFollowup } from './questions'
 import { scoreOneTurn } from './scorer'
 import { buildTurn } from './turn-builder'
 import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
+import { readScenarioTeaching } from '../../shared/interview-config'
+import type { ScenarioBriefing } from '../llm/prompts'
 import type {
   DimensionScore,
   Phase,
@@ -245,6 +247,8 @@ export function startSession(args: {
 }): string {
   const sessionId = randomUUID()
 
+  const taught = readScenarioTeaching(args.scenarioSnapshot)
+
   const snapshot = createSnapshot({
     sessionId,
     workspaceId: args.workspaceId,
@@ -253,7 +257,8 @@ export function startSession(args: {
     effectiveConfig: args.effectiveConfig,
     preset: args.preset,
     followupLevel: args.followupLevel,
-    withVoice: args.withVoice
+    withVoice: args.withVoice,
+    focusPhases: taught.focusPhases
   })
 
   const flags = getInterviewFlags()
@@ -261,8 +266,8 @@ export function startSession(args: {
     ? new PlanningCoordinator(
         {
           questionCount: snapshot.plannedTurns,
-          difficulties: ['easy', 'medium', 'hard'],
-          dimensions: ['technical_depth', 'problem_solving', 'communication'],
+          difficulties: taught.difficulties,
+          dimensions: taught.dimensions,
           allowFollowUp: flags.followupEnabled,
           onNotice: (level, message) => args.deps.emit({ type: 'notice', level, message })
         },
@@ -470,7 +475,8 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
         turn: effect.turn,
         reason: effect.reason,
         hint: effect.hint,
-        plannedTurns: state.snapshot.plannedTurns
+        plannedTurns: state.snapshot.plannedTurns,
+        briefing: briefingOf(state)
       })
 
       if (!q) {
@@ -533,7 +539,20 @@ function turnInput(
     followupLevel: state.snapshot.followupLevel,
     plannedTurns: state.snapshot.plannedTurns,
     turns: state.snapshot.turns,
+    briefing: briefingOf(state),
     deps: state.deps
+  }
+}
+
+function briefingOf(state: RunnerState): ScenarioBriefing {
+  const config = state.snapshot.effectiveConfig
+  const taught = readScenarioTeaching(state.snapshot.scenarioSnapshot)
+  return {
+    scenarioName: config.scenario_name,
+    objectives: taught.objectives,
+    dimensions: taught.dimensions,
+    followUpRules: config.follow_up_rules,
+    followUpDepth: config.follow_up_depth
   }
 }
 

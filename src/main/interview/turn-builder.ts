@@ -2,6 +2,7 @@ import type { FollowupLevel, Phase, Turn } from './types'
 import type { LlmConfig } from '../llm/deepseek'
 import * as tts from '../voice/tts'
 import { createSentenceBuffer, generateQuestionOutcome } from './questions'
+import type { ScenarioBriefing } from '../llm/prompts'
 
 export interface TurnBuilderDeps {
   retrieve: (args: {
@@ -28,6 +29,7 @@ export interface TurnBuilderInput {
   followupLevel: FollowupLevel
   plannedTurns: number
   turns: Turn[]
+  briefing?: ScenarioBriefing
   deps: TurnBuilderDeps
 }
 
@@ -116,7 +118,8 @@ export async function buildTurn(input: TurnBuilderInput): Promise<BuiltTurn | nu
       skipped: false
     },
     plannedTurns: input.plannedTurns,
-    level: input.followupLevel
+    level: input.followupLevel,
+    briefing: input.briefing
   })
 
   const planned = outcome.question

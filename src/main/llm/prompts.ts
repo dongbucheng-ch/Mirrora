@@ -26,11 +26,38 @@ export const FOLLOWUP_INSTRUCTION: Record<string, string> = {
   lowScore: '回答偏离要点，换一个角度重问同一知识点，不要原样重复。'
 }
 
+export interface ScenarioBriefing {
+  scenarioName: string | null
+  objectives: string[]
+  dimensions: string[]
+  followUpRules: string[]
+  followUpDepth: number
+}
+
+export function scenarioBriefing(args: ScenarioBriefing): string {
+  const lines: string[] = []
+  if (args.scenarioName) lines.push(`场景：${args.scenarioName}`)
+  if (args.objectives.length > 0) {
+    lines.push('本场要考察的目标：')
+    for (const o of args.objectives) lines.push(`- ${o}`)
+  }
+  if (args.dimensions.length > 0) {
+    lines.push(`评分会看这些维度：${args.dimensions.join('、')}`)
+  }
+  if (args.followUpRules.length > 0) {
+    lines.push('追问策略：')
+    for (const r of args.followUpRules) lines.push(`- ${r}`)
+  }
+  lines.push(`本轮最多连续追问 ${args.followUpDepth} 层。`)
+  return lines.join('\n')
+}
+
 export function systemInterviewer(args: {
   phase: Phase
   turnIdx: number
   plannedTurns: number
   level: FollowupLevel
+  briefing?: ScenarioBriefing
 }): string {
   const levelHint =
     args.level === 'pressure'
@@ -39,7 +66,10 @@ export function systemInterviewer(args: {
         ? '这是练习场景，语气可以温和一些，不要连续追问。'
         : '保持真实面试的节奏与压力。'
 
-  return `你是一位资深技术面试官，正在对候选人进行一场 15 分钟的模拟面试。
+  const briefing = args.briefing ? `\n${scenarioBriefing(args.briefing)}\n` : ''
+
+  return `你是一位资深技术面试官，正在对候选人进行一场模拟面试。
+${briefing}
 
 规则：
 1. 你的问题必须来自 <ctx> 中的 JD、简历或题库，不得凭空编造岗位要求。
@@ -64,6 +94,7 @@ export function planQuestion(args: {
   phase: Phase
   chunks: PromptChunk[]
   historyQuestions: string[]
+  briefing?: ScenarioBriefing
 }): string {
   const ctx =
     args.chunks.length > 0
@@ -75,10 +106,12 @@ export function planQuestion(args: {
       ? args.historyQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')
       : '（这是第一题）'
 
+  const briefing = args.briefing ? `\n${scenarioBriefing(args.briefing)}\n` : ''
+
   return `<ctx>
 ${ctx}
 </ctx>
-
+${briefing}
 已问过的问题（不要重复，也不要换汤不换药）：
 ${history}
 
