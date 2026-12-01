@@ -47,8 +47,32 @@ export interface RunnerDeps {
   } | null>
 }
 
+function splitQuestion(text: string): string[] {
+  const parts = text
+    .split(/(?<=[。！？；\n])/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+  return parts.length > 0 ? parts : [text]
+}
+
 export type SessionEventOut =
   | { type: 'session:ready'; sessionId: string; plannedTurns: number; phase: Phase }
+  | {
+      type: 'question:streamStart'
+      turnId: string
+      idx: number
+      phase: Phase
+      generation: number
+      speaking: boolean
+    }
+  | {
+      type: 'question:delta'
+      turnId: string
+      idx: number
+      generation: number
+      seq: number
+      text: string
+    }
   | { type: 'session:closed'; sessionId: string }
   | { type: 'session:interrupted'; sessionId: string }
   | { type: 'phase:changed'; phase: Phase; label: string }
@@ -59,8 +83,15 @@ export type SessionEventOut =
       phase: Phase
       text: string
       speaking: boolean
+      generation?: number
     }
-  | { type: 'question:done'; turnId: string }
+  | {
+      type: 'question:done'
+      turnId: string
+      generation?: number
+      text?: string
+      status?: 'complete' | 'cancelled' | 'failed'
+    }
   | { type: 'tts:started'; turnId: string }
   | { type: 'tts:finished'; turnId: string }
   | { type: 'listening:on'; turnId: string }
@@ -288,17 +319,46 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
       state.deps.emit({ type: 'notice', level: effect.level, message: effect.message })
       return
 
-    case 'askQuestion':
+    case 'askQuestion': {
+      const turn = effect.turn
+      const generation = state.snapshot.generation ?? 1
+      const segments = splitQuestion(turn.question)
       state.deps.emit({
-        type: 'question:start',
-        turnId: effect.turn.id,
-        idx: effect.turn.idx,
-        phase: effect.turn.phase,
-        text: effect.turn.question,
+        type: 'question:streamStart',
+        turnId: turn.id,
+        idx: turn.idx,
+        phase: turn.phase,
+        generation,
         speaking: state.snapshot.withVoice
       })
-      state.deps.emit({ type: 'question:done', turnId: effect.turn.id })
+      segments.forEach((text, i) => {
+        state.deps.emit({
+          type: 'question:delta',
+          turnId: turn.id,
+          idx: turn.idx,
+          generation,
+          seq: i + 1,
+          text
+        })
+      })
+      state.deps.emit({
+        type: 'question:start',
+        turnId: turn.id,
+        idx: turn.idx,
+        phase: turn.phase,
+        text: turn.question,
+        speaking: state.snapshot.withVoice,
+        generation
+      })
+      state.deps.emit({
+        type: 'question:done',
+        turnId: turn.id,
+        generation,
+        text: turn.question,
+        status: 'complete'
+      })
       return
+    }
 
     case 'speak': {
       state.deps.emit({ type: 'tts:started', turnId: effect.turnId })

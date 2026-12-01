@@ -53,6 +53,7 @@ export interface SessionSnapshot {
   preset: Preset
   followupLevel: FollowupLevel
   withVoice: boolean
+  generation?: number
 
   plannedTurns: number
   turns: Turn[]

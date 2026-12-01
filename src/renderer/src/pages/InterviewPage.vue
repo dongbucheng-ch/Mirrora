@@ -83,7 +83,8 @@ function currentView(): SessionView {
     listening: listening.value,
     notice: notice.value,
     errorMsg: errorMsg.value,
-    nextMessageId: uid
+    nextMessageId: uid,
+    stream: null
   }
 }
 

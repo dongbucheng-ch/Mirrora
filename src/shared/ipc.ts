@@ -24,14 +24,37 @@ export type SessionEventPayload =
   | { type: 'session:ready'; sessionId: string; plannedTurns: number; phase: string }
   | { type: 'phase:changed'; phase: string; label: string }
   | {
+      type: 'question:streamStart'
+      turnId: string
+      idx: number
+      phase: string
+      generation: number
+      speaking: boolean
+    }
+  | {
+      type: 'question:delta'
+      turnId: string
+      idx: number
+      generation: number
+      seq: number
+      text: string
+    }
+  | {
       type: 'question:start'
       turnId: string
       idx: number
       phase: string
       text: string
       speaking: boolean
+      generation?: number
     }
-  | { type: 'question:done'; turnId: string }
+  | {
+      type: 'question:done'
+      turnId: string
+      generation?: number
+      text?: string
+      status?: 'complete' | 'cancelled' | 'failed'
+    }
   | { type: 'tts:started'; turnId: string }
   | { type: 'tts:finished'; turnId: string }
   | { type: 'listening:on'; turnId: string }

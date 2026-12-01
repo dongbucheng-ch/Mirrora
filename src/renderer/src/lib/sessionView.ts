@@ -12,6 +12,13 @@ export interface SessionView {
   notice: string | null
   errorMsg: string | null
   nextMessageId: number
+  stream: {
+    turnId: string
+    generation: number
+    messageId: string
+    text: string
+    seqs: number[]
+  } | null
 }
 
 export type SessionViewEffect =
@@ -30,7 +37,8 @@ export function createSessionView(total: number): SessionView {
     listening: false,
     notice: null,
     errorMsg: null,
-    nextMessageId: 1
+    nextMessageId: 1,
+    stream: null
   }
 }
 
@@ -62,8 +70,109 @@ export function applySessionEvent(
     case 'phase:changed':
       return { next: { ...view, phase: event.phase as Phase }, effects: [] }
 
+    case 'question:streamStart': {
+      const phase = event.phase as Phase
+      const existing = view.stream
+      if (existing && existing.turnId === String(event.turnId)) {
+        return { next: view, effects: [] }
+      }
+      const messageId = 'm' + view.nextMessageId
+      return {
+        next: {
+          ...view,
+          phase,
+          turnIdx: Number(event.idx ?? view.turnIdx),
+          currentTurnId: String(event.turnId ?? ''),
+          state: 'speaking',
+          nextMessageId: view.nextMessageId + 1,
+          messages: [
+            ...view.messages,
+            { id: messageId, role: 'interviewer', text: '', phase, turn: Number(event.idx) }
+          ],
+          stream: {
+            turnId: String(event.turnId),
+            generation: Number(event.generation ?? 0),
+            messageId,
+            text: '',
+            seqs: []
+          }
+        },
+        effects: []
+      }
+    }
+
+    case 'question:delta': {
+      const stream = view.stream
+      if (!stream) return { next: view, effects: [] }
+      if (stream.turnId !== String(event.turnId)) return { next: view, effects: [] }
+      if (stream.generation !== Number(event.generation ?? 0)) return { next: view, effects: [] }
+      const seq = Number(event.seq ?? 0)
+      if (stream.seqs.includes(seq)) return { next: view, effects: [] }
+
+      const text = stream.text + String(event.text ?? '')
+      return {
+        next: {
+          ...view,
+          messages: view.messages.map((m) => (m.id === stream.messageId ? { ...m, text } : m)),
+          stream: { ...stream, text, seqs: [...stream.seqs, seq] }
+        },
+        effects: []
+      }
+    }
+
+    case 'question:done': {
+      const stream = view.stream
+      if (!stream || stream.turnId !== String(event.turnId)) {
+        return { next: view, effects: [] }
+      }
+      if (event.generation !== undefined && stream.generation !== Number(event.generation)) {
+        return { next: view, effects: [] }
+      }
+
+      if (event.status === 'failed' || event.status === 'cancelled') {
+        return {
+          next: {
+            ...view,
+            messages: view.messages.filter((m) => m.id !== stream.messageId),
+            stream: null,
+            state: view.state === 'speaking' ? 'idle' : view.state
+          },
+          effects: []
+        }
+      }
+
+      const finalText = String(event.text ?? stream.text)
+      return {
+        next: {
+          ...view,
+          messages: view.messages.map((m) =>
+            m.id === stream.messageId ? { ...m, text: finalText } : m
+          ),
+          stream: { ...stream, text: finalText }
+        },
+        effects: []
+      }
+    }
+
     case 'question:start': {
       const phase = event.phase as Phase
+      const stream = view.stream
+      if (stream && stream.turnId === String(event.turnId)) {
+        return {
+          next: {
+            ...view,
+            phase,
+            turnIdx: Number(event.idx ?? view.turnIdx),
+            currentTurnId: String(event.turnId ?? ''),
+            state: 'speaking',
+            messages: view.messages.map((m) =>
+              m.id === stream.messageId ? { ...m, text: String(event.text ?? '') } : m
+            ),
+            stream: { ...stream, text: String(event.text ?? '') }
+          },
+          effects: []
+        }
+      }
       const next = append(
         {
           ...view,

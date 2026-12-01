@@ -275,3 +275,30 @@ npm run verify → 0（83 用例 / 22 方法 / pytest 80.44%）
 ```text
 npm run verify → 0（114 用例 / 22 方法 / pytest 80.44%）
 ```
+
+## 十三、Execute ticket 07 实施记录（2026-12-01）
+
+- Ticket：`07 题面流式事件端到端`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/shared/ipc.ts` | 新增 `question:streamStart`、`question:delta`；`question:start` 加可选 `generation`；`question:done` 加可选 `generation/text/status` |
+| `src/main/interview/runner.ts` | 按句切分题干，先发 streamStart、再逐段 delta、随后完整题干、最后 done(complete)；会话事件类型同步 |
+| `src/main/interview/types.ts` | 快照新增可选 `generation` |
+| `src/renderer/src/lib/sessionView.ts` | 流式累加、完整题干校准、过期世代丢弃、重复 seq 丢弃、失败时移除半截消息 |
+| `src/renderer/src/pages/InterviewPage.vue` | 视图初始化补 `stream` 字段 |
+| 测试 | `tests/unit/question-stream.test.ts`（13） |
+
+### 关键行为
+
+- 旧消费路径不变：只认 `question:start` 的界面拿到仍是完整题干。
+- 新路径按 `(turnId, generation)` 去重，`seq` 重复不入账。
+- `status` 为 `failed`/`cancelled` 时移除正在流式的消息，不留半截题。
+
+### 验证
+
+```text
+npm run verify → 0（127 用例 / 22 方法 / pytest 80.44%）
+```
