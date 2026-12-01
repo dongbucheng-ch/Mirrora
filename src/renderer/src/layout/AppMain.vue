@@ -1,37 +1,29 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import WorkspacesPage from '../pages/WorkspacesPage.vue'
+import WorkspaceDetailPage from '../pages/WorkspaceDetailPage.vue'
+import RagPage from '../pages/RagPage.vue'
+import InterviewPage from '../pages/InterviewPage.vue'
 import ReportPage from '../pages/ReportPage.vue'
 import SessionRecordsPage from '../pages/SessionRecordsPage.vue'
-import SessionsPage from '../pages/SessionsPage.vue'
-import InterviewPage from '../pages/InterviewPage.vue'
-import RagPage from '../pages/RagPage.vue'
 import SettingsPage from '../pages/SettingsPage.vue'
-import SetupWizard from '../pages/SetupWizard.vue'
 import ErrorBoundary from './ErrorBoundary.vue'
 import {
   view,
-  enterSession,
-  startNew,
-  openRag,
-  openSettings,
-  openSessions,
-  reportSessionId,
-  onWizardDone,
-  cancelWizard,
-  closeRag,
+  openWorkspace,
+  openWorkspaces,
+  openRecords,
+  openDocuments,
   openReport,
-  openRecords
+  openInterview,
+  endInterview,
+  openWorkspaceId,
+  reportSessionId,
+  activeSessionId,
+  activeSessionTitle
 } from '../router'
-
-function openWorkspaceSessions(workspaceId: string): void {
-  selectWorkspace(workspaceId)
-  void selectProfile(workspaceId)
-  openRecords(workspaceId)
-}
-import { activeSession } from '../stores/sessions'
-import { selectWorkspace } from '../stores/workspaces'
-import { selectProfile } from '../stores/documents'
+import { workspaceById } from '../stores/workspaces'
+import { settings } from '../stores/settings'
 import type { Phase } from '../types'
 
 const emit = defineEmits<{
@@ -40,20 +32,29 @@ const emit = defineEmits<{
 
 const PAGES = {
   workspaces: WorkspacesPage,
-  sessions: SessionsPage,
+  workspace: WorkspaceDetailPage,
+  documents: RagPage,
   interview: InterviewPage,
   report: ReportPage,
   records: SessionRecordsPage,
-  rag: RagPage,
-  settings: SettingsPage,
-  setup: SetupWizard
+  settings: SettingsPage
 } as const
 
-const current = computed(() => PAGES[view.value as keyof typeof PAGES] ?? WorkspacesPage)
+const current = computed(() => PAGES[view.value] ?? WorkspacesPage)
 
-const pageProps = computed(() => {
-  if (view.value === 'interview' && activeSession.value) {
-    return { session: activeSession.value }
+const pageProps = computed<Record<string, unknown>>(() => {
+  if (view.value === 'workspace' && openWorkspaceId.value) {
+    return { workspaceId: openWorkspaceId.value }
+  }
+  if (view.value === 'documents' && openWorkspaceId.value) {
+    return { workspaceId: openWorkspaceId.value }
+  }
+  if (view.value === 'interview' && workspaceById(openWorkspaceId.value)) {
+    return {
+      workspaceId: openWorkspaceId.value,
+      workspaceName: activeSessionTitle.value,
+      preset: settings.general.preset
+    }
   }
   if (view.value === 'report' && reportSessionId.value) {
     return { sessionId: reportSessionId.value }
@@ -61,9 +62,12 @@ const pageProps = computed(() => {
   return {}
 })
 
-const pageKey = computed(() =>
-  view.value === 'interview' ? `interview-${activeSession.value?.id ?? 'none'}` : view.value
-)
+const pageKey = computed(() => {
+  if (view.value === 'workspace') return `workspace-${openWorkspaceId.value ?? 'none'}`
+  if (view.value === 'documents') return `documents-${openWorkspaceId.value ?? 'none'}`
+  if (view.value === 'interview') return `interview-${activeSessionId.value ?? 'none'}`
+  return view.value
+})
 
 const boundary = ref<InstanceType<typeof ErrorBoundary> | null>(null)
 
@@ -73,7 +77,19 @@ watch(view, () => {
 
 function onBoundaryReset(): void {
   boundary.value?.clear()
-  openSessions()
+  openWorkspaces()
+}
+
+function onStart(workspaceId: string, name: string): void {
+  openInterview(workspaceId, name)
+}
+
+function onFinishInterview(): void {
+  endInterview()
+}
+
+function onOpenRecords(workspaceId: string): void {
+  openRecords(workspaceId)
 }
 </script>
 
@@ -82,27 +98,17 @@ function onBoundaryReset(): void {
     <ErrorBoundary ref="boundary" @reset="onBoundaryReset">
       <component
         :is="current"
-        v-if="!(view === 'interview' && !activeSession)"
         :key="`${pageKey}-${boundary?.retryToken ?? 0}`"
         v-bind="pageProps"
-        @start="enterSession"
-        @new="startNew"
-        @open-rag="openRag"
-        @open-settings="openSettings"
-        @back="view === 'rag' ? closeRag() : openSessions()"
-        @open="openWorkspaceSessions"
+        @open="openWorkspace"
+        @back="openWorkspaces"
+        @start="onStart"
+        @open-records="onOpenRecords"
+        @open-documents="openDocuments"
         @open-report="openReport"
-        @start-new="startNew"
-        @close="openSessions"
+        @close="onFinishInterview"
         @progress="emit('progress', $event)"
-        @done="onWizardDone"
-        @cancel="cancelWizard"
       />
-
-      <div v-else class="fallback">
-        <p>还没有选中的会话</p>
-        <button class="btn btn--primary" @click="startNew">新建面试</button>
-      </div>
     </ErrorBoundary>
   </main>
 </template>
@@ -114,16 +120,5 @@ function onBoundaryReset(): void {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.fallback {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--text-2);
-  font-size: 13px;
 }
 </style>

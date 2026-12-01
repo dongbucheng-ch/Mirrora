@@ -1,5 +1,5 @@
 import { onMounted, onBeforeUnmount } from 'vue'
-import { view, openSettings, startNew, go } from '../router'
+import { view, openSettings, startNew, navigate } from '../router'
 
 export function useShortcuts(opts: { toggleFill: () => void }): void {
   function onKey(e: KeyboardEvent): void {
@@ -20,9 +20,9 @@ export function useShortcuts(opts: { toggleFill: () => void }): void {
       opts.toggleFill()
       return
     }
-    if (e.key === 'Escape' && view.value !== 'interview' && view.value !== 'setup') {
+    if (e.key === 'Escape' && view.value !== 'interview') {
       e.preventDefault()
-      go('sessions')
+      navigate('workspaces')
     }
   }
 

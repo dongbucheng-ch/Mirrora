@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { ThemeMode } from '../types'
 
-type NavKey = 'workspaces' | 'sessions' | 'records' | 'interview' | 'rag' | 'settings'
+type NavKey = 'workspaces' | 'interview' | 'records' | 'settings'
 
 defineProps<{
-  active: NavKey | 'setup'
+  active: NavKey
   theme: ThemeMode
   hasSession: boolean
 }>()
@@ -18,15 +18,13 @@ interface Item {
   key: NavKey
   label: string
   hint: string
-  disabled?: boolean
 }
 
 const NAV: Item[] = [
-  { key: 'workspaces', label: '工作区', hint: '工作区列表' },
-  { key: 'sessions', label: '会话', hint: '会话列表' },
-  { key: 'records', label: '记录', hint: '面试记录' },
-  { key: 'interview', label: '面试', hint: '当前面试' },
-  { key: 'rag', label: '资料', hint: 'RAG 资料库' }
+  { key: 'workspaces', label: '空间', hint: '面试空间：绑定场景、归集资料、发起面试' },
+  { key: 'interview', label: '面试', hint: '当前进行中的面试' },
+  { key: 'records', label: '记录', hint: '跨空间的面试记录' },
+  { key: 'settings', label: '设置', hint: '模型、语音、快捷键（⌘,）' }
 ]
 </script>
 
@@ -43,28 +41,34 @@ const NAV: Item[] = [
         }"
         :title="item.hint"
         :aria-current="active === item.key ? 'page' : undefined"
+        :aria-label="item.label"
         @click="emit('navigate', item.key)"
       >
         <span class="item__marker" />
 
         <svg
-          v-if="item.key === 'sessions'"
+          v-if="item.key === 'workspaces'"
           viewBox="0 0 24 24"
           width="24"
           height="24"
           aria-hidden="true"
         >
           <rect
-            x="3.4"
+            x="3.6"
             y="4.8"
-            width="17.2"
+            width="16.8"
             height="14.4"
             rx="2.6"
             fill="none"
             stroke="currentColor"
             stroke-width="1.5"
           />
-          <path d="M9.2 4.8v14.4" stroke="currentColor" stroke-width="1.5" />
+          <path
+            d="M3.6 9.4h16.8M9.4 9.4v9.8"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
         </svg>
 
         <svg
@@ -75,28 +79,64 @@ const NAV: Item[] = [
           aria-hidden="true"
         >
           <path
-            d="M4 6.6A2.6 2.6 0 0 1 6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v7.2a2.6 2.6 0 0 1-2.6 2.6H9.6l-4 3.2v-3.2h-1A.6.6 0 0 1 4 15.8Z"
+            d="M12 3.8a3.2 3.2 0 0 1 3.2 3.2v4.4a3.2 3.2 0 0 1-6.4 0V7A3.2 3.2 0 0 1 12 3.8Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <path
+            d="M6.4 11.4a5.6 5.6 0 0 0 11.2 0M12 17v3.2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+
+        <svg
+          v-else-if="item.key === 'records'"
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          aria-hidden="true"
+        >
+          <path
+            d="M5.6 4.8h9.2l3.6 3.6v10.8H5.6z"
             fill="none"
             stroke="currentColor"
             stroke-width="1.5"
             stroke-linejoin="round"
+          />
+          <path
+            d="M8.6 11h6.8M8.6 14.6h4.4"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
           />
         </svg>
 
         <svg v-else viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path
-            d="M12 3.4 19.6 7.7v8.6L12 20.6 4.4 16.3V7.7L12 3.4Z"
-            fill="none"
+            d="M4 8.4h16M4 15.6h16"
             stroke="currentColor"
             stroke-width="1.5"
-            stroke-linejoin="round"
+            stroke-linecap="round"
           />
-          <path
-            d="M4.4 7.7 12 12l7.6-4.3M12 12v8.6"
-            fill="none"
+          <circle
+            cx="9"
+            cy="8.4"
+            r="2.4"
+            fill="var(--bg-inset)"
             stroke="currentColor"
             stroke-width="1.5"
-            stroke-linejoin="round"
+          />
+          <circle
+            cx="15"
+            cy="15.6"
+            r="2.4"
+            fill="var(--bg-inset)"
+            stroke="currentColor"
+            stroke-width="1.5"
           />
         </svg>
       </button>
@@ -126,40 +166,6 @@ const NAV: Item[] = [
             stroke="currentColor"
             stroke-width="1.5"
             stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-
-      <button
-        class="item"
-        :class="{ 'item--on': active === 'settings' }"
-        title="配置（⌘,）"
-        :aria-current="active === 'settings' ? 'page' : undefined"
-        @click="emit('navigate', 'settings')"
-      >
-        <span class="item__marker" />
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path
-            d="M4 8.4h16M4 15.6h16"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          />
-          <circle
-            cx="9"
-            cy="8.4"
-            r="2.4"
-            fill="var(--bg-inset)"
-            stroke="currentColor"
-            stroke-width="1.5"
-          />
-          <circle
-            cx="15"
-            cy="15.6"
-            r="2.4"
-            fill="var(--bg-inset)"
-            stroke="currentColor"
-            stroke-width="1.5"
           />
         </svg>
       </button>

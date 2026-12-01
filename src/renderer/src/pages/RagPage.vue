@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { DocKind } from '../types'
-import {
-  state,
-  totals,
-  activeProfile,
-  loadProfiles,
-  ingestDocuments,
-  deleteDocument,
-  createProfile
-} from '../stores/documents'
+import { documentState, loadDocuments, ingestDocuments, deleteDocument } from '../stores/documents'
+import { loadWorkspaces, workspaceById } from '../stores/workspaces'
 
-const emit = defineEmits<{ (e: 'back'): void; (e: 'open-settings'): void }>()
+const props = defineProps<{ workspaceId: string }>()
+
+const emit = defineEmits<{
+  (e: 'back'): void
+  (e: 'open-records', workspaceId: string): void
+}>()
+
+const state = documentState
+const workspace = computed(() => workspaceById(props.workspaceId))
+const totals = computed(() => ({
+  docs: documentState.documents.length,
+  chunks: documentState.documents.reduce((sum, d) => sum + d.chunkCount, 0),
+  ready: documentState.documents.filter((d) => d.status === 'ready').length,
+  failed: documentState.documents.filter((d) => d.status === 'failed').length
+}))
 
 const KIND_META: Record<DocKind, { label: string; tone: string }> = {
   jd: { label: 'JD', tone: 'accent' },
@@ -54,7 +61,8 @@ onMounted(() => {
   unsubscribe = window.api.onDocProgress((e) => {
     progress.value = { status: e.status, percent: e.progress }
   })
-  void loadProfiles()
+  void loadWorkspaces()
+  void loadDocuments(props.workspaceId)
 })
 onUnmounted(() => unsubscribe?.())
 
@@ -70,11 +78,6 @@ function ago(iso: string): string {
 
 async function add(): Promise<void> {
   if (busy.value) return
-
-  if (!state.activeProfileId) {
-    const ok = await createProfile('默认档案')
-    if (!ok) return
-  }
 
   const picked = await window.api.pickFiles()
   if (!picked.ok || picked.data.paths.length === 0) return
@@ -112,7 +115,8 @@ async function remove(id: string): Promise<void> {
           </svg>
         </button>
         <div>
-          <h1 class="head__title">RAG 资料库</h1>
+          <h1 class="head__title">资料</h1>
+          <p v-if="workspace" class="head__sub">{{ workspace.name }}</p>
           <p class="head__meta tnum">
             {{ totals.docs }} 份文档 · {{ totals.chunks }} 个切片
             <span v-if="totals.failed" class="head__warn">· {{ totals.failed }} 个失败</span>
@@ -174,7 +178,9 @@ async function remove(id: string): Promise<void> {
         {{ f.label }}
       </button>
       <span class="filters__gap" />
-      <button class="filters__link" @click="emit('open-settings')">切片与检索设置 →</button>
+      <button class="filters__link" @click="emit('open-records', props.workspaceId)">
+        面试记录 →
+      </button>
     </div>
 
     <div class="content scroll-thin">
@@ -229,7 +235,7 @@ async function remove(id: string): Promise<void> {
 
     <footer class="foot">
       <span class="tiny">
-        {{ activeProfile ? '当前档案：' + activeProfile.name : '未选择档案' }}
+        {{ workspace ? '当前空间：' + workspace.name : '未选择空间' }}
         · 入库自动建 BM25 索引 · 向量检索需在设置中开启
       </span>
     </footer>
@@ -280,6 +286,12 @@ async function remove(id: string): Promise<void> {
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+.head__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
 }
 
 .head__meta {

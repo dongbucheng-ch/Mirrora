@@ -2,18 +2,18 @@
 import { computed } from 'vue'
 import ActivityBar from '../components/ActivityBar.vue'
 import { settings } from '../stores/settings'
-import { activeSession } from '../stores/sessions'
 import { view, navigate } from '../router'
 import { useTheme } from '../composables/useTheme'
 
 const { toggleTheme } = useTheme()
 
-const active = computed(() => {
-  if (view.value === 'setup') return 'sessions'
-  if (view.value === 'report') return 'sessions'
+const active = computed<'workspaces' | 'interview' | 'records' | 'settings'>(() => {
+  if (view.value === 'workspace' || view.value === 'documents') return 'workspaces'
+  if (view.value === 'report') return 'records'
   return view.value
 })
-const hasSession = computed(() => !!activeSession.value)
+
+const hasSession = computed(() => view.value === 'interview')
 </script>
 
 <template>

@@ -14,6 +14,7 @@ import { formatScore } from '../lib/reportView'
 const emit = defineEmits<{
   (e: 'open-report', id: string): void
   (e: 'start-new'): void
+  (e: 'open-workspace', id: string): void
 }>()
 
 const selected = ref<string | null>(null)

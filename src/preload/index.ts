@@ -26,6 +26,22 @@ export interface PublicLlmConfig {
   hasApiKey: boolean
 }
 
+export interface ResumeTemplateInput {
+  name?: string
+  experience?: string
+  education?: string
+  projects?: string
+  skills?: string
+}
+
+export type WorkspaceTemplateResult =
+  | { workspace: Workspace; document: { ok: true; skipped: true } }
+  | {
+      workspace: Workspace
+      document: { ok: true; skipped: false; documentId: string; chunkCount: number }
+    }
+  | { workspace: Workspace; document: { ok: false; message: string } }
+
 export interface LlmConfigInput {
   baseUrl: string
   apiKey: string
@@ -90,6 +106,14 @@ export const api = {
     scenarioId?: string | null
   }): Promise<Result<Workspace>> {
     return ipcRenderer.invoke('workspace:save', input)
+  },
+
+  workspaceCreateFromTemplate(input: {
+    workspaceId?: string
+    name: string
+    template: ResumeTemplateInput
+  }): Promise<Result<WorkspaceTemplateResult>> {
+    return ipcRenderer.invoke('workspace:createFromTemplate', input)
   },
 
   workspaceDelete(input: {

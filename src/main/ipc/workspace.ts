@@ -1,8 +1,38 @@
 import { ipcMain } from 'electron'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { call } from '../engine/client'
 import { dbPath } from '../engine/paths'
 import type { Scenario, Workspace } from '../../shared/engine'
 import { toResult } from './result'
+import {
+  hasTemplateContent,
+  renderResumeMarkdown,
+  type ResumeTemplate
+} from '../workspace/resume-template'
+
+async function ingestTemplate(
+  profileId: string,
+  markdown: string,
+  sourcePath: string
+): Promise<{ documentId: string; chunkCount: number }> {
+  const dir = await mkdtemp(join(tmpdir(), 'mirrora-resume-'))
+  const file = join(dir, 'resume.md')
+  try {
+    await writeFile(file, markdown, 'utf8')
+    const res = await call('doc.ingest', {
+      dbPath: dbPath(),
+      profileId,
+      kind: 'resume',
+      path: file,
+      sourcePath
+    })
+    return { documentId: res.documentId, chunkCount: res.chunkCount }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
 
 export function registerWorkspaceIpc(): void {
   ipcMain.handle('workspace:list', () =>
@@ -30,6 +60,48 @@ export function registerWorkspaceIpc(): void {
       })
       return { deleted: true as const }
     })
+  )
+
+  ipcMain.handle(
+    'workspace:createFromTemplate',
+    (_e, input: { workspaceId?: string; name: string; template: ResumeTemplate }) =>
+      toResult(async () => {
+        let workspace: Workspace
+        if (input.workspaceId) {
+          const saved = await call('workspace.save', {
+            dbPath: dbPath(),
+            workspace: { id: input.workspaceId, name: input.name }
+          })
+          workspace = saved.workspace
+        } else {
+          const created = await call('workspace.save', {
+            dbPath: dbPath(),
+            workspace: { name: input.name }
+          })
+          workspace = created.workspace
+        }
+
+        if (!hasTemplateContent(input.template)) {
+          return { workspace, document: { ok: true as const, skipped: true as const } }
+        }
+
+        try {
+          const doc = await ingestTemplate(
+            workspace.id,
+            renderResumeMarkdown(input.template),
+            `resume-template-${workspace.id}.md`
+          )
+          return {
+            workspace,
+            document: { ok: true as const, skipped: false as const, ...doc }
+          }
+        } catch (err) {
+          return {
+            workspace,
+            document: { ok: false as const, message: (err as Error).message }
+          }
+        }
+      })
   )
 
   ipcMain.handle('scenario:list', () =>

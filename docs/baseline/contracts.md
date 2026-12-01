@@ -8,7 +8,7 @@
 
 ## 一、Electron IPC
 
-main 侧 62 个唯一通道（`ipcMain.handle/on` 52 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 60 个方法（invoke 46 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上数字由 `tests/unit/ipc-channels.test.ts` 的「documented channel counts」断言与实现比对，漂移即失败。
+main 侧 63 个唯一通道（`ipcMain.handle/on` 53 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 61 个方法（invoke 47 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上数字由 `tests/unit/ipc-channels.test.ts` 的「documented channel counts」断言与实现比对，漂移即失败。
 
 ### 1.1 调用通道
 
@@ -18,6 +18,7 @@ main 侧 62 个唯一通道（`ipcMain.handle/on` 52 + 主进程主动 `send`/`b
 | engine | `engine:ping() → Result<{pong}>`；`engine:migrate(dbPath) → Result<{userVersion,tables}>`；`engine:isAvailable() → boolean` |
 | dialog | `dialog:pickFiles() → Result<{paths[]}>` |
 | profile | `profile:list() → Result<ProfileSummary[]>`；`profile:create({name,targetRole?}) → Result<Profile>`；`profile:update({id,name?,targetRole?}) → Result<Profile>`；`profile:delete(profileId) → Result<{deleted}>` |
+| workspace | `workspace:list() → Result<Workspace[]>`；`workspace:save({id?,name,scenarioId?}) → Result<Workspace>`；`workspace:delete({workspaceId,force?}) → Result<{deleted}>`；`workspace:createFromTemplate({workspaceId?,name,template}) → Result<{workspace,document}>`；`scenario:list() → Result<Scenario[]>`；`scenario:save({id?,name,version,config}) → Result<Scenario>`；`scenario:get(scenarioId) → Result<Scenario>` |
 | doc | `doc:list(profileId) → Result<DocumentMeta[]>`；`doc:ingest({profileId,kind,paths[]}) → Result<{jobIds[]}>`；`doc:delete(documentId) → Result<{deleted}>`；`doc:preview(documentId) → Result<{chars[],chunkCount}>` |
 | retrieval | `retrieval:search({profileId,query,kinds?,topK?}) → Result<{chunks[]}>` |
 | scoring | `scoring:validateEvidence({answer,dimensions,baseChunks?,qaAnswer?}) → Result<ValidateResult>` |

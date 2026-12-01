@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { state, totals, activeProfile, loadProfiles, deleteDocument } from '../../stores/documents'
+import { documentState, loadDocuments, deleteDocument } from '../../stores/documents'
+import {
+  workspaceState,
+  loadWorkspaces,
+  selectWorkspace,
+  workspaceById
+} from '../../stores/workspaces'
 import type { DocKind } from '../../types'
 import SettingGroup from '../../components/ui/SettingGroup.vue'
 import SettingRow from '../../components/ui/SettingRow.vue'
@@ -14,7 +20,7 @@ const byKind = computed(() => {
     resume: { docCount: 0, chunkCount: 0, latest: '' },
     qa: { docCount: 0, chunkCount: 0, latest: '' }
   }
-  for (const d of state.documents) {
+  for (const d of documentState.documents) {
     if (d.status !== 'ready') continue
     const slot = acc[d.kind]
     slot.docCount += 1
@@ -36,13 +42,31 @@ function ago(iso: string): string {
   return d + ' 天前'
 }
 
+const activeWorkspace = computed(() => workspaceById(documentState.workspaceId))
+
+const readyCount = computed(
+  () => documentState.documents.filter((d) => d.status === 'ready').length
+)
+
+const chunkTotal = computed(() => documentState.documents.reduce((sum, d) => sum + d.chunkCount, 0))
+
 async function removeKind(kind: DocKind): Promise<void> {
-  for (const d of state.documents.filter((x) => x.kind === kind)) {
+  if (!documentState.workspaceId) return
+  for (const d of documentState.documents.filter((x) => x.kind === kind)) {
     await deleteDocument(d.id)
   }
 }
 
-onMounted(() => void loadProfiles())
+async function onWorkspaceChange(id: string): Promise<void> {
+  selectWorkspace(id)
+  await loadDocuments(id)
+}
+
+onMounted(async () => {
+  await loadWorkspaces()
+  const first = workspaceState.items[0]?.id
+  if (first) await onWorkspaceChange(first)
+})
 </script>
 
 <template>
@@ -63,16 +87,25 @@ onMounted(() => void loadProfiles())
       </SettingRow>
     </SettingGroup>
 
-    <SettingGroup
-      title="资料列表"
-      :desc="
-        (activeProfile ? activeProfile.name + ' · ' : '') +
-        totals.ready +
-        ' 份就绪 · 共 ' +
-        totals.chunks +
-        ' 个切片'
-      "
-    >
+    <SettingGroup title="按空间查看资料" desc="资料归属空间；这里只做查看与清理，导入在空间详情里">
+      <SettingRow title="空间" desc="切换后查看该空间的资料">
+        <select
+          class="input"
+          :value="documentState.workspaceId ?? ''"
+          @change="onWorkspaceChange(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="w in workspaceState.items" :key="w.id" :value="w.id">
+            {{ w.name }}
+          </option>
+        </select>
+      </SettingRow>
+      <p class="kb__summary">
+        {{ activeWorkspace ? activeWorkspace.name + ' · ' : '' }}{{ readyCount }} 份就绪 · 共
+        {{ chunkTotal }} 个切片
+      </p>
+    </SettingGroup>
+
+    <SettingGroup title="资料列表" :desc="activeWorkspace ? activeWorkspace.name : '未选择空间'">
       <div v-for="k in kinds" :key="k" class="kb">
         <div class="kb__main">
           <div class="kb__top">
@@ -108,7 +141,7 @@ onMounted(() => void loadProfiles())
 
       <div class="kb__empty">
         <span class="kb__hint">
-          {{ state.error ? '引擎错误：' + state.error : '在「RAG 资料库」页上传资料' }}
+          {{ documentState.error ? '引擎错误：' + documentState.error : '在空间详情的资料区导入' }}
         </span>
         <span class="kb__hint">支持 pdf / docx / md / txt，单文件 ≤ 20 MB</span>
       </div>
@@ -204,6 +237,12 @@ onMounted(() => void loadProfiles())
 .kb__del:hover {
   background: var(--danger-dim);
   color: var(--danger);
+}
+
+.kb__summary {
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .kb__empty {

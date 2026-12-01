@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import type { Message, Phase, InterviewerState, InterviewSession } from '../types'
+import type { Message, Phase, InterviewerState, Preset } from '../types'
 import ChatStream from '../components/ChatStream.vue'
 import Composer from '../components/Composer.vue'
 import { usePtt } from '../lib/usePtt'
@@ -10,7 +10,11 @@ import { useVoicePlayer } from '../lib/useVoicePlayer'
 import { applySessionEvent, type SessionView } from '../lib/sessionView'
 import type { SessionEventPayload } from '../../../shared/ipc'
 
-const props = defineProps<{ session: InterviewSession }>()
+const props = defineProps<{
+  workspaceId: string
+  workspaceName: string
+  preset: Preset
+}>()
 
 const emit = defineEmits<{
   (e: 'progress', p: { phase: Phase; idx: number; total: number; elapsed: string }): void
@@ -21,7 +25,7 @@ const PREVIEW = new URLSearchParams(location.search).get('state')
 const state = ref<InterviewerState>('thinking')
 const phase = ref<Phase>('intro')
 const turnIdx = ref(1)
-const total = ref(props.session.preset === 'quick' ? 8 : 15)
+const total = ref(props.preset === 'quick' ? 8 : 15)
 const elapsed = ref('00:00')
 const messages = ref<Message[]>([])
 const currentTurnId = ref<string | null>(null)
@@ -354,10 +358,10 @@ onMounted(async () => {
   })()
 
   const res = await window.api.sessionStart({
-    profileId: props.session.id,
-    preset: props.session.preset,
-    followupLevel: 'standard',
-    withVoice: true
+    profileId: props.workspaceId,
+    preset: props.preset,
+    followupLevel: settings.general.followupLevel,
+    withVoice: settings.general.ttsEnabled
   })
 
   if (!res.ok) {

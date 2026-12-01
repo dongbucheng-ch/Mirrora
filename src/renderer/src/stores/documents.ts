@@ -1,122 +1,74 @@
-import { reactive, computed } from 'vue'
-import type { DocKind, DocumentMeta, ProfileSummary } from '../../../shared/engine'
+import { reactive } from 'vue'
+import type { DocKind, DocumentMeta } from '../../../shared/engine'
+import { empty, failed, loading, ready, type AsyncState } from '../lib/asyncState'
 
-export const state = reactive({
-  profiles: [] as ProfileSummary[],
+export const documentState = reactive({
+  workspaceId: null as string | null,
   documents: [] as DocumentMeta[],
-  activeProfileId: null as string | null,
   loading: false,
-  error: null as string | null
+  error: null as string | null,
+  read: { phase: 'idle', message: null, retryable: false } as AsyncState
 })
 
-export const activeProfile = computed(
-  () => state.profiles.find((p) => p.id === state.activeProfileId) ?? null
-)
-
-export const totals = computed(() => ({
-  docs: state.documents.length,
-  chunks: state.documents.reduce((s, d) => s + d.chunkCount, 0),
-  ready: state.documents.filter((d) => d.status === 'ready').length,
-  failed: state.documents.filter((d) => d.status === 'failed').length
-}))
-
-function fail(message: string): void {
-  state.error = message
-  state.loading = false
-}
-
-export async function loadProfiles(): Promise<void> {
-  state.loading = true
-  state.error = null
+export async function loadDocuments(workspaceId: string): Promise<void> {
+  documentState.workspaceId = workspaceId
+  documentState.loading = true
+  documentState.read = loading()
   try {
-    const res = await window.api.profileList()
+    const res = await window.api.docList(workspaceId)
     if (!res.ok) {
-      fail(res.message)
+      documentState.error = res.message
+      documentState.read = failed(res.message)
       return
     }
-    state.profiles = res.data
-    const stillThere = state.profiles.some((p) => p.id === state.activeProfileId)
-    if (!stillThere) {
-      state.activeProfileId = state.profiles[0]?.id ?? null
-    }
+    documentState.documents = res.data
+    documentState.error = null
+    documentState.read = res.data.length === 0 ? empty('这个空间还没有资料。') : ready()
   } catch (err) {
-    fail(err instanceof Error ? err.message : String(err))
-    return
+    const message = err instanceof Error ? err.message : String(err)
+    documentState.error = message
+    documentState.read = failed(message)
+  } finally {
+    documentState.loading = false
   }
-  state.loading = false
-
-  if (state.activeProfileId) await loadDocuments(state.activeProfileId)
-}
-
-export async function loadDocuments(profileId: string): Promise<void> {
-  state.loading = true
-  state.error = null
-  try {
-    const res = await window.api.docList(profileId)
-    if (!res.ok) {
-      fail(res.message)
-      return
-    }
-    state.documents = res.data
-  } catch (err) {
-    fail(err instanceof Error ? err.message : String(err))
-    return
-  }
-  state.loading = false
-}
-
-export async function selectProfile(profileId: string): Promise<void> {
-  state.activeProfileId = profileId
-  await loadDocuments(profileId)
-}
-
-export async function createProfile(name: string, targetRole?: string): Promise<boolean> {
-  const res = await window.api.profileCreate({ name, targetRole })
-  if (!res.ok) {
-    state.error = res.message
-    return false
-  }
-  await loadProfiles()
-  state.activeProfileId = res.data.id
-  await loadDocuments(res.data.id)
-  return true
 }
 
 export async function deleteDocument(documentId: string): Promise<boolean> {
   const res = await window.api.docDelete(documentId)
   if (!res.ok) {
-    state.error = res.message
+    documentState.error = res.message
     return false
   }
-  if (state.activeProfileId) await loadDocuments(state.activeProfileId)
+  if (documentState.workspaceId) await loadDocuments(documentState.workspaceId)
   return true
-}
-
-export async function ingestFolder(
-  kind: DocKind,
-  path: string
-): Promise<{ ok: boolean; message?: string; imported: number; failed: number }> {
-  if (!state.activeProfileId) return { ok: false, message: '未选择档案', imported: 0, failed: 0 }
-
-  const res = await window.api.docIngestFolder({
-    profileId: state.activeProfileId,
-    kind,
-    path
-  })
-  await loadDocuments(state.activeProfileId)
-
-  if (!res.ok) return { ok: false, message: res.message, imported: 0, failed: 0 }
-  return { ok: true, imported: res.data.imported.length, failed: res.data.failed.length }
 }
 
 export async function ingestDocuments(
   kind: DocKind,
   paths: string[]
 ): Promise<{ ok: boolean; message?: string }> {
-  if (!state.activeProfileId) return { ok: false, message: '未选择档案' }
+  if (!documentState.workspaceId) return { ok: false, message: '未选择空间' }
 
-  const res = await window.api.docIngest({ profileId: state.activeProfileId, kind, paths })
-  await loadDocuments(state.activeProfileId)
-
+  const res = await window.api.docIngest({ profileId: documentState.workspaceId, kind, paths })
+  await loadDocuments(documentState.workspaceId)
   return res.ok ? { ok: true } : { ok: false, message: res.message }
+}
+
+export async function ingestFolder(
+  kind: DocKind,
+  path: string
+): Promise<{ ok: boolean; message?: string; imported: number; failed: number }> {
+  if (!documentState.workspaceId) {
+    return { ok: false, message: '未选择空间', imported: 0, failed: 0 }
+  }
+
+  const res = await window.api.docIngestFolder({
+    profileId: documentState.workspaceId,
+    kind,
+    path
+  })
+  await loadDocuments(documentState.workspaceId)
+
+  if (!res.ok) return { ok: false, message: res.message, imported: 0, failed: 0 }
+  return { ok: true, imported: res.data.imported.length, failed: res.data.failed.length }
 }

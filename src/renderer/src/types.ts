@@ -23,27 +23,6 @@ export const PHASE_META: Record<Phase, { label: string; code: string }> = {
   closing: { label: '候选人反问', code: '05' }
 }
 
-export type SessionStatus = 'draft' | 'ready' | 'finished'
-
-export interface SessionDocs {
-  jd: number
-  resume: number
-  extra: number
-}
-
-export interface InterviewSession {
-  id: string
-  name: string
-  role: string
-  createdAt: number
-  updatedAt: number
-  preset: Preset
-  status: SessionStatus
-  docs: SessionDocs
-  lastScore?: number
-  runs: number
-}
-
 export interface PendingFile {
   id: string
   kind: UploadKind

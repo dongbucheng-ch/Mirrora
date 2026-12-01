@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import type { Scenario, Workspace } from '../../../shared/engine'
+import type { ResumeTemplateInput } from '../../../preload'
 import { empty, failed, loading, ready, type AsyncState } from '../lib/asyncState'
 
 export const workspaceState = reactive({
@@ -9,7 +10,8 @@ export const workspaceState = reactive({
   loading: false,
   error: null as string | null,
   read: { phase: 'idle', message: null, retryable: false } as AsyncState,
-  write: { phase: 'idle', message: null, retryable: false } as AsyncState
+  write: { phase: 'idle', message: null, retryable: false } as AsyncState,
+  resumeWarning: null as string | null
 })
 
 export async function loadWorkspaces(): Promise<void> {
@@ -26,7 +28,7 @@ export async function loadWorkspaces(): Promise<void> {
 
   workspaceState.items = res.data
   workspaceState.error = null
-  workspaceState.read = res.data.length === 0 ? empty('还没有工作区，先建一个。') : ready()
+  workspaceState.read = res.data.length === 0 ? empty('还没有面试空间，先建一个。') : ready()
 }
 
 export async function loadScenarios(): Promise<void> {
@@ -58,19 +60,27 @@ export async function createScenario(input: {
   return res.data
 }
 
-export async function createWorkspace(input: {
+export async function createWorkspaceFromTemplate(input: {
   name: string
-  scenarioId?: string | null
+  template: ResumeTemplateInput
 }): Promise<Workspace | null> {
-  const res = await window.api.workspaceSave(input)
+  const res = await window.api.workspaceCreateFromTemplate(input)
   if (!res.ok) {
     workspaceState.error = res.message
     workspaceState.write = failed(res.message)
     return null
   }
-  workspaceState.write = { phase: 'ready', message: '工作区已创建', retryable: false }
+
+  workspaceState.resumeWarning = null
+  const outcome = res.data.document
+  if (!outcome.ok) {
+    workspaceState.resumeWarning = `空间已创建，但简历资料生成失败：${outcome.message}`
+  }
+
+  workspaceState.write = { phase: 'ready', message: '空间已创建', retryable: false }
   await loadWorkspaces()
-  return res.data
+  workspaceState.activeId = res.data.workspace.id
+  return res.data.workspace
 }
 
 export async function renameWorkspace(id: string, name: string): Promise<boolean> {
@@ -80,9 +90,29 @@ export async function renameWorkspace(id: string, name: string): Promise<boolean
     workspaceState.write = failed(res.message)
     return false
   }
-  workspaceState.write = { phase: 'ready', message: '工作区已更新', retryable: false }
+  workspaceState.write = { phase: 'ready', message: '空间已更新', retryable: false }
   await loadWorkspaces()
   return true
+}
+
+export async function bindScenario(id: string, scenarioId: string | null): Promise<boolean> {
+  const res = await window.api.workspaceSave({ id, name: currentName(id), scenarioId })
+  if (!res.ok) {
+    workspaceState.error = res.message
+    workspaceState.write = failed(res.message)
+    return false
+  }
+  workspaceState.write = {
+    phase: 'ready',
+    message: scenarioId ? '已切换场景' : '已解绑场景',
+    retryable: false
+  }
+  await loadWorkspaces()
+  return true
+}
+
+function currentName(id: string): string {
+  return workspaceState.items.find((w) => w.id === id)?.name ?? ''
 }
 
 export async function removeWorkspace(id: string, force = false): Promise<boolean> {
@@ -92,7 +122,7 @@ export async function removeWorkspace(id: string, force = false): Promise<boolea
     workspaceState.write = failed(res.message, res.code !== 'CONFLICT')
     return false
   }
-  workspaceState.write = { phase: 'ready', message: '工作区已删除', retryable: false }
+  workspaceState.write = { phase: 'ready', message: '空间已删除', retryable: false }
   await loadWorkspaces()
   return true
 }
@@ -101,6 +131,12 @@ export function selectWorkspace(id: string | null): void {
   workspaceState.activeId = id
 }
 
-export function activeWorkspace(): Workspace | null {
-  return workspaceState.items.find((w) => w.id === workspaceState.activeId) ?? null
+export function workspaceById(id: string | null): Workspace | null {
+  if (!id) return null
+  return workspaceState.items.find((w) => w.id === id) ?? null
+}
+
+export function scenarioById(id: string | null): Scenario | null {
+  if (!id) return null
+  return workspaceState.scenarios.find((s) => s.id === id) ?? null
 }
