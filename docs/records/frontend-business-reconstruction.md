@@ -343,8 +343,8 @@ Workspace 1 ──< Document 1 ──< Chunk
 | DG-UI-01 | 场景「难度偏向」无字段、无 UI、无 Prompt 解析。**U-UI-03：本轮不定义映射，不得用 UI 选项伪装成已生效的能力** | Design 补充，实现留待后续票 | G-14、Ticket 32（只写禁止条款） |
 | DG-UI-06 | `report:retry` 通道缺失 | IPC 契约（Ticket 29） | G-05、G-12 |
 | DG-UI-09 | 无统一的配置解析入口，`effective_config` 从不写入；评分开关是全局配置无会话快照 | Main（Ticket 27/28） | ADR-0017 #3、U-UI-10 |
-| DG-UI-10 | 问答材料无可用链路：`ingest/qa.py` 为 0 字节、`qa_count` 写死 0、`qa_items` 无读取方、`matchQa: undefined`。**U-UI-11：产品保留该能力，先补 Design** | 需 Design 补充 | U-UI-11 |
-| DG-UI-13 | 问答材料的归属、导入格式、解析、存储、检索、生成使用方式尚未设计 | Design（Ticket 24） | DG-UI-10 |
+| DG-UI-10 | 问答材料无可用链路：`ingest/qa.py` 为 0 字节、`qa_count` 写死 0、`qa_items` 无读取方、`matchQa: undefined`。**U-UI-11：产品保留该能力，先补 Design**。Ticket 24 实测补充：**入库与检索链路其实可用**（qa chunks 能落库、能 FTS 检索、`kind` 能进 Prompt），断的是消费侧四段（B-1～B-4），见 `qa-material-design.md` §1.2 | Design 已交付待批（`docs/records/qa-material-design.md`） | U-UI-11、Ticket 24 |
+| DG-UI-13 | 问答材料的归属、导入格式、解析、存储、检索、生成使用方式尚未设计。**Ticket 24 已产出设计（`docs/records/qa-material-design.md`，DRAFT 待审批）**：格式=标题即问题、存储=复用 chunks 不复活 `qa_items`、检索=统一 `retrieval.search`、证据=校验 qa chunks；四个开放问题待人工裁定 | Design（Ticket 24，设计已交付待批） | DG-UI-10 |
 | DG-UI-14 | `scenario.usage` 未实现。**U-UI-13 已裁定新增只读方法**：输入 `scenarioId`，输出引用该场景的 Workspace 列表；只读；编辑后仅可刷新，不自动改绑定。IPC/引擎/查询实现在 Plan 定 | 引擎 + IPC（Ticket 32） | U-UI-13（已裁定） |
 | DG-UI-15 | `session:get` 不返回 `report_status`/`report_error`/`partial`，会话详情无法判断报告状态 | 契约扩展（Ticket 29） | G-16 |
 | DG-UI-16 | 读路径仍以 `profileId` 为入参（`doc.ingest/list`、`retrieval.search`、`session:start`），与 U-UI-02 不一致 | 契约变更（Ticket 26/27） | G-07、ADR-0017 #1 |

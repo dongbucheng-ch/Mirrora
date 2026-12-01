@@ -117,7 +117,8 @@
 - **页面后续**：全部 ready 后可 J6
 - **问答材料（`qa`）**：本轮**置灰**并说明「问答材料导入尚未实现，正在设计」（U-UI-11 / DG-UI-10）。不得展示为可用
   - 目标格式（U-UI-16）：**用户友好的 Markdown 导入** + **内部结构化存储**
-  - 具体 Markdown 结构（Q/A 标记方式）与解析规则由 Ticket 24 的 Design 阶段定义
+  - 具体 Markdown 结构（Q/A 标记方式）与解析规则由 Ticket 24 的 Design 阶段定义 → **已交付**：`qa-material-design.md`（DRAFT 待批）。推荐「标题即问题」，不支持 `Q:/A:` 行内方言
+  - 实测修正：该链路**入库与检索已可用**（qa chunks 落库、FTS 命中、`kind` 进 Prompt），断路在消费侧（`matchQa: undefined`、`chunksByTurn` 丢 `kind`、`source=qa` 证据必丢、`qaCoverage` 无调用方）。因此置灰理由应写作「尚未接入出题与评分」，不是「尚未实现」
 
 ### J5 管理资料
 
