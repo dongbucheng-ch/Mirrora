@@ -16,6 +16,7 @@ import type {
   SessionScoreRecord,
   SessionTurnRecord,
   Scenario,
+  ScenarioUsageEntry,
   Workspace
 } from '../shared/engine'
 
@@ -123,6 +124,10 @@ export const api = {
     force?: boolean
   }): Promise<Result<{ deleted: true }>> {
     return ipcRenderer.invoke('workspace:delete', input)
+  },
+
+  scenarioUsage(scenarioId: string): Promise<Result<ScenarioUsageEntry[]>> {
+    return ipcRenderer.invoke('scenario:usage', scenarioId)
   },
 
   scenarioList(): Promise<Result<Scenario[]>> {

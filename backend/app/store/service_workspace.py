@@ -158,6 +158,19 @@ def list_scenarios(cfg: RuntimeConfig) -> list[dict]:
         conn.close()
 
 
+def scenario_usage(cfg: RuntimeConfig, scenario_id: str) -> list[dict]:
+    conn = connect(cfg.db_path)
+    try:
+        if repo.get_scenario(conn, scenario_id) is None:
+            raise NotFound(f"场景不存在: {scenario_id}")
+        return [
+            {"id": r["id"], "name": r["name"], "status": r["status"]}
+            for r in repo.list_workspaces_by_scenario(conn, scenario_id)
+        ]
+    finally:
+        conn.close()
+
+
 def get_scenario(cfg: RuntimeConfig, scenario_id: str) -> dict:
     conn = connect(cfg.db_path)
     try:

@@ -7,6 +7,7 @@ import ReportPage from '../pages/ReportPage.vue'
 import SessionRecordsPage from '../pages/SessionRecordsPage.vue'
 import SettingsPage from '../pages/SettingsPage.vue'
 import ErrorBoundary from './ErrorBoundary.vue'
+import ScenarioEditDialog from '../components/workspace/ScenarioEditDialog.vue'
 import {
   view,
   openWorkspace,
@@ -21,7 +22,7 @@ import {
   activeSessionTitle,
   activeSessionScoring
 } from '../router'
-import { workspaceById } from '../stores/workspaces'
+import { workspaceById, workspaceState, loadScenarios, loadWorkspaces } from '../stores/workspaces'
 import { settings } from '../stores/settings'
 import type { Phase } from '../types'
 
@@ -100,6 +101,37 @@ function onOpenRecords(workspaceId: string): void {
 function onRestart(): void {
   openWorkspaces()
 }
+
+const editingScenarioId = ref<string | null>(null)
+const editingScenario = computed(
+  () => workspaceState.scenarios.find((s) => s.id === editingScenarioId.value) ?? null
+)
+const scenarioSaving = ref(false)
+const scenarioError = ref<string | null>(null)
+
+function onEditScenario(scenarioId: string): void {
+  scenarioError.value = null
+  editingScenarioId.value = scenarioId
+}
+
+async function saveScenario(payload: {
+  name: string
+  version: string
+  config: Record<string, unknown>
+}): Promise<void> {
+  const id = editingScenarioId.value
+  if (!id || scenarioSaving.value) return
+  scenarioSaving.value = true
+  const res = await window.api.scenarioSave({ id, ...payload })
+  scenarioSaving.value = false
+  if (!res.ok) {
+    scenarioError.value = res.message
+    return
+  }
+  editingScenarioId.value = null
+  await loadScenarios()
+  await loadWorkspaces()
+}
 </script>
 
 <template>
@@ -114,6 +146,7 @@ function onRestart(): void {
         @start="onStart"
         @open-records="onOpenRecords"
         @restart="onRestart"
+        @edit-scenario="onEditScenario"
         @open-report="openReport"
         @close="onFinishInterview"
         @finished="onInterviewFinished"
@@ -121,6 +154,15 @@ function onRestart(): void {
         @progress="emit('progress', $event)"
       />
     </ErrorBoundary>
+
+    <ScenarioEditDialog
+      v-if="editingScenario"
+      :scenario="editingScenario"
+      :submitting="scenarioSaving"
+      :error="scenarioError"
+      @save="saveScenario"
+      @cancel="editingScenarioId = null"
+    />
   </main>
 </template>
 

@@ -120,6 +120,13 @@ export function registerWorkspaceIpc(): void {
       })
   )
 
+  ipcMain.handle('scenario:usage', (_e, scenarioId: string) =>
+    toResult(async () => {
+      const res = await call('scenario.usage', { dbPath: dbPath(), scenarioId })
+      return res.workspaces
+    })
+  )
+
   ipcMain.handle('scenario:get', (_e, scenarioId: string) =>
     toResult(async () => {
       const res = await call('scenario.get', { dbPath: dbPath(), scenarioId })

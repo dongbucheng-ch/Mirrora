@@ -10,6 +10,15 @@ def list_workspaces(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+def list_workspaces_by_scenario(
+    conn: sqlite3.Connection, scenario_id: str
+) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT id, name, status FROM workspaces WHERE scenario_id = ? ORDER BY status, name",
+        (scenario_id,),
+    ).fetchall()
+
+
 def get_workspace(conn: sqlite3.Connection, workspace_id: str) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT id, name, scenario_id, status, created_at, updated_at FROM workspaces WHERE id = ?",

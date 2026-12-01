@@ -26,6 +26,7 @@ const emit = defineEmits<{
   (e: 'start', workspaceId: string, name: string, scoringEnabled: boolean): void
   (e: 'open-records', workspaceId: string): void
   (e: 'open-report', sessionId: string): void
+  (e: 'edit-scenario', scenarioId: string): void
 }>()
 
 const workspace = computed(() => workspaceById(props.workspaceId))
@@ -117,6 +118,11 @@ async function unbindScenario(): Promise<void> {
   switching.value = false
 }
 
+function editScenario(): void {
+  if (!scenario.value) return
+  emit('edit-scenario', scenario.value.id)
+}
+
 function startInterview(): void {
   if (!workspace.value || !readiness.value.canStart) return
   emit('start', workspace.value.id, workspace.value.name, scoringEnabled.value)
@@ -201,6 +207,9 @@ function startInterview(): void {
                 @click="unbindScenario"
               >
                 解绑
+              </button>
+              <button v-if="scenario" type="button" class="btn" @click="editScenario">
+                编辑场景（影响全部空间）
               </button>
             </div>
           </div>

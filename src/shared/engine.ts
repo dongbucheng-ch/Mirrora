@@ -266,6 +266,11 @@ export interface EngineMethods {
     result: { scenario: Scenario }
   }
 
+  'scenario.usage': {
+    params: { dbPath: string; scenarioId: string }
+    result: { workspaces: ScenarioUsageEntry[] }
+  }
+
   'session.save': {
     params: { dbPath: string; session: SessionPersist }
     result: { saved: true; turnCount: number; scoreCount: number }
@@ -464,6 +469,12 @@ export interface Workspace {
   updatedAt: string
 }
 
+export interface ScenarioUsageEntry {
+  id: string
+  name: string
+  status: 'active' | 'archived'
+}
+
 export interface Scenario {
   id: string
   name: string
@@ -535,6 +546,7 @@ export const ENGINE_METHODS = [
   'workspace.delete',
   'scenario.list',
   'scenario.get',
+  'scenario.usage',
   'evidence.validate'
 ] as const satisfies readonly EngineMethodName[]
 

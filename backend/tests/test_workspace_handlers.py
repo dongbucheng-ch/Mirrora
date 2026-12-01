@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 
 import pytest
@@ -419,3 +420,78 @@ def test_legacy_turn_scores_are_counted_as_dependents(db: str) -> None:
     res = call(db, "workspace.delete", {"workspaceId": ws["id"]})
     assert res["ok"] is False
     assert "1 条评分" in res["error"]["message"]
+
+
+def _workspace_with_status(db: str, name: str, scenario_id: str, status: str) -> str:
+    conn = connect(db)
+    try:
+        ws_id = str(uuid.uuid4())
+        conn.execute(
+            "INSERT INTO workspaces (id, name, scenario_id, status, created_at, updated_at) "
+            "VALUES (?,?,?,?,?,?)",
+            (ws_id, name, scenario_id, status, TS, TS),
+        )
+    finally:
+        conn.close()
+    return ws_id
+
+
+def test_scenario_usage_returns_active_and_archived(db: str) -> None:
+    sc = call(db, "scenario.save", {"scenario": {"name": "共用", "version": "1", "config": {}}})[
+        "data"
+    ]["scenario"]["id"]
+    _workspace_with_status(db, "在用", sc, "active")
+    _workspace_with_status(db, "归档", sc, "archived")
+
+    res = call(db, "scenario.usage", {"scenarioId": sc})
+    assert res["ok"], res
+    rows = res["data"]["workspaces"]
+    assert len(rows) == 2
+    assert {r["status"] for r in rows} == {"active", "archived"}
+
+
+def test_scenario_usage_excludes_other_scenarios(db: str) -> None:
+    a = call(db, "scenario.save", {"scenario": {"name": "A", "version": "1", "config": {}}})[
+        "data"
+    ]["scenario"]["id"]
+    b = call(db, "scenario.save", {"scenario": {"name": "B", "version": "1", "config": {}}})[
+        "data"
+    ]["scenario"]["id"]
+    _workspace_with_status(db, "用 A", a, "active")
+    _workspace_with_status(db, "用 B", b, "active")
+
+    rows = call(db, "scenario.usage", {"scenarioId": a})["data"]["workspaces"]
+    assert [r["name"] for r in rows] == ["用 A"]
+
+
+def test_scenario_usage_empty_when_nobody_uses_it(db: str) -> None:
+    sc = call(db, "scenario.save", {"scenario": {"name": "没人用", "version": "1", "config": {}}})[
+        "data"
+    ]["scenario"]["id"]
+    res = call(db, "scenario.usage", {"scenarioId": sc})
+    assert res["ok"], res
+    assert res["data"]["workspaces"] == []
+
+
+def test_scenario_usage_missing_scenario_is_not_found(db: str) -> None:
+    res = call(db, "scenario.usage", {"scenarioId": "nope"})
+    assert res["error"]["code"] == "NOT_FOUND"
+
+
+def test_scenario_usage_does_not_change_bindings(db: str) -> None:
+    sc = call(db, "scenario.save", {"scenario": {"name": "只读", "version": "1", "config": {}}})[
+        "data"
+    ]["scenario"]["id"]
+    ws_id = _workspace_with_status(db, "绑定中", sc, "active")
+    before = connect(db).execute(
+        "SELECT scenario_id, name FROM workspaces WHERE id = ?", (ws_id,)
+    ).fetchone()
+
+    call(db, "scenario.usage", {"scenarioId": sc})
+    call(db, "scenario.usage", {"scenarioId": sc})
+
+    after = connect(db).execute(
+        "SELECT scenario_id, name FROM workspaces WHERE id = ?", (ws_id,)
+    ).fetchone()
+    assert before["scenario_id"] == after["scenario_id"]
+    assert before["name"] == after["name"]

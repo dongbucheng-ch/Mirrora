@@ -10,6 +10,7 @@ from .service_workspace import (
     list_scenarios,
     list_workspaces,
     save_workspace,
+    scenario_usage,
 )
 
 
@@ -118,3 +119,10 @@ def scenario_get(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
     scenario_id = _require_str(params, "scenarioId")
     return {"scenario": get_scenario(cfg, scenario_id)}
+
+
+@method("scenario.usage")
+def scenario_usage_handler(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    scenario_id = _require_str(params, "scenarioId")
+    return {"workspaces": scenario_usage(cfg, scenario_id)}
