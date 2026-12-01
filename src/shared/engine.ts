@@ -237,6 +237,23 @@ export interface EngineMethods {
     result: { intent: QuestionIntentRecord }
   }
 
+  'report.save': {
+    params: {
+      dbPath: string
+      sessionId: string
+      status: string
+      report?: Record<string, unknown> | null
+      md?: string | null
+      error?: string | null
+    }
+    result: { saved: true; status: string }
+  }
+
+  'report.get': {
+    params: { dbPath: string; sessionId: string }
+    result: { status: string; error: string | null; report: ReportRecord | null }
+  }
+
   'evidence.validate': {
     params: {
       answer: string
@@ -327,6 +344,22 @@ export interface SessionScoreRecord {
   invalid: boolean
 }
 
+export interface ReportRecord {
+  id: string
+  sessionId: string
+  overall: number
+  dims: unknown
+  payload: Record<string, unknown>
+  md: string
+  intentCoverage: number | null
+  completionRate: number | null
+  qaCoverage: number | null
+  payloadVersion: number | null
+  partial: boolean | null
+  overallAvailable: boolean | null
+  createdAt: string
+}
+
 export interface QuestionIntentRecord {
   id: string
   sessionId: string
@@ -409,6 +442,8 @@ export const ENGINE_METHODS = [
   'retrieval.search',
   'text.postprocess',
   'text.invalidateLexicon',
+  'report.save',
+  'report.get',
   'intent.save',
   'intent.list',
   'intent.update',

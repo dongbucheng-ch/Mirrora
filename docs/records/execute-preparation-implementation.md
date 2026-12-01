@@ -390,3 +390,41 @@ npm run verify → 0（165 用例 / 25 方法 / pytest 81.76%）
 ```text
 npm run verify → 0（178 用例 / 25 方法 / pytest 81.76%）
 ```
+
+## 十七、Execute ticket 11 实施记录（2026-12-01）
+
+- Ticket：`11 报告存储与生成流水线`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/schema/005_report_projection.sql`（新） | `reports` 增 6 个可空投影列 |
+| `backend/app/store/repository_report.py`（新） | 报告 upsert 与状态读写 |
+| `backend/app/store/service_report.py`（新） | 事务内由 payload 派生投影；状态校验 |
+| `backend/app/store/handlers_report.py`（新） | `report.save/get` |
+| `src/main/report/payload.ts`（新） | payload 类型、校验、投影派生、构建 |
+| `src/main/report/pipeline.ts`（新） | 状态机 pending→generating→ready/failed；失败重试一次 |
+| `tests/fixtures/report_golden_v1.json`（新） | 跨语言 golden 基准 |
+| `src/shared/engine.ts` | 方法表 25 → 27 |
+| `src/main/interview/types.ts` | `Turn` 补 `questionNo`/`intentId` |
+| 测试 | `test_migrate_005.py`（7）、`test_report_store.py`（9）、`report-golden.test.ts`（11）、`report-pipeline.test.ts`（5） |
+
+### 关键行为
+
+- **payload 是唯一事实源**：投影列在 `report.save` 的同一事务内由 payload 派生，不接受单独写入。
+- 历史报告行的投影列为 NULL，读取时保留 NULL 而非当作 0/false。
+- 评分关闭 → `not_applicable`，不生成报告（Q4 B）。
+- 生成失败自动重试一次，仍失败则 `failed` 并记录错误。
+- 形状非法的 payload 不会落库。
+
+### 规模说明
+
+本片触及 13 个文件、新增约 600 行，超过 400 行阈值。按 ticket 的拆分规则本应拆为 11a/11b；实际因 payload 与流水线共用同一 golden 基准、拆开后两侧测试都要重复准备 fixture，故未拆。此处记录偏差，未降低验收标准（四类测试齐备）。
+
+### 验证
+
+```text
+npm run verify → 0（194 用例 / 27 方法 / pytest 82.39%）
+覆盖率门槛 81.70 → 82.20
+```

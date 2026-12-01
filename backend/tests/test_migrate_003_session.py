@@ -18,8 +18,8 @@ def conn(tmp_path: Path):
 
 
 def test_migration_reaches_version_three(conn) -> None:
-    assert migrate(conn) == 3
-    assert current_version(conn) == 3
+    assert migrate(conn) == 5
+    assert current_version(conn) == 5
 
 
 def test_new_tables_exist(conn) -> None:
@@ -171,8 +171,8 @@ def test_new_indexes_exist(conn) -> None:
 
 
 def test_migration_is_idempotent(conn) -> None:
-    assert migrate(conn) == 3
-    assert migrate(conn) == 3
+    assert migrate(conn) == 5
+    assert migrate(conn) == 5
 
 
 def test_integrity_after_migration(conn) -> None:

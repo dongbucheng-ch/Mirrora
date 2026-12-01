@@ -1,0 +1,95 @@
+{
+  "payloadVersion": 1,
+  "sessionId": "s-golden",
+  "scenarioSnapshot": {
+    "schemaVersion": "1.0.0",
+    "scenarioId": "scenario_fullstack",
+    "version": "1.0.0"
+  },
+  "overall": null,
+  "overallAvailable": false,
+  "dims": [
+    {
+      "dimensionId": "technical_depth",
+      "name": "技术深度",
+      "weight": 0.3,
+      "score": 82,
+      "comment": "讲清了缓存分层",
+      "valid": true
+    },
+    {
+      "dimensionId": "system_design",
+      "name": "系统设计",
+      "weight": 0.25,
+      "score": 0,
+      "comment": "证据无法引用原句",
+      "valid": false
+    }
+  ],
+  "turns": [
+    {
+      "turnId": "t1",
+      "questionNo": 1,
+      "question": "请介绍一下你最近负责的项目。",
+      "answer": "我负责订单系统，把 RT 从 800ms 降到 120ms。",
+      "answerDisplay": "我负责订单系统，把 RT 从 800ms 降到 120ms。",
+      "followupDepth": 0,
+      "intentIds": ["i1"],
+      "scores": [
+        {
+          "dimensionId": "technical_depth",
+          "score": 82,
+          "comment": "讲清了缓存分层",
+          "valid": true,
+          "evidence": [
+            {
+              "quote": "把 RT 从 800ms 降到 120ms",
+              "source": "candidate",
+              "sourceRef": "t1",
+              "turnId": "t1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "turnId": "t2",
+      "questionNo": 1,
+      "question": "具体怎么做的？",
+      "answer": "用 Redis 多级缓存。",
+      "answerDisplay": "用 Redis 多级缓存。",
+      "followupDepth": 1,
+      "intentIds": ["i1"],
+      "scores": [
+        {
+          "dimensionId": "system_design",
+          "score": 0,
+          "comment": "证据无法引用原句",
+          "valid": false,
+          "evidence": []
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "intentCoverage": 0.5,
+    "completionRate": 0.5,
+    "qaCoverage": null,
+    "planned": 4,
+    "completed": 1,
+    "covered": 1,
+    "skipped": 1,
+    "invalidated": 0,
+    "unfinished": 1,
+    "skippedReasons": [{ "intentId": "i3", "reason": "replaced_by_opportunity" }]
+  },
+  "versions": {
+    "scoringRules": "1.0.0",
+    "engine": "deepseek-flash",
+    "prompt": "p3",
+    "blueprint": "1",
+    "scenario": "1.0.0"
+  },
+  "partial": true,
+  "generatedAt": "2026-12-01T12:00:00+08:00"
+}

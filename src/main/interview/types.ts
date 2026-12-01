@@ -26,6 +26,8 @@ export interface Turn {
   id: string
   sessionId: string
   idx: number
+  questionNo?: number
+  intentId?: string | null
   phase: Phase
   question: string
   questionSources: string[]
