@@ -34,6 +34,7 @@
 
   --warn: #ff9f0a;
   --danger: #ff453a;
+  --danger-dim: rgba(255, 69, 58, 0.14);
   --ok: #34c759;
 
   --hover-row: rgba(255, 255, 255, 0.028);
@@ -87,6 +88,7 @@
 
   --warn: #c26a00;
   --danger: #d70015;
+  --danger-dim: rgba(215, 0, 21, 0.08);
   --ok: #248a3d;
 
   --hover-row: rgba(0, 0, 0, 0.028);

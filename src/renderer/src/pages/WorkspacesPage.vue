@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AsyncState from '../components/ui/AsyncState.vue'
 import {
   activeWorkspace,
   createWorkspace,
@@ -66,11 +67,16 @@ onMounted(() => {
         <button type="submit" :disabled="!newName.trim() || busy">新建</button>
       </form>
 
-      <p v-if="workspaceState.error" class="error">{{ workspaceState.error }}</p>
-      <p v-if="workspaceState.loading">加载中…</p>
-      <p v-else-if="!workspaceState.items.length" class="empty">还没有工作区，先建一个。</p>
+      <AsyncState
+        v-if="workspaceState.read.phase !== 'ready'"
+        :state="workspaceState.read"
+        @retry="loadWorkspaces"
+      />
+      <p v-if="workspaceState.write.message" class="write-msg" :class="workspaceState.write.phase">
+        {{ workspaceState.write.message }}
+      </p>
 
-      <ul class="list">
+      <ul v-if="workspaceState.items.length" class="list">
         <li
           v-for="w in workspaceState.items"
           :key="w.id"
@@ -152,10 +158,14 @@ h1 {
 .danger {
   color: var(--danger, #e5534b);
 }
-.error {
-  color: var(--danger, #e5534b);
+.write-msg {
+  font-size: 12px;
+  margin: 0 0 12px;
 }
-.empty {
-  opacity: 0.6;
+.write-msg.ready {
+  color: var(--ok);
+}
+.write-msg.error {
+  color: var(--danger);
 }
 </style>

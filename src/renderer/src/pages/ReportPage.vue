@@ -9,12 +9,18 @@ import {
   type ReportEvidenceView
 } from '../lib/reportView'
 import { clearReport, loadReport, reportState } from '../stores/report'
+import AsyncState from '../components/ui/AsyncState.vue'
+import { failed, loading, type AsyncState as AsyncViewState } from '../lib/asyncState'
 
 const props = defineProps<{ sessionId: string }>()
 
 const focused = ref<{ turnId: string; quote: string } | null>(null)
 
 const payload = computed(() => reportState.payload)
+
+const reportAsyncState = computed<AsyncViewState>(() =>
+  reportState.loading ? loading() : failed(reportState.error ?? '报告加载失败')
+)
 const emptyMessage = computed(() => emptyStateFor(reportState.status))
 
 const coverage = computed(() => payload.value?.coverage ?? null)
@@ -60,7 +66,11 @@ function clearFocus(): void {
         <span v-if="reportState.status === 'generating'" class="badge">生成中</span>
       </header>
 
-      <p v-if="reportState.loading" class="hint">加载中…</p>
+      <AsyncState
+        v-if="reportState.loading || reportState.status === 'failed'"
+        :state="reportAsyncState"
+        @retry="reload"
+      />
       <p v-else-if="emptyMessage" class="hint">{{ emptyMessage }}</p>
 
       <template v-else-if="payload">

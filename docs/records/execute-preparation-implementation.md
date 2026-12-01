@@ -695,3 +695,42 @@ npm run verify → 0（219 用例 / 28 方法 / pytest 85.75%）
 npm run verify → 0（254 用例 / 28 方法 / pytest 85.75%）
 覆盖率门槛 85.70
 ```
+
+## 二十五、Execute ticket 21 实施记录（2026-12-01）
+
+- Ticket：`21 端到端闭环：写操作有反馈、读操作有三态、失败可重试`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/renderer/src/lib/asyncState.ts`（新） | 五态模型（idle/loading/ready/empty/error）、读/写结果解析、可重试判定 |
+| `src/renderer/src/components/ui/AsyncState.vue`（新） | 统一 loading/empty/error 呈现，错误带重试按钮 |
+| `src/renderer/src/styles/theme.css` | 新增 `--danger-dim` 语义令牌（深/浅两套） |
+| `src/renderer/src/stores/workspaces.ts` | 读操作产出 `read` 三态；写操作产出 `write` 反馈；冲突时不可重试 |
+| `src/renderer/src/pages/WorkspacesPage.vue` | 接入 `AsyncState`，写操作显示成功/失败 |
+| `src/renderer/src/pages/ReportPage.vue` | 加载中与失败走 `AsyncState`，失败可重试 |
+| `src/renderer/src/pages/SessionsPage.vue` | 错误态补重试按钮 |
+| `src/renderer/src/pages/settings/GeneralPage.vue` | 保存成功提示 + 失败重试 |
+| `tests/unit/async-state.test.ts`（新） | 12 用例 |
+
+### 覆盖情况
+
+| 页面 | 读三态 | 写反馈 | 重试 |
+|---|---|---|---|
+| WorkspacesPage | ✅ | ✅ | ✅ |
+| SessionsPage | ✅（原有） | ✅ | ✅（新增） |
+| ReportPage | ✅（新增） | — | ✅ |
+| RagPage | ✅（原有） | ✅（原有） | — |
+| SetupWizard | ✅（原有） | ✅（原有） | — |
+| InterviewPage | ✅（原有） | ✅（原有） | — |
+| settings/GeneralPage | ✅ | ✅（新增） | ✅（新增） |
+| settings/ModelPage | ✅（原有） | ✅（原有） | ✅（原有） |
+
+`SettingsPage`/`ProxyPage`/`ShortcutPage` 零 API 调用，无需处理。
+
+### 验证
+
+```text
+npm run verify → 0（266 用例 / 28 方法 / pytest 85.75%）
+```

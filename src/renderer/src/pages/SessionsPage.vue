@@ -44,6 +44,10 @@ function docTotal(s: InterviewSession): number {
 onMounted(() => {
   if (!state.profiles.length) void loadProfiles()
 })
+
+function retryLoad(): void {
+  void loadProfiles()
+}
 </script>
 
 <template>
@@ -132,6 +136,7 @@ onMounted(() => {
           <div v-if="state.error" class="empty">
             <span class="empty__title">本地引擎出错</span>
             <span class="empty__desc">{{ state.error }}</span>
+            <button type="button" class="retry-btn" @click="retryLoad">重试</button>
           </div>
 
           <div v-else-if="state.loading && !sorted.length" class="empty">
@@ -368,6 +373,14 @@ onMounted(() => {
   font-weight: 600;
   background: var(--chip);
   color: var(--text-3);
+}
+
+.retry-btn {
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  background: var(--chip-hover);
+  font-size: 12px;
 }
 
 .badge--legacy {

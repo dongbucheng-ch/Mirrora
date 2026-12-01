@@ -55,6 +55,7 @@ onMounted(() => void loadMicDevices())
 
 const interview = ref({ scoringEnabled: false, followupEnabled: false })
 const interviewError = ref<string | null>(null)
+const interviewSaved = ref(false)
 
 async function loadInterview(): Promise<void> {
   const res = await window.api.settingsGetInterview()
@@ -70,8 +71,13 @@ async function saveInterview(patch: {
   if (res.ok) {
     interview.value = res.data
     interviewError.value = null
+    interviewSaved.value = true
+    window.setTimeout(() => {
+      interviewSaved.value = false
+    }, 2000)
   } else {
     interviewError.value = res.message
+    interviewSaved.value = false
   }
 }
 
@@ -138,6 +144,10 @@ const stealthHint = computed(() =>
       </SettingRow>
 
       <SettingRow v-if="interviewError" title="设置读写失败" :desc="interviewError">
+        <button type="button" class="inline-retry" @click="() => void loadInterview()">重试</button>
+      </SettingRow>
+
+      <SettingRow v-else-if="interviewSaved" title="已保存" desc="设置会立即生效">
         <span />
       </SettingRow>
 
@@ -193,6 +203,12 @@ const stealthHint = computed(() =>
 </template>
 
 <style scoped>
+.inline-retry {
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  background: var(--chip-hover);
+  font-size: 12px;
+}
 .page {
   padding: 4px 0 32px;
 }

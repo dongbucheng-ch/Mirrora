@@ -1,24 +1,32 @@
 import { reactive } from 'vue'
 import type { Scenario, Workspace } from '../../../shared/engine'
+import { empty, failed, loading, ready, type AsyncState } from '../lib/asyncState'
 
 export const workspaceState = reactive({
   items: [] as Workspace[],
   scenarios: [] as Scenario[],
   activeId: null as string | null,
   loading: false,
-  error: null as string | null
+  error: null as string | null,
+  read: { phase: 'idle', message: null, retryable: false } as AsyncState,
+  write: { phase: 'idle', message: null, retryable: false } as AsyncState
 })
 
 export async function loadWorkspaces(): Promise<void> {
   workspaceState.loading = true
+  workspaceState.read = loading()
   const res = await window.api.workspaceList()
   workspaceState.loading = false
+
   if (!res.ok) {
     workspaceState.error = res.message
+    workspaceState.read = failed(res.message)
     return
   }
+
   workspaceState.items = res.data
   workspaceState.error = null
+  workspaceState.read = res.data.length === 0 ? empty('还没有工作区，先建一个。') : ready()
 }
 
 export async function loadScenarios(): Promise<void> {
@@ -33,8 +41,10 @@ export async function createWorkspace(input: {
   const res = await window.api.workspaceSave(input)
   if (!res.ok) {
     workspaceState.error = res.message
+    workspaceState.write = failed(res.message)
     return null
   }
+  workspaceState.write = { phase: 'ready', message: '工作区已创建', retryable: false }
   await loadWorkspaces()
   return res.data
 }
@@ -43,8 +53,10 @@ export async function renameWorkspace(id: string, name: string): Promise<boolean
   const res = await window.api.workspaceSave({ id, name })
   if (!res.ok) {
     workspaceState.error = res.message
+    workspaceState.write = failed(res.message)
     return false
   }
+  workspaceState.write = { phase: 'ready', message: '工作区已更新', retryable: false }
   await loadWorkspaces()
   return true
 }
@@ -53,8 +65,10 @@ export async function removeWorkspace(id: string, force = false): Promise<boolea
   const res = await window.api.workspaceDelete({ workspaceId: id, force })
   if (!res.ok) {
     workspaceState.error = res.message
+    workspaceState.write = failed(res.message, res.code !== 'CONFLICT')
     return false
   }
+  workspaceState.write = { phase: 'ready', message: '工作区已删除', retryable: false }
   await loadWorkspaces()
   return true
 }
