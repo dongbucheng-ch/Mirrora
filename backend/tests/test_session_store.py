@@ -179,10 +179,13 @@ def test_list_rejects_bad_limit(db: str) -> None:
 
 
 def test_list_filters_by_workspace(db: str) -> None:
-    call(db, "session.save", {"session": session_payload(id="s1", workspaceId="w1")})
-    call(db, "session.save", {"session": session_payload(id="s2", workspaceId="w2")})
+    w1 = call(db, "workspace.save", {"workspace": {"name": "w1"}})["data"]["workspace"]["id"]
+    w2 = call(db, "workspace.save", {"workspace": {"name": "w2"}})["data"]["workspace"]["id"]
 
-    only_w1 = call(db, "session.list", {"limit": 10, "workspaceId": "w1"})
+    assert call(db, "session.save", {"session": session_payload(id="s1", workspaceId=w1)})["ok"]
+    assert call(db, "session.save", {"session": session_payload(id="s2", workspaceId=w2)})["ok"]
+
+    only_w1 = call(db, "session.list", {"limit": 10, "workspaceId": w1})
     assert [s["id"] for s in only_w1["data"]["sessions"]] == ["s1"]
 
     all_sessions = call(db, "session.list", {"limit": 10})
