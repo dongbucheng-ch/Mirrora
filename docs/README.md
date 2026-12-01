@@ -8,15 +8,15 @@
 
 | 阶段 | 状态 | 记录 |
 |---|---|---|
-| 0.1 结构测绘 | 🟨 大部分完成，缺架构地图 | [0.1-recon.md](records/0.1-recon.md) |
-| 0.2 产品基线 | ⬜ 未开始 | [0.2-product-baseline.md](records/0.2-product-baseline.md) |
-| 0.3 行为基线 | ⬜ 未开始 | [0.3-behavior-baseline.md](records/0.3-behavior-baseline.md) |
-| **G1** 基线确认 | ⬜ 未通过 | — |
-| 阶段 1 安全网 | 🟨 CI/ratchet 完成，契约测试不全 | [1-safety-net.md](records/1-safety-net.md) |
-| **G2** 门禁自测 | 🟨 做过双向验证，未正式记录 | — |
-| Design 目标流程规格 | ⬜ 未开始 | [2-design.md](records/2-design.md) |
-| Plan 切片计划 | ⬜ 未开始 | [3-plan.md](records/3-plan.md) |
-| **G3** 规格与计划确认 | ⬜ 未通过 | — |
+| 0.1 结构测绘 | ✅ 已完成 | [0.1-recon.md](records/0.1-recon.md) |
+| 0.2 产品基线 | ✅ 已完成 | [0.2-product-baseline.md](records/0.2-product-baseline.md) |
+| 0.3 行为基线 | ✅ 已完成 | [0.3-behavior-baseline.md](records/0.3-behavior-baseline.md) |
+| **G1** 基线确认 | ✅ 已通过 | [0.1](records/0.1-recon.md)、[0.2](records/0.2-product-baseline.md)、[0.3](records/0.3-behavior-baseline.md) |
+| 阶段 1 安全网 | ✅ CI/ratchet/契约测试就绪 | [1.1-safety-net-plan.md](records/1.1-safety-net-plan.md)、[1.2-safety-net-implementation.md](records/1.2-safety-net-implementation.md) |
+| **G2** 门禁自测 | ✅ 已通过（故意违规被拦截） | [1.2](records/1.2-safety-net-implementation.md) |
+| Design 目标流程规格 | ✅ 已完成（含 R11/Q11 裁定） | [2.1-target-workflow-design.md](records/2.1-target-workflow-design.md) |
+| Plan 切片计划 | ✅ 已定稿：20 个 ticket | [g3-plan-final.md](records/g3-plan-final.md)、`.scratch/mirrora-refactor/issues/` |
+| **G3** 规格与计划确认 | 🟨 待人工审批 | — |
 | Execute 逐片重定义 | ⬜ 未开始 | [4-execute.md](records/4-execute.md) |
 | **G4** 验收 | ⬜ 未通过 | — |
 | **G5** 发布审批 | ⬜ 未通过 | — |
@@ -49,4 +49,4 @@
 
 ## 下一步
 
-**0.2 产品基线 → 0.3 行为基线 → G1 → Design。**
+**G3 人工审批 → Execute（暂未批准）。** Execute Preparation 见 `records/execute-preparation-final.md`。

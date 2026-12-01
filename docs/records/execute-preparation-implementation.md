@@ -1,0 +1,104 @@
+# Execute Preparation · 第二阶段实施记录
+
+- 日期：2026-12-01
+- 依据：用户对 E-01～E-08 的裁定（Q1 A / Q2 A→后回退 / Q3 B / Q4 A / Q5 A / Q6 A / Q7 A / Q8 A；两个 Skill 批准）
+- 最终修订（2026-12-01）：**E-02 已回退**，`src/main/ipc/**` 恢复原状、`result.ts` 与 `ipc-result.test.ts` 删除；其余准备保留。
+- 范围：只改规范、工具配置、Skill、脚本与为验证新增的测试；**未开始安全网重建，未进入 Execute 切片**。
+- 例外说明：Q2/Q3 的裁定落在 `src/main/ipc/**` 与 TTS 清理范围，按用户裁决实施最小改动（详见 §四）。
+
+## 一、逐项落地
+
+| 编号 | 裁定 | 实施 | 证据 |
+|---|---|---|---|
+| E-01 | 只加 ruff | `backend/pyproject.toml` 增 `[tool.ruff]`（py311 / line 100 / select E4,E7,E9,F）；`backend/requirements.txt` 增 `ruff==0.17.6`；`package.json` 增 `lint:py`、`format:py`；CI Python job 增 Ruff step | `npm run lint:py` → `All checks passed!` |
+| E-02 | 收敛 `toResult` | **已回退**：5 个 ipc 文件恢复原状，`result.ts` 与测试删除；保留各文件原有本地实现 | `git checkout` 后 typecheck 通过 |
+| E-03 | 并入 Execute 语音/清理切片 | **未实施**（按 Q3=B 推迟到 Execute） | — |
+| E-04 | 加 `no-restricted-imports` | `eslint.config.mjs` 对 `src/renderer/**` 禁止 `electron`、`node:*`、`fs`/`path`/`child_process`/`crypto`/`os`、`../main/*` | `npm run lint:ci` 0 warning 通过 |
+| E-05 | 契约形状测试 + 增量校验器 | 新增 `tests/unit/ipc-channels.test.ts`（4 断言：invoke/send/订阅/命名/去重）与 `tests/unit/engine-shape.test.ts`（6 用例：ok/progress/error 形状）；运行时校验器留待新增代码使用 | `npm test` 65 用例通过 |
+| E-06 | 只修事实性数字 | `docs/baseline/contracts.md` 通道计数改为实测 41/47；`README.md` 前端用例数改为实测；`AGENTS.md` 的「9 步 5 门禁」改为 v3 六阶段 | 见 §二 |
+| E-07 | 补齐 `verify` | `verify` = typecheck + lint:ci + lint:comments + test + contract + build + test:py:cov + lint:py | `npm run verify` 退出 0 |
+| E-08 | 清理 scripts 格式并收紧预算 | `prettier --write` 修 `scripts/asr-verify/slice-replay.ts`、`scripts/comment-audit/collapse.mjs`；`lint:ci` 预算 7 → **0** | `npm run lint:ci` 0 warning |
+| Skill | 批准创建 | 新增 `.claude/skills/contract-change/SKILL.md`、`.claude/skills/db-migration/SKILL.md`；AGENTS.md Skills 索引补两行 | 技能列表已可见 |
+| 文档 | 修订 AGENTS | 补 ruff、Skills 索引、状态机范式、`toResult` 单点、renderer 导入禁令、提交前必检 | — |
+
+## 二、代码侧改动清单（最小集）
+
+| 文件 | 改动 | 原因 |
+|---|---|---|
+| `backend/app/__main__.py` | 删除未使用导入 `BadParams`、`error` | ruff F401 |
+| `backend/app/core/protocol.py` | 删除未使用导入 `BadParams` | ruff F401 |
+| `backend/app/ingest/parser.py` | `if not suffix in` → `if suffix not in` | ruff E713 |
+| `backend/app/ingest/repository.py` | 删除未使用 `Path` | ruff F401 |
+| `backend/app/retrieval/handlers_text.py` | 删除未使用 `Any`、`NotFound` | ruff F401 |
+| `backend/app/retrieval/textfix.py` | 删除未使用 `Mapping` | ruff F401 |
+| `backend/tests/conftest.py` | `noqa` 移到 import 行 | ruff 识别 |
+| `backend/tests/test_handlers.py` | 删除未使用导入 | ruff F401 |
+| `scripts/asr-verify/slice-replay.ts`、`scripts/comment-audit/collapse.mjs` | 仅格式（prettier） | E-08 |
+
+> 全部为等价的机械改动；`npm run verify` 全绿证明行为未变。
+
+## 三、验证结果（2026-12-01 实际运行）
+
+```text
+npm run verify → 退出 0
+  typecheck            ✓
+  lint:ci              ✓ 0 error / 0 warning（预算已收紧到 0）
+  lint:comments        ✓ python comments: 0
+  test                 ✓ 6 文件 / 60 用例
+  check:engine-contract✓ 14 方法一致
+  build                ✓
+  test:py:cov          ✓ 199 用例 / 77.95%（门槛 77.90）
+  lint:py              ✓ All checks passed
+```
+
+覆盖率门槛由 76.55% 提升到 77.90%，属于 ratchet 只升不降。
+
+## 四、与任务边界的说明
+
+- E-02 曾实施后又按用户裁定回退：`src/main/ipc/**` 现为原始状态，业务代码目录未保留任何改动。
+- E-03（TTS 退出清理）按 Q3=B 留在 Execute 的语音/资源清理切片。
+- 本轮保留的全部改动都限于：配置文件、工具脚本、测试、Skill、文档。
+
+## 五、未实施 / 延后
+
+| 项 | 状态 |
+|---|---|
+| E-03 TTS 退出清理 | 未实施（Q3=B，Execute 切片） |
+| 运行时边界校验器接入现有通道 | 未实施（仅新增测试锁定形状） |
+| Python 类型检查（mypy/pyright） | 未引入（E-01 只选 ruff） |
+| 全量契约形状回填 | 未实施（E-05 只覆盖新增测试） |
+| 文档状态看板重生成 | 未实施（E-06 只修数字） |
+
+## 六、Execute ticket 01 实施记录（2026-12-01）
+
+- Ticket：`01 统一 IPC 结果信封并锁定通道契约`
+- 分支：`chore/safety-net`（沿用当前分支）
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/ipc/result.ts`（新） | 唯一 `toResult` 实现 |
+| `src/main/ipc/{engine,doc,interview,llm,voice}.ts` | 删除 5 份本地副本，改 import |
+| `src/main/ipc/voice.ts` | **`voice:ttsInterrupt` 修正为返回信封**（原返回裸对象，与 preload 的 `Promise<Result<...>>` 声明不一致） |
+| `tests/unit/ipc-result.test.ts`（新） | 9 个用例：信封 6 + Result 型通道必须返回信封 2 + 单点实现 1 |
+| `tests/unit/ipc-channels.test.ts` | 沿用（5 个断言） |
+| `docs/baseline/contracts.md` | 通道计数修正为 49（handle/on 39 + send/broadcast 10） |
+| `docs/records/execute-preparation-01-audit.md` | C-01 结论改为「49 正确，首测 41 因漏计 broadcast」 |
+
+### 发现并修复的真实缺陷
+
+`voice:ttsInterrupt` 在主进程返回裸对象 `{interrupted:true}`，而 preload 类型声明是 `Promise<Result<{interrupted:true}>>`。渲染层忽略返回值，故长期无人发现。新增的「Result 型通道必须返回信封」测试能捕获此类不一致。
+
+### 验证
+
+```text
+npm run verify → 0
+  typecheck ✓ | lint:ci ✓ 0 warning | lint:comments ✓
+  test ✓ 7 文件 / 69 用例 | engine-contract ✓ 14
+  build ✓ | pytest ✓ 199 / 77.95% | ruff ✓
+```
+
+### 审计修正
+
+execute-preparation-01-audit 的 C-01 是误报：首次统计正则漏掉 `broadcast()` 包装，低估为 41。基线原本的 49 是对的。已在审计记录中更正。

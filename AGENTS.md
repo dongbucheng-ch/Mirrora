@@ -19,6 +19,7 @@ mirrora 是一款本地运行的求职面试模拟桌面应用。用户导入目
 | 语音识别 | Apple Speech 子进程（`resources/asr-local`） | `src/main/voice/asr.ts` |
 | 语音合成 | GPT-SoVITS → CosyVoice2 → `say` 三级降级 | `src/main/voice/tts.ts:159` |
 | 测试 | pytest 9.2.0（Python）+ vitest 3（前端） | `backend/requirements.txt`、`vitest.config.ts` |
+| Python 静态检查 | ruff 0.17 | `backend/pyproject.toml` |
 | CI | GitHub Actions（Node + Python 两个 job） | `.github/workflows/ci.yml` |
 
 架构原则：**Vue 只画界面，Node 只调度与联网，Python 只做确定性计算。**
@@ -95,7 +96,7 @@ mirrora/
 |---|---|
 | `docs/decisions/` | ADR，**技术决策的唯一权威** |
 | `docs/issues/` | 缺陷记录（0012 起为本次改造新增） |
-| `docs/process/` | 改造流程定义（9 步 5 门禁） |
+| `docs/process/` | 改造流程定义（v3：Brainstorm → Design → Plan → Execute → Verify → Ship） |
 | `docs/records/` | 流程各步骤的记录 |
 | `docs/baseline/` | 基线产物 |
 
@@ -133,6 +134,8 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 - 避免 `any`；IPC 与引擎通信结构必须有明确类型。
 - 状态机、证据校验、文本归一化等业务逻辑写成纯函数，不放副作用。
 - 渲染层不维护业务真相：面试状态以主进程事件流为准。
+- 状态机改动先读 `src/main/interview/machine.ts` 与 `tests/unit/machine.test.ts`：`reduce(snapshot, action)` 返回 `{ next, effects }`，非法转换走 `ignore()` 不改状态；新增转换必须同时加测试。
+- Renderer 禁止导入 `electron`、`node:*`、`fs`/`path`/`child_process`、`../main/*`（ESLint `no-restricted-imports` 强制）。
 
 ### Python
 
@@ -143,7 +146,7 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 
 ### IPC 与错误处理
 
-渲染层收到的结果统一为信封，**不允许把异常抛给渲染层**：
+渲染层收到的结果统一为信封，**不允许把异常抛给渲染层**。`src/main/ipc/result.ts` 的 `toResult()` 是唯一实现，不要在各 `ipc/*.ts` 里复制：
 
 ```ts
 { ok: true, data: T } | { ok: false, code: ErrorCode | string, message: string }
@@ -187,6 +190,8 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 | 任务领域 | Skill | 来源 |
 |---|---|---|
 | 注释审计与清理 | `/delete-comment` | 项目内 `.claude/skills/delete-comment/` |
+| 跨进程契约变更 | `/contract-change` | 项目内 `.claude/skills/contract-change/` |
+| SQLite 迁移 | `/db-migration` | 项目内 `.claude/skills/db-migration/` |
 | 代码库架构审查 | `improve-codebase-architecture` | `mattpocock/skills` 插件 |
 | 规格压力测试 | `grilling` | `mattpocock/skills` 插件 |
 | 领域模型与 ADR | `domain-modeling` | `mattpocock/skills` 插件 |
@@ -213,6 +218,9 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 | `npm run check:engine-contract` | 比对 TS 与 Python 的方法注册是否一致 |
 | `npm run lint` | ESLint（含注释 ratchet） |
 | `npm run lint:comments` | Python 侧注释 ratchet |
+| `npm run lint:py` | Python 静态检查（ruff） |
+| `npm run format:py` | Python 格式化（ruff format） |
+| `npm run verify` | 全量门禁（含注释 ratchet / 覆盖率 / ruff） |
 | `npm run comments:inventory` | 统计说明性注释条数 |
 | `npm run format` | Prettier 格式化 |
 | `npm run dev:bare` | 跳过 dev:identity 直接起 electron-vite |
@@ -243,8 +251,15 @@ curl -s -o /dev/null -w '%{http_code}' https://api.deepseek.com/models   # 401 =
 ### 提交前必检
 
 ```bash
-npm run typecheck && npm run lint && npm test && npm run build
+npm run verify        # typecheck + lint:ci + lint:comments + test + 契约 + build + 覆盖率 + ruff
+```
+
+最小集合（快速自检）：
+
+```bash
+npm run typecheck && npm run lint:ci && npm test && npm run build
 cd backend && ../.venv/bin/python -m pytest   # 改过 Python 时必跑
+npm run lint:py                               # 改过 Python 时必跑
 npm run check:engine-contract                 # 改过引擎方法时必跑
 ```
 

@@ -27,7 +27,7 @@
 | 资料导入 | 引擎支持 `jd`/`resume`/`qa`；界面只能导入 `resume`，向导里的上传是模拟的 |
 | 面试套餐 | `preset` 被硬编码为 `quick`（8 题），`standard`（15 题）不可达 |
 
-已有测试：Python 191 个用例（pytest）、前端 34 个（vitest，覆盖 `machine.reduce` 与引擎契约）。
+已有测试：Python 199 个用例（pytest）、前端 60 个（vitest，覆盖 `machine.reduce`、`sessionView`、IPC 通道清单、引擎方法与信封形状）。
 已有 CI：`.github/workflows/ci.yml`，Node 与 Python 两个 job。
 
 已知缺陷与决策记录见 `docs/issues/` 与 `docs/decisions/`。
@@ -40,7 +40,7 @@
 | ---- | ---- | ---------------- |
 | 1 | [AGENTS.md](AGENTS.md) | 代码结构、命令、编码规范、禁止事项、常见坑（**上手必读**） |
 | 2 | [docs/README.md](docs/README.md) | 改造流程的状态看板 |
-| 3 | [docs/process/playbook.md](docs/process/playbook.md) | 存量改造的 9 步流程与 5 道门禁 |
+| 3 | [docs/process/playbook.md](docs/process/playbook.md) | 存量改造的 v3 流程（六阶段六门禁） |
 | 4 | [docs/decisions/](docs/decisions/) | 每个技术决策的理由（ADR-0003 起） |
 | 5 | [docs/issues/](docs/issues/) | 已确认的缺陷 |
 | 6 | [docs/pitfalls.md](docs/pitfalls.md) | 20 条跨模块陷阱（改语音/引擎/面试/存储前必读） |
