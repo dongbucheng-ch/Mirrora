@@ -375,6 +375,8 @@ export interface SessionRecord {
   followupLevel: string
   plannedTurns: number
   totalScore: number | null
+  reportStatus: string | null
+  reportError: string | null
   createdAt: string
   updatedAt: string
 }

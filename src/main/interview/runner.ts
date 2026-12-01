@@ -11,6 +11,8 @@ import { buildTurn } from './turn-builder'
 import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-config'
 import { readScenarioTeaching } from '../../shared/interview-config'
 import type { ScenarioBriefing } from '../llm/prompts'
+import { defaultScoringDimensions } from './report-source'
+import type { ScoringDimension } from './scoring-v2'
 import type {
   DimensionScore,
   Phase,
@@ -650,19 +652,8 @@ async function prepareNextTurn(sessionId: string, phase: Phase): Promise<void> {
   dispatch(sessionId, { type: 'NEXT_TURN', turn })
 }
 
-const DEFAULT_SCORING_DIMENSIONS = [
-  { id: 'technical_depth', name: '技术深度', weight: 0.3, description: '概念与实现细节' },
-  { id: 'system_design', name: '系统设计', weight: 0.25, description: '架构与权衡' },
-  { id: 'problem_solving', name: '问题解决', weight: 0.2, description: '拆解与定位' },
-  { id: 'communication', name: '沟通表达', weight: 0.15, description: '结构与清晰度' },
-  { id: 'potential', name: '成长潜力', weight: 0.1, description: '学习与迁移' }
-]
-
-function scoringDimensions(state: RunnerState): typeof DEFAULT_SCORING_DIMENSIONS {
-  const snapshot = state.snapshot as SessionSnapshot & {
-    scoringDimensions?: typeof DEFAULT_SCORING_DIMENSIONS
-  }
-  return snapshot.scoringDimensions ?? DEFAULT_SCORING_DIMENSIONS
+function scoringDimensions(): ScoringDimension[] {
+  return defaultScoringDimensions()
 }
 
 async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
@@ -677,7 +668,7 @@ async function runScoringAsync(sessionId: string, turn: Turn): Promise<void> {
     const score = await scoreOneTurn({
       cfg: state.deps.scoreConfig(),
       turn,
-      dimensions: scoringDimensions(state),
+      dimensions: scoringDimensions(),
       baseline: {
         qaAnswer: qa?.answer ?? null,
         baseChunks,

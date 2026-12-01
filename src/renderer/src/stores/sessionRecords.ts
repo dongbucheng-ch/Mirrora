@@ -37,7 +37,7 @@ export async function loadSessionRecords(workspaceId?: string | null): Promise<v
 
   const summaries: SessionSummaryView[] = []
   for (const session of res.data as SessionRecord[]) {
-    summaries.push(toSummary(session, [], Boolean(session.totalScore)))
+    summaries.push(toSummary(session, [], session.reportStatus === 'ready'))
   }
   recordsState.items = sortByUpdated(summaries)
   recordsState.read = listStateFor(recordsState.items)
@@ -52,7 +52,7 @@ export async function loadSessionDetail(sessionId: string): Promise<void> {
   }
 
   recordsState.detail = {
-    summary: toSummary(res.data.session, res.data.turns, Boolean(res.data.session.totalScore)),
+    summary: toSummary(res.data.session, res.data.turns, res.data.session.reportStatus === 'ready'),
     turns: groupTurns(res.data.turns),
     scores: scoresByTurn(res.data.scores)
   }

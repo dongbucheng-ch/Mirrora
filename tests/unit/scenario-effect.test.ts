@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { resolveEffectiveConfig, readScenarioTeaching } from '../../src/shared/interview-config'
+import {
+  resolveEffectiveConfig,
+  readScenarioTeaching,
+  type ScenarioSnapshot
+} from '../../src/shared/interview-config'
 import { deriveQuota, quotaTotal } from '../../src/main/interview/phase-quota'
 import { createSnapshot } from '../../src/main/interview/machine'
 
-function scenario(id: string, questionCount: number, depth: number) {
+function scenario(id: string, questionCount: number, depth: number): ScenarioSnapshot {
   return {
     id,
     name: id,

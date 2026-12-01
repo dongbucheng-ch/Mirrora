@@ -28,6 +28,18 @@ export async function loadReport(sessionId: string): Promise<void> {
   reportState.payload = record ? ((record.payload as unknown as ReportPayloadView) ?? null) : null
 }
 
+export async function retryReport(sessionId: string): Promise<void> {
+  reportState.loading = true
+  const res = await window.api.reportRetry(sessionId)
+  reportState.loading = false
+  if (!res.ok) {
+    reportState.error = res.message
+    reportState.status = 'failed'
+    return
+  }
+  await loadReport(sessionId)
+}
+
 export function clearReport(): void {
   reportState.sessionId = null
   reportState.status = 'pending'

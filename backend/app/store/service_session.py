@@ -114,6 +114,8 @@ SESSION_COLUMNS = {
     "followup_level": "followupLevel",
     "planned_turns": "plannedTurns",
     "total_score": "totalScore",
+    "report_status": "reportStatus",
+    "report_error": "reportError",
     "created_at": "createdAt",
     "updated_at": "updatedAt",
 }

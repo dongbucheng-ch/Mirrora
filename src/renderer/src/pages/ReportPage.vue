@@ -8,7 +8,7 @@ import {
   highlightRanges,
   type ReportEvidenceView
 } from '../lib/reportView'
-import { clearReport, loadReport, reportState } from '../stores/report'
+import { clearReport, loadReport, retryReport, reportState } from '../stores/report'
 import AsyncState from '../components/ui/AsyncState.vue'
 import { failed, loading, type AsyncState as AsyncViewState } from '../lib/asyncState'
 
@@ -48,6 +48,10 @@ async function reload(): Promise<void> {
   await loadReport(props.sessionId)
 }
 
+async function regenerate(): Promise<void> {
+  await retryReport(props.sessionId)
+}
+
 onMounted(reload)
 watch(() => props.sessionId, reload)
 onBeforeUnmount(clearReport)
@@ -64,6 +68,16 @@ function clearFocus(): void {
         <h1>复盘报告</h1>
         <span v-if="payload?.partial" class="badge badge--partial">部分报告</span>
         <span v-if="reportState.status === 'generating'" class="badge">生成中</span>
+        <span class="head__gap" />
+        <button
+          v-if="reportState.status === 'failed' || reportState.status === 'pending'"
+          type="button"
+          class="btn"
+          :disabled="reportState.loading"
+          @click="regenerate"
+        >
+          {{ reportState.loading ? '生成中…' : '重新生成' }}
+        </button>
       </header>
 
       <AsyncState
@@ -168,6 +182,9 @@ function clearFocus(): void {
   max-width: 820px;
   margin: 0 auto;
   padding: 32px 24px;
+}
+.head__gap {
+  flex: 1 1 auto;
 }
 .head {
   display: flex;

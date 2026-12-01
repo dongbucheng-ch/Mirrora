@@ -23,6 +23,8 @@ function record(over: Partial<SessionRecord> = {}): SessionRecord {
     followupLevel: 'standard',
     plannedTurns: 8,
     totalScore: 78,
+    reportStatus: 'ready',
+    reportError: null,
     createdAt: '2026-12-01T10:00:00+08:00',
     updatedAt: '2026-12-01T11:00:00+08:00',
     ...over

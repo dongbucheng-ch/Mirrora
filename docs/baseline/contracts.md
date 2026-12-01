@@ -8,7 +8,7 @@
 
 ## 一、Electron IPC
 
-main 侧 63 个唯一通道（`ipcMain.handle/on` 53 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 61 个方法（invoke 47 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上数字由 `tests/unit/ipc-channels.test.ts` 的「documented channel counts」断言与实现比对，漂移即失败。
+main 侧 64 个唯一通道（`ipcMain.handle/on` 54 + 主进程主动 `send`/`broadcast` 10，无重叠），preload 暴露 62 个方法（invoke 48 / send 4 / on 10）；未暴露 `session:snapshot` 与 `voice:asrShutdown`。以上数字由 `tests/unit/ipc-channels.test.ts` 的「documented channel counts」断言与实现比对，漂移即失败。
 
 ### 1.1 调用通道
 
@@ -22,7 +22,7 @@ main 侧 63 个唯一通道（`ipcMain.handle/on` 53 + 主进程主动 `send`/`b
 | doc | `doc:list(workspaceId) → Result<DocumentMeta[]>`；`doc:ingest({workspaceId,kind,paths[]}) → Result<{items: DocIngestItem[]}>`（逐文件结果，部分成功不再整体报错）；`doc:delete(documentId) → Result<{deleted}>`；`doc:preview(documentId) → Result<{chars[],chunkCount}>` |
 | retrieval | `retrieval:search({workspaceId,query,kinds?,topK?}) → Result<{chunks[]}>` |
 | scoring | `scoring:validateEvidence({answer,dimensions,baseChunks?,qaAnswer?}) → Result<ValidateResult>` |
-| session | `session:start({workspaceId,scenarioId,scoringEnabled,preset,followupLevel,withVoice}) → Result<{sessionId,effectiveConfig}>`（创建即固化场景快照与生效配置；前置失败返回 `NO_API_KEY`/`NO_JD`/`NO_RESUME`/`PARSE_FAILED`/`NOT_FOUND`/`BAD_STATE` 之一）；`session:answer({sessionId,text,source}) → Result<{accepted}>`；`session:skip({sessionId})`；`session:pttDown({sessionId}) → Result<{accepted,state}>`；`session:end({sessionId,reason}) → Result<{reportId}>`；`session:snapshot(sessionId)`（未暴露） |
+| session | `session:start({workspaceId,scenarioId,scoringEnabled,preset,followupLevel,withVoice}) → Result<{sessionId,effectiveConfig}>`（创建即固化场景快照与生效配置；前置失败返回 `NO_API_KEY`/`NO_JD`/`NO_RESUME`/`PARSE_FAILED`/`NOT_FOUND`/`BAD_STATE` 之一）；`session:answer({sessionId,text,source}) → Result<{accepted}>`；`session:skip({sessionId})`；`session:pttDown({sessionId}) → Result<{accepted,state}>`；`session:end({sessionId,reason}) → Result<{reportId,reportStatus,reportError}>`（结束后立即生成报告）；`report:retry(sessionId) → Result<{status,error}>`；`session:snapshot(sessionId)`（未暴露） |
 | settings | `settings:getLlm() → Result<PublicLlmConfig>`；`settings:setLlm(patch) → Result<PublicLlmConfig>`；`settings:clearKey() → Result<{cleared}>`；`settings:testKey({baseUrl?,apiKey?}) → Result<{models[]}>` |
 | voice | `voice:asrStart(locale?)`；`voice:asrStop()`；`voice:asrWarmup()`；`voice:asrIsReady()`；`voice:asrShutdown()`（未暴露）；`voice:ttsWarmup()`；`voice:ttsStatus()`；`voice:ttsSpeak({turnId,text})`；`voice:ttsInterrupt()` |
 

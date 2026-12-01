@@ -192,6 +192,10 @@ export const api = {
     return ipcRenderer.invoke('doc:ingestFolder', input)
   },
 
+  reportRetry(sessionId: string): Promise<Result<{ status: string; error: string | null }>> {
+    return ipcRenderer.invoke('report:retry', sessionId)
+  },
+
   docDelete(documentId: string): Promise<Result<{ deleted: true }>> {
     return ipcRenderer.invoke('doc:delete', documentId)
   },
@@ -280,7 +284,7 @@ export const api = {
   sessionEnd(input: {
     sessionId: string
     reason: 'user' | 'completed'
-  }): Promise<Result<{ reportId: string }>> {
+  }): Promise<Result<{ reportId: string; reportStatus: string; reportError: string | null }>> {
     return ipcRenderer.invoke('session:end', input)
   },
 

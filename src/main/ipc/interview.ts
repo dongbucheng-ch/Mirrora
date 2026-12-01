@@ -4,6 +4,7 @@ import type { DocumentMeta, Workspace } from '../../shared/engine'
 import { resolveEffectiveConfig, type ScenarioSnapshot } from '../../shared/interview-config'
 import { activeSessionId } from '../interview/runner'
 import { checkDocumentsReady, checkNoActiveSession } from '../interview/start-preflight'
+import { generateReport } from '../report/runner'
 import { getLlmConfig } from '../llm/config-store'
 import { search } from '../retrieval'
 import * as engine from '../engine/client'
@@ -259,10 +260,17 @@ export function registerInterviewIpc(): void {
   ipcMain.handle('session:end', (_e, input: { sessionId: string; reason: 'user' | 'completed' }) =>
     toResult(async () => {
       dispatch(input.sessionId, { type: 'FINISH', reason: input.reason })
-      const reportId = `report-${input.sessionId}`
+      await flushPersistence()
+      const report = await generateReport(input.sessionId, {
+        onEvent: (event) => broadcast(event as unknown as SessionEventOut)
+      })
       endSession(input.sessionId)
       await flushPersistence()
-      return { reportId }
+      return {
+        reportId: `report-${input.sessionId}`,
+        reportStatus: report.status,
+        reportError: report.error ?? null
+      }
     })
   )
 
