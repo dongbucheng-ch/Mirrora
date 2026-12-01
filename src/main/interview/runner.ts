@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { LlmConfig } from '../llm/deepseek'
 import * as tts from '../voice/tts'
 import { createSnapshot, reduce } from './machine'
+import { createPersistQueue } from './persist'
 import { generateFollowup } from './questions'
 import { scoreOneTurn } from './scorer'
 import { buildTurn } from './turn-builder'
@@ -77,6 +78,116 @@ interface RunnerState {
 
 const runners = new Map<string, RunnerState>()
 
+export interface PersistDeps {
+  saveSession: (payload: SessionPersistPayload) => Promise<void>
+}
+
+export interface SessionPersistPayload {
+  id: string
+  profileId: string
+  preset: 'quick' | 'standard'
+  followupLevel: 'gentle' | 'standard' | 'pressure'
+  state: string
+  phase: Phase
+  plannedTurns: number
+  totalScore: number | null
+  turns: {
+    id: string
+    idx: number
+    questionNo: number
+    phase: Phase
+    question: string
+    questionSources: string[]
+    answer?: string
+    answerDisplay?: string
+    answerSource: 'voice' | 'text'
+    followupDepth: number
+    skipped: boolean
+  }[]
+  scores: {
+    turnId: string
+    dimensions: {
+      dimension: string
+      score: number
+      comment: string
+      evidence: unknown[]
+      invalid?: boolean
+    }[]
+  }[]
+}
+
+let persistDeps: PersistDeps | null = null
+let persistQueue: ReturnType<typeof createPersistQueue<SessionPersistPayload>> | null = null
+
+export function configurePersistence(deps: PersistDeps): void {
+  persistDeps = deps
+  persistQueue = createPersistQueue<SessionPersistPayload>(async (payload) => {
+    await persistDeps?.saveSession(payload)
+  })
+  persistQueue.onError((err) => {
+    console.warn('[runner] 会话持久化失败', (err as Error).message)
+  })
+}
+
+function questionNoOf(state: RunnerState, turn: Turn): number {
+  if (turn.followupDepth === 0) return turn.idx
+  let no = turn.idx
+  for (const t of state.snapshot.turns) {
+    if (t.id === turn.id) break
+    if (t.followupDepth === 0) no = t.idx
+  }
+  return no
+}
+
+function toPersistPayload(state: RunnerState): SessionPersistPayload {
+  const snap = state.snapshot
+  const totalScore = snap.scores.length ? null : null
+  return {
+    id: snap.sessionId,
+    profileId: snap.profileId,
+    preset: snap.preset,
+    followupLevel: snap.followupLevel,
+    state: snap.state,
+    phase: snap.phase,
+    plannedTurns: snap.plannedTurns,
+    totalScore,
+    turns: snap.turns.map((t) => ({
+      id: t.id,
+      idx: t.idx,
+      questionNo: questionNoOf(state, t),
+      phase: t.phase,
+      question: t.question,
+      questionSources: t.questionSources,
+      answer: t.answer,
+      answerDisplay: t.answerDisplay,
+      answerSource: t.answerSource,
+      followupDepth: t.followupDepth,
+      skipped: t.skipped
+    })),
+    scores: snap.scores.map((sc) => ({
+      turnId: sc.turnId,
+      dimensions: sc.dimensions.map((d) => ({
+        dimension: d.dimension,
+        score: d.score,
+        comment: d.comment,
+        evidence: d.evidence as unknown[],
+        invalid: d.invalid
+      }))
+    }))
+  }
+}
+
+export function requestPersist(sessionId: string): void {
+  if (!persistQueue) return
+  const state = runners.get(sessionId)
+  if (!state) return
+  persistQueue.enqueue(toPersistPayload(state), sessionId)
+}
+
+export async function flushPersistence(): Promise<void> {
+  await persistQueue?.drain()
+}
+
 export function startSession(args: {
   deps: RunnerDeps
   profileId: string
@@ -129,6 +240,8 @@ export function dispatch(sessionId: string, action: SessionAction): SessionSnaps
     }
   }
 
+  requestPersist(sessionId)
+
   for (const eff of effects) {
     void applyEffect(sessionId, eff)
   }
@@ -141,6 +254,8 @@ export function getSnapshot(sessionId: string): SessionSnapshot | null {
 }
 
 export function endSession(sessionId: string): void {
+  requestPersist(sessionId)
+  persistQueue?.bumpEpoch()
   runners.delete(sessionId)
   tts.interrupt()
 }

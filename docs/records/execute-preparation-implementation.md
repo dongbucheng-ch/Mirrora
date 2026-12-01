@@ -196,3 +196,34 @@ npm run verify → 0（78 用例 / 19 方法 / 79.58%）
 npm run build → 0
 通道计数 49 → 56（handle/on 46 + send 10），preload 54 方法，已同步 contracts.md
 ```
+
+## 十、Execute ticket 04 实施记录（2026-12-01）
+
+- Ticket：`04 会话快照落库与串行持久化队列`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/schema/003_session_planning.sql`（新） | sessions/turns 增列；`question_intents`、`turn_scores_v2`；question_no 回填 |
+| `backend/app/store/repository_session.py`（新） | 会话/轮次/评分 v2 的 upsert 与查询 |
+| `backend/app/store/service_session.py`（新） | 一次事务保存 session+turns+scores；读取组装 |
+| `backend/app/store/handlers_session.py`（新） | `session.save/get/list` |
+| `src/main/interview/persist.ts`（新） | 串行队列：同 key 最新快照覆盖、失败重试 3 次、epoch |
+| `src/main/interview/runner.ts` | 每次状态变更后入队；结束递增 epoch |
+| `src/main/ipc/interview.ts` | 配置持久化；启动与结束前 flush |
+| `src/shared/engine.ts` | 方法表 19 → 22；会话持久化类型 |
+| 测试 | `test_migrate_003_session.py`（14）、`test_session_store.py`（11）、`persist-queue.test.ts`（5） |
+
+### 关键行为
+
+- 同会话多次保存按「最新快照覆盖」合并，不产生重复行。
+- 追问与主问题共享 `questionNo`；`idx` 仍是轮次序号。
+- 历史轮次 `question_no` 从 `idx` 回填，测试断言无残留 0。
+
+### 验证
+
+```text
+npm run verify → 0（83 用例 / 22 方法 / pytest 80.44%）
+覆盖率门槛 79.50 → 80.40
+```

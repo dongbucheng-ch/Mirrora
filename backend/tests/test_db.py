@@ -23,16 +23,18 @@ EXPECTED_TABLES = [
     "documents",
     "profiles",
     "qa_items",
+    "question_intents",
     "reports",
     "scenarios",
     "sessions",
     "settings_kv",
     "turn_scores",
+    "turn_scores_v2",
     "turns",
     "workspaces",
 ]
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 @pytest.fixture()

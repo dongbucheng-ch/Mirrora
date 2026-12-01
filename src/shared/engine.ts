@@ -200,6 +200,21 @@ export interface EngineMethods {
     result: { scenario: Scenario }
   }
 
+  'session.save': {
+    params: { dbPath: string; session: SessionPersist }
+    result: { saved: true; turnCount: number; scoreCount: number }
+  }
+
+  'session.get': {
+    params: { dbPath: string; sessionId: string }
+    result: { session: SessionRecord; turns: SessionTurnRecord[]; scores: SessionScoreRecord[] }
+  }
+
+  'session.list': {
+    params: { dbPath: string; limit?: number; offset?: number }
+    result: { sessions: SessionRecord[] }
+  }
+
   'evidence.validate': {
     params: {
       answer: string
@@ -213,6 +228,81 @@ export interface EngineMethods {
       turnFailed: boolean
     }
   }
+}
+
+export interface SessionPersistTurn {
+  id: string
+  idx: number
+  questionNo: number
+  phase: string
+  question: string
+  questionSources: string[]
+  answer?: string
+  answerDisplay?: string
+  answerSource: 'voice' | 'text'
+  followupDepth: number
+  skipped: boolean
+}
+
+export interface SessionPersistScore {
+  turnId: string
+  dimensions: {
+    dimension: string
+    score: number
+    comment: string
+    evidence: unknown[]
+    invalid?: boolean
+  }[]
+}
+
+export interface SessionPersist {
+  id: string
+  profileId: string
+  workspaceId?: string | null
+  scenarioId?: string | null
+  preset: 'quick' | 'standard'
+  followupLevel: 'gentle' | 'standard' | 'pressure'
+  state: string
+  phase: string
+  plannedTurns: number
+  totalScore?: number | null
+  turns: SessionPersistTurn[]
+  scores: SessionPersistScore[]
+}
+
+export interface SessionRecord {
+  id: string
+  profileId: string
+  workspaceId: string | null
+  state: string
+  phase: string
+  preset: string
+  followupLevel: string
+  plannedTurns: number
+  totalScore: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SessionTurnRecord {
+  id: string
+  idx: number
+  questionNo: number
+  phase: string
+  question: string
+  answer: string | null
+  answerDisplay: string | null
+  followupDepth: number
+  skipped: boolean
+}
+
+export interface SessionScoreRecord {
+  turnId: string
+  dimension: string
+  score: number
+  comment: string
+  evidence: unknown[]
+  invalid: boolean
 }
 
 export interface Workspace {
@@ -279,6 +369,9 @@ export const ENGINE_METHODS = [
   'retrieval.search',
   'text.postprocess',
   'text.invalidateLexicon',
+  'session.save',
+  'session.get',
+  'session.list',
   'workspace.save',
   'workspace.list',
   'workspace.delete',

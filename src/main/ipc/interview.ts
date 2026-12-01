@@ -6,8 +6,10 @@ import * as engine from '../engine/client'
 import { dbPath } from '../engine/paths'
 import { toResult } from './result'
 import {
+  configurePersistence,
   dispatch,
   endSession,
+  flushPersistence,
   getSnapshot,
   startSession,
   type RunnerDeps,
@@ -67,14 +69,28 @@ function buildDeps(): RunnerDeps {
   }
 }
 
+let persistenceConfigured = false
+
+function ensurePersistence(): void {
+  if (persistenceConfigured) return
+  persistenceConfigured = true
+  configurePersistence({
+    saveSession: async (payload) => {
+      await engine.call('session.save', { dbPath: dbPath(), session: payload })
+    }
+  })
+}
+
 export function registerInterviewIpc(): void {
+  ensurePersistence()
+
   ipcMain.handle(
     'session:start',
     (
       _e,
       input: { profileId: string; preset: Preset; followupLevel: FollowupLevel; withVoice: boolean }
     ) =>
-      toResult(() => {
+      toResult(async () => {
         const cfg = getLlmConfig()
         if (!cfg.apiKey) {
           throw Object.assign(new Error('还没有配置 DeepSeek API Key，请先到设置页填写'), {
@@ -90,6 +106,7 @@ export function registerInterviewIpc(): void {
           withVoice: input.withVoice
         })
 
+        await flushPersistence()
         return { sessionId }
       })
   )
@@ -168,11 +185,11 @@ export function registerInterviewIpc(): void {
   )
 
   ipcMain.handle('session:end', (_e, input: { sessionId: string; reason: 'user' | 'completed' }) =>
-    toResult(() => {
+    toResult(async () => {
       dispatch(input.sessionId, { type: 'FINISH', reason: input.reason })
       const reportId = `report-${input.sessionId}`
       endSession(input.sessionId)
-      void dbPath()
+      await flushPersistence()
       return { reportId }
     })
   )
