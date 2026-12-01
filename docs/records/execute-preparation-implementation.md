@@ -501,3 +501,43 @@ npm run verify → 0（209 用例 / 27 方法 / pytest 83.44%）
 npm run verify → 0（209 用例 / 27 方法 / pytest 83.96%）
 覆盖率门槛 83.40 → 83.90
 ```
+
+## 二十、Execute ticket 14 实施记录（2026-12-01）
+
+- Ticket：`14 本地 FTS5 索引与两路检索`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/schema/007_rag_fts.sql`（新） | `chunks_fts` FTS5 虚表 + `rag_index_meta` |
+| `backend/app/rag/fts.py`（新） | 索引写入/删除、查询转义、索引元数据 |
+| `backend/app/rag/search.py`（新） | FTS 排序、RRF 融合、来源详情加载 |
+| `backend/app/rag/selfcheck.py`（新） | 启动时校验 FTS5 可用 |
+| `backend/app/ingest/service.py` | 写入切片后同步索引；按 `source_path` 替换旧文档 |
+| `backend/app/ingest/handlers.py` | 删除文档时同步清理索引 |
+| `backend/app/retrieval/service.py` | 两路召回 + RRF；返回标题路径/内容类型/字符区间/来源路径 |
+| `backend/app/retrieval/handlers.py` | 空 query 返回空列表（首题可能无上下文） |
+| `backend/app/retrieval/repository.py` | 移除已无调用者的 `load_chunks`/`load_texts` |
+
+### 关键行为
+
+- 中文分词命中：jieba 预分词后写入 FTS5，查询同样分词。
+- 特殊字符安全：`C++`、`.NET`、`3.5` 经转义后不报错。
+- 同一 `source_path` 重导入替换旧文档与旧索引，不产生重复行。
+- 删除文档同步清理索引，不留孤儿。
+- `rag_index_meta` 记录 ready/failed 与切片数。
+
+### 覆盖率处理
+
+新增 `rag/` 五个模块，初次提交把总覆盖率从 83.96% 拉到 83.29%，低于门槛。处理方式不是降门槛，而是：
+1. 补 12 个针对 `rag/` 分支的用例，使 `fts.py`/`search.py` 达 100%；
+2. 发现 `retrieval/repository.py` 的 `load_chunks`/`load_texts` 在重构后已无调用者（覆盖率从 77% 掉到 32%），删除死代码。
+
+最终 84.75%，门槛从 83.90 升到 84.50。
+
+### 验证
+
+```text
+npm run verify → 0（209 用例 / 27 方法 / pytest 84.75%）
+```

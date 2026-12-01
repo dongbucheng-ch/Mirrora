@@ -17,8 +17,8 @@ def conn(tmp_path: Path):
 
 
 def test_migration_reaches_version_five(conn) -> None:
-    assert migrate(conn) == 6
-    assert current_version(conn) == 6
+    assert migrate(conn) == 7
+    assert current_version(conn) == 7
 
 
 def test_projection_columns_exist(conn) -> None:
@@ -80,8 +80,8 @@ def test_partial_check_rejects_unknown(conn) -> None:
 
 
 def test_migration_is_idempotent(conn) -> None:
-    assert migrate(conn) == 6
-    assert migrate(conn) == 6
+    assert migrate(conn) == 7
+    assert migrate(conn) == 7
 
 
 def test_integrity_after_migration(conn) -> None:

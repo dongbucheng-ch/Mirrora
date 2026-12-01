@@ -17,8 +17,8 @@ def conn(tmp_path: Path):
 
 
 def test_migration_reaches_version_six(conn) -> None:
-    assert migrate(conn) == 6
-    assert current_version(conn) == 6
+    assert migrate(conn) == 7
+    assert current_version(conn) == 7
 
 
 def test_chunks_gains_structured_columns(conn) -> None:
@@ -60,8 +60,8 @@ def test_new_indexes_exist(conn) -> None:
 
 
 def test_migration_is_idempotent(conn) -> None:
-    assert migrate(conn) == 6
-    assert migrate(conn) == 6
+    assert migrate(conn) == 7
+    assert migrate(conn) == 7
 
 
 def test_integrity_after_migration(conn) -> None:

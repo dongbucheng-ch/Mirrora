@@ -12,6 +12,7 @@ from ..core.logging import info, warn
 from ..core.protocol import emit_progress
 from ..store import connect, now_iso
 from ..rag.chunker import chunk_blocks
+from ..rag import fts as rag_fts
 from ..store.transaction import transaction
 from . import repository as repo
 from .chunker import chunk_text
@@ -41,7 +42,12 @@ class IngestResult:
 
 
 def ingest_file(
-    cfg: RuntimeConfig, *, profile_id: str, kind: str, path: Path
+    cfg: RuntimeConfig,
+    *,
+    profile_id: str,
+    kind: str,
+    path: Path,
+    source_path: str | None = None,
 ) -> IngestResult:
     conn = connect(cfg.db_path)
     doc_id = str(uuid.uuid4())
@@ -53,6 +59,14 @@ def ingest_file(
     try:
         if not repo.profile_exists(conn, profile_id):
             raise NotFound(f"档案不存在: {profile_id}")
+
+        effective_source = source_path or filename
+        existing = repo.find_document_by_source(
+            conn, profile_id=profile_id, source_path=effective_source
+        )
+        if existing is not None:
+            rag_fts.drop_document_chunks(conn, existing["id"])
+            repo.delete_document(conn, existing["id"])
 
         emit_progress({"status": "parsing", "percent": 0.05})
 
@@ -84,6 +98,9 @@ def ingest_file(
             char_count=char_count,
             chunks=chunk_records,
             created=created,
+            source_path=effective_source,
+            source_root=str(path.parent),
+            content_hash=str(byte_size) + ":" + str(char_count),
         )
 
         info(
@@ -131,6 +148,9 @@ def _write_in_transaction(
     char_count: int,
     chunks: list[ChunkRecord],
     created: str,
+    source_path: str,
+    source_root: str,
+    content_hash: str,
 ) -> None:
     with transaction(conn):
         repo.insert_document(
@@ -144,8 +164,21 @@ def _write_in_transaction(
             char_count=char_count,
             chunk_count=len(chunks),
             created=created,
+            source_path=source_path,
+            source_root=source_root,
+            content_hash=content_hash,
         )
         repo.insert_chunks(conn, doc_id=doc_id, profile_id=profile_id, kind=kind, chunks=chunks)
+        rag_fts.drop_document_chunks(conn, doc_id)
+        rows = repo.chunk_rows_for_index(conn, doc_id)
+        rag_fts.index_chunks(conn, chunk_rows=rows)
+        rag_fts.set_meta(
+            conn,
+            profile_id=profile_id,
+            status="ready",
+            chunk_count=len(rows),
+            ts=created,
+        )
         repo.mark_ready(conn, doc_id, chunk_count=len(chunks))
 
 

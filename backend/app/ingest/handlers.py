@@ -7,6 +7,7 @@ from ..core.config import RuntimeConfig
 from ..core.errors import BadParams, NotFound
 from ..core.logging import info
 from ..core.protocol import method
+from ..rag import fts as rag_fts
 from ..store import connect
 from . import repository as repo
 from .service import VALID_KINDS, ingest_file
@@ -50,6 +51,7 @@ def doc_delete(params: dict) -> dict:
 
     conn = connect(cfg.db_path)
     try:
+        rag_fts.drop_document_chunks(conn, document_id)
         if repo.delete_document(conn, document_id) == 0:
             raise NotFound(f"文档不存在: {document_id}")
         info("doc deleted", documentId=document_id)

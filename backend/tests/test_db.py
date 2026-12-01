@@ -20,10 +20,17 @@ from app.store import (
 
 EXPECTED_TABLES = [
     "chunks",
+    "chunks_fts",
+    "chunks_fts_config",
+    "chunks_fts_content",
+    "chunks_fts_data",
+    "chunks_fts_docsize",
+    "chunks_fts_idx",
     "documents",
     "profiles",
     "qa_items",
     "question_intents",
+    "rag_index_meta",
     "reports",
     "scenarios",
     "sessions",
@@ -34,7 +41,7 @@ EXPECTED_TABLES = [
     "workspaces",
 ]
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 @pytest.fixture()

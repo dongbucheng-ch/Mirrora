@@ -20,7 +20,9 @@ def _require_str(params: dict, key: str) -> str:
 def retrieval_search(params: dict) -> dict:
     cfg = RuntimeConfig.from_params(params)
     profile_id = _require_str(params, "profileId")
-    query = _require_str(params, "query")
+    query = params.get("query")
+    if not isinstance(query, str):
+        raise BadParams("query 必须是字符串")
 
     kinds = params.get("kinds")
     if kinds is not None:
@@ -31,6 +33,9 @@ def retrieval_search(params: dict) -> dict:
             raise BadParams(
                 f"kinds 含非法值 {sorted(invalid)}，可选 {sorted(VALID_KINDS)}"
             )
+
+    if not query.strip():
+        return {"chunks": []}
 
     top_k = params.get("topK", DEFAULT_TOP_K)
     if not isinstance(top_k, int) or top_k <= 0:

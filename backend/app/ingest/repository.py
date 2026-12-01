@@ -41,6 +41,9 @@ def insert_document(
     char_count: int,
     chunk_count: int,
     created: str,
+    source_path: str | None = None,
+    source_root: str | None = None,
+    content_hash: str | None = None,
 ) -> None:
     if kind == "jd":
         conn.execute(
@@ -51,8 +54,8 @@ def insert_document(
     conn.execute(
         "INSERT INTO documents "
         "(id, profile_id, kind, filename, mime, bytes, char_count, chunk_count, "
-        " status, error, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'indexing', NULL, ?)",
+        " status, error, created_at, source_path, source_root, content_hash) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'indexing', NULL, ?, ?, ?, ?)",
         (
             doc_id,
             profile_id,
@@ -63,6 +66,9 @@ def insert_document(
             char_count,
             chunk_count,
             created,
+            source_path,
+            source_root,
+            content_hash,
         ),
     )
 
@@ -147,6 +153,15 @@ def mark_failed(
         )
 
 
+def find_document_by_source(
+    conn: sqlite3.Connection, *, profile_id: str, source_path: str
+) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id FROM documents WHERE profile_id = ? AND source_path = ?",
+        (profile_id, source_path),
+    ).fetchone()
+
+
 def delete_document(conn: sqlite3.Connection, document_id: str) -> int:
     cur = conn.execute("DELETE FROM documents WHERE id = ?", (document_id,))
     return cur.rowcount
@@ -171,3 +186,25 @@ def list_chunks(
         "ORDER BY ordinal LIMIT ?",
         (document_id, limit),
     ).fetchall()
+
+
+def chunk_rows_for_index(conn: sqlite3.Connection, document_id: str) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, profile_id, kind, heading_path, content_type, text "
+        "FROM chunks WHERE document_id = ? ORDER BY ordinal",
+        (document_id,),
+    ).fetchall()
+    out: list[dict] = []
+    for r in rows:
+        out.append(
+            {
+                "chunk_id": r["id"],
+                "profile_id": r["profile_id"],
+                "kind": r["kind"],
+                "title": "",
+                "heading_path": r["heading_path"],
+                "body": r["text"] if r["content_type"] != "code" else "",
+                "code": r["text"] if r["content_type"] == "code" else "",
+            }
+        )
+    return out
