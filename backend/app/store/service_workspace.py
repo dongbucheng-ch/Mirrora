@@ -106,6 +106,42 @@ def delete_workspace_by_id(cfg: RuntimeConfig, workspace_id: str, *, force: bool
         conn.close()
 
 
+def save_scenario(
+    cfg: RuntimeConfig,
+    *,
+    scenario_id: str | None,
+    name: str,
+    version: str,
+    category: str | None,
+    role: str | None,
+    seniority: str | None,
+    config: dict,
+) -> dict:
+    conn = connect(cfg.db_path)
+    ts = now_iso()
+    try:
+        sid = scenario_id or str(uuid.uuid4())
+        repo.insert_scenario(
+            conn,
+            {
+                "id": sid,
+                "name": name,
+                "version": version,
+                "category": category,
+                "role": role,
+                "seniority": seniority,
+                "config_json": json.dumps(config, ensure_ascii=False),
+                "created_at": ts,
+                "updated_at": ts,
+            },
+        )
+        row = repo.get_scenario(conn, sid)
+        assert row is not None
+        return _scenario_dict(row)
+    finally:
+        conn.close()
+
+
 def list_scenarios(cfg: RuntimeConfig) -> list[dict]:
     conn = connect(cfg.db_path)
     try:

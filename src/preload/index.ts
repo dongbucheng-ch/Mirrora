@@ -103,6 +103,18 @@ export const api = {
     return ipcRenderer.invoke('scenario:list')
   },
 
+  scenarioSave(input: {
+    id?: string
+    name: string
+    version: string
+    category?: string | null
+    role?: string | null
+    seniority?: string | null
+    config: Record<string, unknown>
+  }): Promise<Result<Scenario>> {
+    return ipcRenderer.invoke('scenario:save', input)
+  },
+
   scenarioGet(scenarioId: string): Promise<Result<Scenario>> {
     return ipcRenderer.invoke('scenario:get', scenarioId)
   },

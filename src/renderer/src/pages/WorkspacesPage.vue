@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AsyncState from '../components/ui/AsyncState.vue'
 import {
   activeWorkspace,
+  createScenario,
   createWorkspace,
   loadScenarios,
   loadWorkspaces,
@@ -16,6 +17,8 @@ const emit = defineEmits<{ (e: 'open', id: string): void }>()
 const newName = ref('')
 const newScenarioId = ref<string | null>(null)
 const busy = ref(false)
+const newScenarioName = ref('')
+const showScenarioForm = ref(false)
 
 const active = computed(() => activeWorkspace())
 
@@ -29,6 +32,17 @@ async function submit(): Promise<void> {
     newName.value = ''
     newScenarioId.value = null
     selectWorkspace(created.id)
+  }
+}
+
+async function submitScenario(): Promise<void> {
+  const name = newScenarioName.value.trim()
+  if (!name) return
+  const created = await createScenario({ name })
+  if (created) {
+    newScenarioName.value = ''
+    showScenarioForm.value = false
+    newScenarioId.value = created.id
   }
 }
 
@@ -55,6 +69,29 @@ onMounted(() => {
   <div class="page scroll-thin">
     <div class="inner">
       <h1>工作区</h1>
+
+      <div class="scenario-bar">
+        <span class="scenario-bar__label">场景</span>
+        <span v-if="!workspaceState.scenarios.length" class="scenario-bar__empty">
+          还没有场景，先创建一个才能开始面试。
+        </span>
+        <button v-else type="button" class="link" @click="showScenarioForm = !showScenarioForm">
+          {{ showScenarioForm ? '收起' : '新建场景' }}
+        </button>
+        <button
+          v-if="!workspaceState.scenarios.length"
+          type="button"
+          class="link"
+          @click="showScenarioForm = true"
+        >
+          新建场景
+        </button>
+      </div>
+
+      <form v-if="showScenarioForm" class="create" @submit.prevent="submitScenario">
+        <input v-model="newScenarioName" placeholder="场景名称，例如「后端 · 中级」" />
+        <button type="submit" :disabled="!newScenarioName.trim()">创建场景</button>
+      </form>
 
       <form class="create" @submit.prevent="submit">
         <input v-model="newName" placeholder="工作区名称，例如「字节 · 后端」" />
@@ -106,13 +143,32 @@ onMounted(() => {
   overflow: auto;
 }
 .inner {
-  max-width: 820px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 28px 40px 56px;
 }
 h1 {
-  font-size: 20px;
-  margin: 0 0 20px;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 24px;
+}
+.scenario-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.scenario-bar__empty {
+  color: var(--warn);
+}
+.link {
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 0;
 }
 .create {
   display: flex;
@@ -134,9 +190,9 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: var(--surface-2);
+  padding: 16px 18px;
+  border-radius: var(--r-block);
+  background: var(--chip);
   cursor: pointer;
 }
 .list li.active {

@@ -5,6 +5,7 @@ from ..core.errors import BadParams
 from ..core.protocol import method
 from .service_workspace import (
     delete_workspace_by_id,
+    save_scenario,
     get_scenario,
     list_scenarios,
     list_workspaces,
@@ -59,6 +60,46 @@ def workspace_delete(params: dict) -> dict:
         raise BadParams("force 必须是布尔值")
     delete_workspace_by_id(cfg, workspace_id, force=force)
     return {"deleted": True}
+
+
+@method("scenario.save")
+def scenario_save(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+
+    raw = params.get("scenario")
+    if not isinstance(raw, dict):
+        raise BadParams("scenario 必须是对象")
+
+    name = _require_str(raw, "name")
+    version = _require_str(raw, "version")
+
+    config = raw.get("config")
+    if config is None:
+        config = {}
+    if not isinstance(config, dict):
+        raise BadParams("config 必须是对象")
+
+    for key in ("category", "role", "seniority"):
+        value = raw.get(key)
+        if value is not None and not isinstance(value, str):
+            raise BadParams(f"{key} 必须是字符串或 null")
+
+    scenario_id = raw.get("id")
+    if scenario_id is not None and not isinstance(scenario_id, str):
+        raise BadParams("id 必须是字符串或 null")
+
+    return {
+        "scenario": save_scenario(
+            cfg,
+            scenario_id=scenario_id,
+            name=name,
+            version=version,
+            category=raw.get("category"),
+            role=raw.get("role"),
+            seniority=raw.get("seniority"),
+            config=config,
+        )
+    }
 
 
 @method("scenario.list")

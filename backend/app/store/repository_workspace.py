@@ -75,6 +75,18 @@ def delete_workspace(conn: sqlite3.Connection, workspace_id: str) -> int:
     return cur.rowcount
 
 
+def insert_scenario(conn: sqlite3.Connection, row: dict) -> None:
+    conn.execute(
+        "INSERT INTO scenarios (id, name, version, category, role, seniority, config_json, created_at, updated_at) "
+        "VALUES (:id, :name, :version, :category, :role, :seniority, :config_json, :created_at, :updated_at) "
+        "ON CONFLICT(id) DO UPDATE SET "
+        "name = excluded.name, version = excluded.version, category = excluded.category, "
+        "role = excluded.role, seniority = excluded.seniority, config_json = excluded.config_json, "
+        "updated_at = excluded.updated_at",
+        row,
+    )
+
+
 def list_scenarios(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT id, name, version, category, role, seniority, config_json, created_at, updated_at "

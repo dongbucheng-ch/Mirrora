@@ -145,3 +145,46 @@ def test_scenario_get_missing_is_not_found(db: str) -> None:
     res = call(db, "scenario.get", {"scenarioId": "nope"})
     assert res["ok"] is False
     assert res["error"]["code"] == "NOT_FOUND"
+
+
+def test_scenario_save_creates(db: str) -> None:
+    res = call(db, "scenario.save", {"scenario": {"name": "后端", "version": "1.0.0", "config": {}}})
+    assert res["ok"], res
+    scenario = res["data"]["scenario"]
+    assert scenario["name"] == "后端"
+    assert scenario["version"] == "1.0.0"
+
+
+def test_scenario_save_requires_name_and_version(db: str) -> None:
+    assert call(db, "scenario.save", {"scenario": {"version": "1"}})["error"]["code"] == "BAD_PARAMS"
+    assert call(db, "scenario.save", {"scenario": {"name": "x"}})["error"]["code"] == "BAD_PARAMS"
+
+
+def test_scenario_save_rejects_non_object_config(db: str) -> None:
+    res = call(
+        db, "scenario.save", {"scenario": {"name": "x", "version": "1", "config": "nope"}}
+    )
+    assert res["ok"] is False
+    assert res["error"]["code"] == "BAD_PARAMS"
+
+
+def test_scenario_save_updates_existing(db: str) -> None:
+    created = call(
+        db, "scenario.save", {"scenario": {"name": "旧", "version": "1", "config": {}}}
+    )["data"]["scenario"]
+    updated = call(
+        db,
+        "scenario.save",
+        {"scenario": {"id": created["id"], "name": "新", "version": "2", "config": {}}},
+    )
+    assert updated["ok"], updated
+    assert updated["data"]["scenario"]["name"] == "新"
+
+    listed = call(db, "scenario.list")
+    assert len(listed["data"]["scenarios"]) == 1
+
+
+def test_scenario_save_is_listed_afterwards(db: str) -> None:
+    call(db, "scenario.save", {"scenario": {"name": "可选中", "version": "1", "config": {}}})
+    ids = [s["id"] for s in call(db, "scenario.list")["data"]["scenarios"]]
+    assert ids

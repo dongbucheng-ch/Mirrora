@@ -39,6 +39,15 @@ export function registerWorkspaceIpc(): void {
     })
   )
 
+  ipcMain.handle(
+    'scenario:save',
+    (_e, input: { id?: string; name: string; version: string; config: Record<string, unknown> }) =>
+      toResult(async () => {
+        const res = await call('scenario.save', { dbPath: dbPath(), scenario: input })
+        return res.scenario
+      })
+  )
+
   ipcMain.handle('scenario:get', (_e, scenarioId: string) =>
     toResult(async () => {
       const res = await call('scenario.get', { dbPath: dbPath(), scenarioId })

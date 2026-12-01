@@ -34,6 +34,30 @@ export async function loadScenarios(): Promise<void> {
   if (res.ok) workspaceState.scenarios = res.data
 }
 
+export async function createScenario(input: {
+  name: string
+  version?: string
+  config?: Record<string, unknown>
+}): Promise<Scenario | null> {
+  const res = await window.api.scenarioSave({
+    name: input.name,
+    version: input.version ?? '1.0.0',
+    config: input.config ?? {
+      interview_config: { duration_minutes: 15, question_count: 8, follow_up_depth: 2 },
+      objectives: [],
+      dimensions: []
+    }
+  })
+  if (!res.ok) {
+    workspaceState.error = res.message
+    workspaceState.write = failed(res.message)
+    return null
+  }
+  workspaceState.write = { phase: 'ready', message: '场景已创建', retryable: false }
+  await loadScenarios()
+  return res.data
+}
+
 export async function createWorkspace(input: {
   name: string
   scenarioId?: string | null

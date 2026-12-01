@@ -207,6 +207,22 @@ export interface EngineMethods {
     result: { deleted: true }
   }
 
+  'scenario.save': {
+    params: {
+      dbPath: string
+      scenario: {
+        id?: string
+        name: string
+        version: string
+        category?: string | null
+        role?: string | null
+        seniority?: string | null
+        config: Record<string, unknown>
+      }
+    }
+    result: { scenario: Scenario }
+  }
+
   'scenario.list': {
     params: { dbPath: string }
     result: { scenarios: Scenario[] }
@@ -468,6 +484,7 @@ export const ENGINE_METHODS = [
   'session.save',
   'session.get',
   'session.list',
+  'scenario.save',
   'workspace.save',
   'workspace.list',
   'workspace.delete',

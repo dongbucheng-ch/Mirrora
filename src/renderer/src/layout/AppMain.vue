@@ -19,9 +19,18 @@ import {
   reportSessionId,
   onWizardDone,
   cancelWizard,
-  closeRag
+  closeRag,
+  openReport
 } from '../router'
+
+function openWorkspaceSessions(workspaceId: string): void {
+  selectWorkspace(workspaceId)
+  openSessions()
+  void selectProfile(workspaceId)
+}
 import { activeSession } from '../stores/sessions'
+import { selectWorkspace } from '../stores/workspaces'
+import { selectProfile } from '../stores/documents'
 import type { Phase } from '../types'
 
 const emit = defineEmits<{
@@ -80,6 +89,8 @@ function onBoundaryReset(): void {
         @open-rag="openRag"
         @open-settings="openSettings"
         @back="view === 'rag' ? closeRag() : openSessions()"
+        @open="openWorkspaceSessions"
+        @open-report="openReport"
         @close="openSessions"
         @progress="emit('progress', $event)"
         @done="onWizardDone"
