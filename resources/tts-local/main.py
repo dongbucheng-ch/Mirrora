@@ -550,8 +550,15 @@ class SayEngine:
 # ─────────────────────────── 合成线程 ───────────────────────────
 
 
+_cancel_tasks: set = set()
+
+
 def _cancelled(seq):
     return _cancel_seq != seq
+
+
+def _task_cancelled(task_id):
+    return bool(task_id) and task_id in _cancel_tasks
 
 
 def start_worker():
@@ -574,11 +581,19 @@ def start_worker():
             job = _jobs.get()
             if job is None:
                 return
-            kind, seq, text, head = job
-            if _cancelled(seq):
+            kind, seq, text, head, task_id, generation = job
+            if _cancelled(seq) or _task_cancelled(task_id):
                 continue
             if kind == "end":
-                emit({"type": "done", "seq": seq, "bytes": seq_bytes.pop(seq, 0)})
+                emit(
+                    {
+                        "type": "done",
+                        "seq": seq,
+                        "bytes": seq_bytes.pop(seq, 0),
+                        "taskId": task_id,
+                        "generation": generation,
+                    }
+                )
                 continue
             # 等锁期间持续检查作废：抢话后不该再排 20 秒的队
             while not _synth_lock.acquire(timeout=0.2):
@@ -586,7 +601,7 @@ def start_worker():
                     break
             else:
                 try:
-                    got = _synthesize_locked(seq, text, head)
+                    got = _synthesize_locked(seq, text, head, task_id, generation)
                     seq_bytes[seq] = seq_bytes.get(seq, 0) + got
                 finally:
                     _synth_lock.release()
@@ -597,7 +612,7 @@ def start_worker():
     _worker.start()
 
 
-def _synthesize_locked(seq, text, head=True):
+def _synthesize_locked(seq, text, head=True, task_id=None, generation=None):
     """合成一段文本并逐块 emit audio，返回本段字节数。
 
     done 不在这里发 —— 流式追加时一段结束不代表整句结束，
@@ -615,7 +630,7 @@ def _synthesize_locked(seq, text, head=True):
     try:
         total = 0
         for sr, pcm in engine.stream(text, seq, head):
-            if _cancelled(seq):
+            if _cancelled(seq) or _task_cancelled(task_id):
                 emit({"type": "interrupted", "seq": seq})
                 return total
             total += len(pcm)
@@ -744,15 +759,34 @@ def main():
             seq = int(msg.get("seq") or 0)
             _cancel_seq = seq
             _current_seq = seq
-            _jobs.put(("text", seq, msg.get("text") or "", bool(msg.get("head", True))))
+            task_id = msg.get("taskId")
+            generation = msg.get("generation")
+            _jobs.put(
+                (
+                    "text",
+                    seq,
+                    msg.get("text") or "",
+                    bool(msg.get("head", True)),
+                    task_id,
+                    generation,
+                )
+            )
             # final 默认 True：老客户端（一次性整句）行为不变
             if msg.get("final", True):
-                _jobs.put(("end", seq, "", False))
+                _jobs.put(("end", seq, "", False, task_id, generation))
         elif t == "synth_end":
             # 流式追加收尾：此时该 seq 的所有 text 都已排在前面
             seq = int(msg.get("seq") or 0)
-            _jobs.put(("end", seq, "", False))
+            _jobs.put(
+                ("end", seq, "", False, msg.get("taskId"), msg.get("generation"))
+            )
+        elif t == "cancel":
+            task_id = msg.get("taskId")
+            if task_id:
+                _cancel_tasks.add(task_id)
+            emit({"type": "cancelled", "taskId": task_id, "generation": msg.get("generation")})
         elif t == "interrupt":
+            _cancel_tasks.clear()
             _cancel_seq = -1
             emit({"type": "interrupted", "seq": _current_seq})
         elif t == "stop":

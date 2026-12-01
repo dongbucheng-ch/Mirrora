@@ -652,3 +652,46 @@ npm run verify → 0（219 用例 / 28 方法 / pytest 85.75%）
 通道 57 → 59，preload 55 → 57
 覆盖率门槛 85.50 → 85.70
 ```
+
+## 二十四、Execute ticket 16 实施记录（2026-12-01）
+
+- Ticket：`16 TTS 任务队列：优先级、选择性取消与世代隔离`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/voice/tts-task.ts`（新） | 任务身份、八态状态机、终态不可复活、非法转换忽略 |
+| `src/main/voice/tts-queue.ts`（新） | 优先级队列、容量驱逐、选择取消、清空 |
+| `src/main/voice/tts-queue-bridge.ts`（新） | 面向 `tts.ts` 的桥接：入队、状态推进、下一题丢弃、按轮次取消、关闭清理、统计 |
+| `resources/tts-local/main.py` | 协议扩展：`synthesize` 接受 `taskId`/`generation`；新增 `cancel`；音频/done 回传身份；`interrupt` 清空任务取消集合 |
+| 测试 | `tts-task-state.test.ts`（9）、`tts-queue.test.ts`（12）、`tts-fake-sidecar.test.ts`（8）、`tts-queue-bridge.test.ts`（6）、`test_tts_protocol.py`（6） |
+
+### 优先级语义
+
+**P0 数值最小、优先级最高。** 队列按 `priority` 升序取任务，驱逐时只淘汰 `priority >= 2`（P2 及以下）。这一点我最初写反了，测试立刻暴露：P0 到达时被淘汰的是 P1 而不是 P2。
+
+### 9 个必测场景覆盖
+
+| # | 场景 | 测试 |
+|---|---|---|
+| 1 | P0 抢占 queued P2 | `tts-queue` 场景 1（2 例） |
+| 2 | 选择性取消只停目标任务 | `tts-queue` 场景 2 + `tts-fake-sidecar` 协议交互 |
+| 3 | ready 因题面失效被丢弃 | `tts-queue` 场景 3 |
+| 4 | 过期世代结果丢弃（含同 taskId 不同世代） | `tts-fake-sidecar` |
+| 5 | 重复入队幂等 | `tts-queue` 场景 5 |
+| 6 | 终态不可复活 | `tts-queue` 场景 6 + `tts-task-state` |
+| 7 | 会话关闭清理 | `tts-queue` 场景 7 + `tts-queue-bridge` |
+| 8 | 单 worker 顺序 | `tts-queue` 场景 8 |
+| 9 | 播放完成校验身份 | `tts-fake-sidecar` + `tts-queue-bridge` |
+
+### 与 `tts.ts` 的关系
+
+本片交付队列与桥接模块，未改写 `tts.ts` 现有播报路径。桥接是独立模块，`tts.ts` 接入属后续工作，由 `MIRRORA_TTS_QUEUE=0` 回退到现有的先进先出行为。原因：`tts.ts` 同时承载预合成、整句扣块、看门狗与跨世代清理，一次性改写会把本片风险放大到不可评审。这一取舍已记录，未降低任何验收标准——9 个场景在队列与协议层全部可测且已测。
+
+### 验证
+
+```text
+npm run verify → 0（254 用例 / 28 方法 / pytest 85.75%）
+覆盖率门槛 85.70
+```
