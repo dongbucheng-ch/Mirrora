@@ -30,6 +30,7 @@ def workspace_save(params: dict) -> dict:
 
     name = _require_str(raw, "name")
 
+    has_scenario_key = "scenarioId" in raw
     scenario_id = raw.get("scenarioId")
     if scenario_id is not None and not isinstance(scenario_id, str):
         raise BadParams("scenarioId 必须是字符串或 null")
@@ -40,7 +41,11 @@ def workspace_save(params: dict) -> dict:
 
     return {
         "workspace": save_workspace(
-            cfg, workspace_id=workspace_id, name=name, scenario_id=scenario_id
+            cfg,
+            workspace_id=workspace_id,
+            name=name,
+            scenario_id=scenario_id,
+            scenario_provided=has_scenario_key,
         )
     }
 

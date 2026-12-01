@@ -38,12 +38,19 @@ def update_workspace(
     workspace_id: str,
     name: str,
     scenario_id: str | None,
+    scenario_provided: bool,
     ts: str,
 ) -> int:
-    cur = conn.execute(
-        "UPDATE workspaces SET name = ?, scenario_id = ?, updated_at = ? WHERE id = ?",
-        (name, scenario_id, ts, workspace_id),
-    )
+    if scenario_provided:
+        cur = conn.execute(
+            "UPDATE workspaces SET name = ?, scenario_id = ?, updated_at = ? WHERE id = ?",
+            (name, scenario_id, ts, workspace_id),
+        )
+    else:
+        cur = conn.execute(
+            "UPDATE workspaces SET name = ?, updated_at = ? WHERE id = ?",
+            (name, ts, workspace_id),
+        )
     return cur.rowcount
 
 
@@ -55,18 +62,50 @@ def mirror_profile(conn: sqlite3.Connection, *, workspace_id: str, name: str, ts
     )
 
 
+def sync_profile_name(conn: sqlite3.Connection, *, workspace_id: str, name: str, ts: str) -> None:
+    conn.execute(
+        "UPDATE profiles SET name = ?, updated_at = ? WHERE id = ?",
+        (name, ts, workspace_id),
+    )
+
+
 def scenario_exists(conn: sqlite3.Connection, scenario_id: str) -> bool:
     return conn.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone() is not None
 
 
+def _owner_predicate(alias: str) -> str:
+    return f"{alias}.workspace_id = ? OR ({alias}.workspace_id IS NULL AND {alias}.profile_id = ?)"
+
+
+def _count_owned(conn: sqlite3.Connection, from_clause: str, alias: str, workspace_id: str) -> int:
+    row = conn.execute(
+        f"SELECT COUNT(*) FROM {from_clause} WHERE {_owner_predicate(alias)}",
+        (workspace_id, workspace_id),
+    ).fetchone()
+    return int(row[0])
+
+
 def dependent_counts(conn: sqlite3.Connection, workspace_id: str) -> dict[str, int]:
-    docs = conn.execute(
-        "SELECT COUNT(*) FROM documents WHERE workspace_id = ?", (workspace_id,)
-    ).fetchone()[0]
-    qa = conn.execute(
-        "SELECT COUNT(*) FROM qa_items WHERE workspace_id = ?", (workspace_id,)
-    ).fetchone()[0]
-    return {"documents": int(docs), "qaItems": int(qa)}
+    scores = _count_owned(
+        conn,
+        "turn_scores_v2 t JOIN turns u ON u.id = t.turn_id JOIN sessions s ON s.id = u.session_id",
+        "s",
+        workspace_id,
+    ) + _count_owned(
+        conn,
+        "turn_scores t JOIN turns u ON u.id = t.turn_id JOIN sessions s ON s.id = u.session_id",
+        "s",
+        workspace_id,
+    )
+    return {
+        "documents": _count_owned(conn, "documents d", "d", workspace_id),
+        "qaItems": _count_owned(conn, "qa_items q", "q", workspace_id),
+        "sessions": _count_owned(conn, "sessions s", "s", workspace_id),
+        "reports": _count_owned(
+            conn, "reports r JOIN sessions s ON s.id = r.session_id", "s", workspace_id
+        ),
+        "scores": scores,
+    }
 
 
 def delete_workspace(conn: sqlite3.Connection, workspace_id: str) -> int:
