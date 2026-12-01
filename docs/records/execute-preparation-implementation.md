@@ -166,3 +166,33 @@ npm run verify → 0
 npm run verify → 0
   test ✓ 78 用例 | engine-contract ✓ 19 | pytest ✓ 79.58%（门槛 79.50）
 ```
+
+## 九、Execute ticket 03 实施记录（2026-12-01）
+
+- Ticket：`03 工作区通道与工作区页面`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/ipc/workspace.ts`（新） | 5 个通道：`workspace:list/save/delete`、`scenario:list/get` |
+| `src/main/index.ts` | 注册工作区 IPC |
+| `src/preload/index.ts` | 5 个方法 + `Workspace`/`Scenario` 类型引入 |
+| `src/renderer/src/stores/workspaces.ts`（新） | 列表/场景加载、创建、重命名、删除、选中 |
+| `src/renderer/src/pages/WorkspacesPage.vue`（新） | 工作区列表、新建（可绑定场景）、进入、删除（冲突时提示 force） |
+| `src/renderer/src/router/index.ts` | 新增 `workspaces` 视图，默认入口改为工作区 |
+| `src/renderer/src/layout/AppMain.vue` | 注册页面 |
+| `src/renderer/src/components/ActivityBar.vue` | 导航新增「工作区」 |
+
+### 关键行为
+
+- 删除被拒时，页面提示「强制删除会一并删除资料、会话与报告」，二次确认后才带 `force=true`。
+- 主页入口从「会话」改为「工作区」，符合 O-09 的两级导航。
+
+### 验证
+
+```text
+npm run verify → 0（78 用例 / 19 方法 / 79.58%）
+npm run build → 0
+通道计数 49 → 56（handle/on 46 + send 10），preload 54 方法，已同步 contracts.md
+```

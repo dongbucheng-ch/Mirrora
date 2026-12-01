@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import WorkspacesPage from '../pages/WorkspacesPage.vue'
 import SessionsPage from '../pages/SessionsPage.vue'
 import InterviewPage from '../pages/InterviewPage.vue'
 import RagPage from '../pages/RagPage.vue'
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const PAGES = {
+  workspaces: WorkspacesPage,
   sessions: SessionsPage,
   interview: InterviewPage,
   rag: RagPage,
@@ -32,7 +34,7 @@ const PAGES = {
   setup: SetupWizard
 } as const
 
-const current = computed(() => PAGES[view.value as keyof typeof PAGES] ?? SessionsPage)
+const current = computed(() => PAGES[view.value as keyof typeof PAGES] ?? WorkspacesPage)
 
 const pageProps = computed(() => {
   if (view.value === 'interview' && activeSession.value) {

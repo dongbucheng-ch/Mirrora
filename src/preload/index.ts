@@ -8,7 +8,9 @@ import type {
   DocProgressEvent,
   DocumentMeta,
   ProfileSummary,
-  RetrievedChunk
+  RetrievedChunk,
+  Scenario,
+  Workspace
 } from '../shared/engine'
 
 export interface PublicLlmConfig {
@@ -62,6 +64,33 @@ export const api = {
 
   __engineLog(line: string): void {
     ipcRenderer.send('debug:rendererLog', line)
+  },
+
+  workspaceList(): Promise<Result<Workspace[]>> {
+    return ipcRenderer.invoke('workspace:list')
+  },
+
+  workspaceSave(input: {
+    id?: string
+    name: string
+    scenarioId?: string | null
+  }): Promise<Result<Workspace>> {
+    return ipcRenderer.invoke('workspace:save', input)
+  },
+
+  workspaceDelete(input: {
+    workspaceId: string
+    force?: boolean
+  }): Promise<Result<{ deleted: true }>> {
+    return ipcRenderer.invoke('workspace:delete', input)
+  },
+
+  scenarioList(): Promise<Result<Scenario[]>> {
+    return ipcRenderer.invoke('scenario:list')
+  },
+
+  scenarioGet(scenarioId: string): Promise<Result<Scenario>> {
+    return ipcRenderer.invoke('scenario:get', scenarioId)
   },
 
   profileList(): Promise<Result<ProfileSummary[]>> {

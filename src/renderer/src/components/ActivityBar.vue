@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ThemeMode } from '../types'
 
-type NavKey = 'sessions' | 'interview' | 'rag' | 'settings'
+type NavKey = 'workspaces' | 'sessions' | 'interview' | 'rag' | 'settings'
 
 defineProps<{
   active: NavKey | 'setup'
@@ -22,6 +22,7 @@ interface Item {
 }
 
 const NAV: Item[] = [
+  { key: 'workspaces', label: '工作区', hint: '工作区列表' },
   { key: 'sessions', label: '会话', hint: '会话列表' },
   { key: 'interview', label: '面试', hint: '当前面试' },
   { key: 'rag', label: '资料', hint: 'RAG 资料库' }

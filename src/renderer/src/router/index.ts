@@ -2,11 +2,12 @@ import { ref, watch } from 'vue'
 import { sessions, activeSession, selectSession } from '../stores/sessions'
 import type { InterviewSession } from '../types'
 
-export type View = 'sessions' | 'interview' | 'rag' | 'settings' | 'setup'
+export type View = 'workspaces' | 'sessions' | 'interview' | 'rag' | 'settings' | 'setup'
 
 export type NavView = Exclude<View, 'setup'>
 
 const VIEW_TITLE: Record<View, string> = {
+  workspaces: '工作区',
   sessions: '会话',
   interview: '面试',
   rag: 'RAG',
@@ -16,7 +17,7 @@ const VIEW_TITLE: Record<View, string> = {
 
 const params = new URLSearchParams(location.search)
 
-const initial = (params.get('view') as View) || 'sessions'
+const initial = (params.get('view') as View) || 'workspaces'
 
 export const view = ref<View>(initial)
 
@@ -30,6 +31,10 @@ export function navigate(key: NavView): void {
     return
   }
   view.value = key
+}
+
+export function openWorkspaces(): void {
+  view.value = 'workspaces'
 }
 
 export function openSessions(): void {
@@ -48,7 +53,7 @@ export function openRag(): void {
 }
 
 export function closeRag(): void {
-  view.value = ragReturn ?? 'sessions'
+  view.value = ragReturn ?? 'workspaces'
   ragReturn = null
 }
 

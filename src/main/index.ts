@@ -9,6 +9,7 @@ import { registerDialogIpc } from './ipc/dialog'
 import { registerInterviewIpc } from './ipc/interview'
 import { registerLlmIpc } from './ipc/llm'
 import { registerVoiceIpc } from './ipc/voice'
+import { registerWorkspaceIpc } from './ipc/workspace'
 import * as asr from './voice/asr'
 import * as tts from './voice/tts'
 import * as engine from './engine/client'
@@ -211,6 +212,7 @@ app.whenReady().then(() => {
   registerInterviewIpc()
   registerLlmIpc()
   registerVoiceIpc()
+  registerWorkspaceIpc()
   createWindow()
 
   if (process.env['MIRRORA_PROBE_SCRIPT']) {
