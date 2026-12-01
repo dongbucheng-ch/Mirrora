@@ -366,7 +366,7 @@ export interface Scenario {
   updatedAt: string
 }
 
-export type Dimension = 'accuracy' | 'structure' | 'jd_fit' | 'conciseness'
+export type Dimension = string
 
 export type EvidenceSource = 'candidate' | 'qa' | 'jd' | 'resume'
 

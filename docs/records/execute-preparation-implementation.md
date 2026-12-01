@@ -359,3 +359,34 @@ npm run verify → 0（155 用例 / 22 方法 / pytest 80.44%）
 npm run verify → 0（165 用例 / 25 方法 / pytest 81.76%）
 覆盖率门槛 80.40 → 81.70
 ```
+
+## 十六、Execute ticket 10 实施记录（2026-12-01）
+
+- Ticket：`10 场景化评分 v2：动态维度与 0–100`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/interview/scoring-v2.ts`（新） | 维度校验、分数收敛（0–100）、证据缺失即无效、加权总分 |
+| `src/main/interview/scorer.ts` | 评分维度改由场景提供；不接受未声明的维度；`qaHit` 改为检索片段判定 |
+| `src/main/interview/runner.ts` | 评分调用传入维度；默认 5 维作为兜底 |
+| `src/shared/engine.ts` | `Dimension` 由固定四维 union 放宽为 string（ADR-0023 已废止固定四维） |
+| 测试 | `scorer-v2.test.ts`（13）、`test_migrate_scores.py`（7） |
+
+### 关键行为
+
+- 权重和不为 1 时拒绝评分，不静默归一。
+- 无效维度（无证据）不参与总分；全部无效时总分返回 `null`。
+- 旧 `turn_scores` 表结构未被触碰，历史 0–5 评分仍可读；新评分写 `turn_scores_v2`。
+- `qaHit` 从「有标准答案」改为「检索片段里含 qa 类片段」，与 T5 一致。
+
+### 与 09 的并行边界
+
+09 已落 `003` 的 `question_intents` 与 `turn_scores_v2`；本片复用该表，未新增迁移文件，因此没有同一文件写冲突。
+
+### 验证
+
+```text
+npm run verify → 0（178 用例 / 25 方法 / pytest 81.76%）
+```

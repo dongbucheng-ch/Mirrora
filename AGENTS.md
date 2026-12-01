@@ -38,7 +38,8 @@ mirrora/
 │   │   ├── index.ts           窗口创建、IPC 注册、启动预热、退出清理
 │   │   ├── env.ts             IS_DEV 判定（详见「坑」章节）
 │   │   ├── engine/            Python 引擎客户端：client/paths/doc/profile
-│   │   ├── interview/         面试域：machine/planner/questions/runner/scorer/flags/types
+│   │   ├── interview/         面试域：machine/planner/blueprint/window/planning/coverage/
+│   │                       questions/runner/scorer/scoring-v2/persist/flags/types
 │   │   ├── llm/               deepseek 客户端、prompts、config-store（密钥）
 │   │   ├── retrieval/         检索编排 index.ts + RRF 融合 hybrid.ts
 │   │   ├── scoring/           evidence.ts（引擎 evidence.validate 的薄封装）

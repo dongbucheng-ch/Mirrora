@@ -2,6 +2,7 @@ import type { LlmConfig } from '../llm/deepseek'
 import { chat, parseJson } from '../llm/deepseek'
 import { scoreTurn, type ScoreBaseline } from '../llm/prompts'
 import type { DimensionScore, Turn, TurnScore } from './types'
+import { coerceDimensionScores, validateDimensions, type ScoringDimension } from './scoring-v2'
 
 interface RawScoreResult {
   dimensions?: {
@@ -14,20 +15,16 @@ interface RawScoreResult {
   oneLine?: string
 }
 
-const VALID_DIMENSIONS = new Set(['accuracy', 'structure', 'jd_fit', 'conciseness'])
 const VALID_SOURCES = new Set(['candidate', 'qa', 'jd', 'resume'])
 
-function normalize(raw: RawScoreResult): DimensionScore[] {
-  const out: DimensionScore[] = []
-
-  for (const d of raw.dimensions ?? []) {
-    const dim = (d.dimension ?? '').toLowerCase().trim()
-    if (!VALID_DIMENSIONS.has(dim)) continue
-
-    const score = typeof d.score === 'number' ? d.score : Number(d.score ?? 0)
-    const clamped = Number.isFinite(score) ? Math.max(0, Math.min(5, score)) : 0
-
-    const evidence = (d.evidence ?? [])
+function normalize(raw: RawScoreResult, dims: ScoringDimension[]): DimensionScore[] {
+  const cleaned = (raw.dimensions ?? []).map((d) => ({
+    dimension: String(d.dimension ?? '')
+      .toLowerCase()
+      .trim(),
+    score: d.score,
+    comment: String(d.comment ?? ''),
+    evidence: (d.evidence ?? [])
       .map((e) => ({
         quote: String(e.quote ?? '').trim(),
         source: String(e.source ?? '')
@@ -37,21 +34,19 @@ function normalize(raw: RawScoreResult): DimensionScore[] {
       }))
       .filter((e) => e.quote && VALID_SOURCES.has(e.source))
       .map((e) => ({ ...e, source: e.source as DimensionScore['evidence'][number]['source'] }))
+  }))
 
-    out.push({
-      dimension: dim as DimensionScore['dimension'],
-      score: clamped,
-      comment: String(d.comment ?? '').slice(0, 60),
-      evidence
-    })
-  }
+  return coerceDimensionScores(cleaned, dims)
+}
 
-  return out
+function hasQaChunk(baseline: ScoreBaseline): boolean {
+  return baseline.baseChunks.some((c) => (c as { kind?: string }).kind === 'qa')
 }
 
 export async function scoreOneTurn(args: {
   cfg: LlmConfig
   turn: Turn
+  dimensions: ScoringDimension[]
   baseline: ScoreBaseline
   validateEvidence: (input: {
     answer: string
@@ -64,12 +59,24 @@ export async function scoreOneTurn(args: {
     turnFailed: boolean
   }>
 }): Promise<TurnScore | null> {
+  const dims = args.dimensions
+  const check = validateDimensions(dims)
+  if (!check.ok) {
+    console.warn('[score] 场景维度不合法，跳过评分：' + check.reason)
+    return {
+      turnId: args.turn.id,
+      dimensions: [],
+      qaHit: false,
+      scoringFailed: true
+    }
+  }
+
   const answer = args.turn.answer ?? ''
   if (!answer.trim()) {
     return {
       turnId: args.turn.id,
       dimensions: [],
-      qaHit: !!args.baseline.qaAnswer,
+      qaHit: hasQaChunk(args.baseline),
       scoringFailed: true
     }
   }
@@ -105,7 +112,7 @@ export async function scoreOneTurn(args: {
     turnId: args.turn.id,
     dimensions: validated.dimensions,
     keyPoints: result.keyPoints,
-    qaHit: !!args.baseline.qaAnswer,
+    qaHit: hasQaChunk(args.baseline),
     scoringFailed: validated.turnFailed
   }
 }
@@ -141,7 +148,7 @@ async function attemptScore(
     const raw = parseJson<RawScoreResult>(res.content)
 
     return {
-      dimensions: normalize(raw),
+      dimensions: normalize(raw, args.dimensions),
       keyPoints: (raw.keyPoints ?? [])
         .map((k) => ({ point: String(k.point ?? '').trim(), hit: !!k.hit }))
         .filter((k) => k.point)
