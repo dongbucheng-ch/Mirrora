@@ -152,7 +152,7 @@ ESLint（`eslint.config.mjs`）：`@electron-toolkit/eslint-config-ts` + `eslint
 { ok: true, data: T } | { ok: false, code: ErrorCode | string, message: string }
 ```
 
-每个 `ipc/*.ts` 用 `toResult()` 包裹 handler。错误码定义在 `src/shared/ipc.ts`（17 个）；引擎侧错误码在 `src/shared/engine.ts`（6 个：`BAD_PARAMS`/`UNKNOWN_METHOD`/`PARSE_FAILED`/`NOT_FOUND`/`DB_LOCKED`/`INTERNAL`）。引擎错误由 Node 侧映射为 IPC 错误码。
+每个 `ipc/*.ts` 用 `toResult()` 包裹 handler。错误码定义在 `src/shared/ipc.ts`（17 个）；引擎侧错误码在 `src/shared/engine.ts`（7 个：`BAD_PARAMS`/`UNKNOWN_METHOD`/`PARSE_FAILED`/`NOT_FOUND`/`DB_LOCKED`/`CONFLICT`/`INTERNAL`）。引擎错误由 Node 侧映射为 IPC 错误码。
 
 ### 数据与密钥
 

@@ -11,6 +11,7 @@ class ErrorCode(StrEnum):
     PARSE_FAILED = "PARSE_FAILED"
     NOT_FOUND = "NOT_FOUND"
     DB_LOCKED = "DB_LOCKED"
+    CONFLICT = "CONFLICT"
     INTERNAL = "INTERNAL"
 
 
@@ -46,3 +47,8 @@ class ParseFailed(EngineError):
 class DbLocked(EngineError):
 
     code = ErrorCode.DB_LOCKED
+
+
+class Conflict(EngineError):
+
+    code = ErrorCode.CONFLICT

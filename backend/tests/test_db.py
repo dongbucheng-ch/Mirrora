@@ -24,11 +24,15 @@ EXPECTED_TABLES = [
     "profiles",
     "qa_items",
     "reports",
+    "scenarios",
     "sessions",
     "settings_kv",
     "turn_scores",
     "turns",
+    "workspaces",
 ]
+
+SCHEMA_VERSION = 2
 
 
 @pytest.fixture()
@@ -75,7 +79,7 @@ def test_busy_timeout_set(conn: sqlite3.Connection) -> None:
 
 def test_migrate_creates_all_tables(conn: sqlite3.Connection) -> None:
     version = migrate(conn)
-    assert version == 1
+    assert version == SCHEMA_VERSION
     assert table_names(conn) == EXPECTED_TABLES
 
 
@@ -90,15 +94,15 @@ def test_migrate_creates_indexes(conn: sqlite3.Connection) -> None:
 
 
 def test_migrate_is_idempotent(conn: sqlite3.Connection) -> None:
-    assert migrate(conn) == 1
-    assert migrate(conn) == 1
+    assert migrate(conn) == SCHEMA_VERSION
+    assert migrate(conn) == SCHEMA_VERSION
     assert table_names(conn) == EXPECTED_TABLES
 
 
 def test_user_version_recorded(conn: sqlite3.Connection) -> None:
     assert current_version(conn) == 0
     migrate(conn)
-    assert current_version(conn) == 1
+    assert current_version(conn) == SCHEMA_VERSION
 
 
 def test_integrity_after_migrate(conn: sqlite3.Connection) -> None:

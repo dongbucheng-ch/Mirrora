@@ -22,7 +22,13 @@ export interface EngineEvent<T = unknown> {
 export type EngineMessage<T = unknown> = EngineOk<T> | EngineFail | EngineEvent<T>
 
 export type EngineErrorCode =
-  'BAD_PARAMS' | 'UNKNOWN_METHOD' | 'PARSE_FAILED' | 'NOT_FOUND' | 'DB_LOCKED' | 'INTERNAL'
+  | 'BAD_PARAMS'
+  | 'UNKNOWN_METHOD'
+  | 'PARSE_FAILED'
+  | 'NOT_FOUND'
+  | 'DB_LOCKED'
+  | 'CONFLICT'
+  | 'INTERNAL'
 
 export interface EngineRequest<P = Record<string, unknown>> {
   id: string
@@ -166,6 +172,34 @@ export interface EngineMethods {
     result: { cleared: true }
   }
 
+  'workspace.save': {
+    params: {
+      dbPath: string
+      workspace: { id?: string; name: string; scenarioId?: string | null }
+    }
+    result: { workspace: Workspace }
+  }
+
+  'workspace.list': {
+    params: { dbPath: string }
+    result: { workspaces: Workspace[] }
+  }
+
+  'workspace.delete': {
+    params: { dbPath: string; workspaceId: string; force?: boolean }
+    result: { deleted: true }
+  }
+
+  'scenario.list': {
+    params: { dbPath: string }
+    result: { scenarios: Scenario[] }
+  }
+
+  'scenario.get': {
+    params: { dbPath: string; scenarioId: string }
+    result: { scenario: Scenario }
+  }
+
   'evidence.validate': {
     params: {
       answer: string
@@ -179,6 +213,27 @@ export interface EngineMethods {
       turnFailed: boolean
     }
   }
+}
+
+export interface Workspace {
+  id: string
+  name: string
+  scenarioId: string | null
+  status: 'active' | 'archived'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Scenario {
+  id: string
+  name: string
+  version: string
+  category: string | null
+  role: string | null
+  seniority: string | null
+  config: Record<string, unknown>
+  createdAt: string
+  updatedAt: string
 }
 
 export type Dimension = 'accuracy' | 'structure' | 'jd_fit' | 'conciseness'
@@ -224,6 +279,11 @@ export const ENGINE_METHODS = [
   'retrieval.search',
   'text.postprocess',
   'text.invalidateLexicon',
+  'workspace.save',
+  'workspace.list',
+  'workspace.delete',
+  'scenario.list',
+  'scenario.get',
   'evidence.validate'
 ] as const satisfies readonly EngineMethodName[]
 

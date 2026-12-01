@@ -102,3 +102,36 @@ npm run verify → 0
 ### 审计修正
 
 execute-preparation-01-audit 的 C-01 是误报：首次统计正则漏掉 `broadcast()` 包装，低估为 41。基线原本的 49 是对的。已在审计记录中更正。
+
+## 七、Execute ticket 02 实施记录（2026-12-01）
+
+- Ticket：`02 Workspace 与 Scenario 建表、回填与引擎方法`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/schema/002_workspace_scenario.sql`（新） | `scenarios`/`workspaces` 建表；documents/qa_items 增可空 `workspace_id`；profiles 镜像；回填；索引 |
+| `backend/app/core/errors.py` | 新增 `CONFLICT` 错误码与 `Conflict` 异常 |
+| `backend/app/store/repository_workspace.py`（新） | 工作区/场景 SQL |
+| `backend/app/store/service_workspace.py`（新） | 业务编排；创建时同事务写 profiles mirror；删除前检查依赖 |
+| `backend/app/store/handlers_workspace.py`（新） | 5 个 `@method` |
+| `backend/app/registry.py` | 注册新 handler |
+| `src/shared/engine.ts` | 方法表 14 → 19；`CONFLICT` 错误码；`Workspace`/`Scenario` 类型 |
+| `backend/tests/test_migrate_002.py`（新） | 9 个迁移用例 |
+| `backend/tests/test_workspace_handlers.py`（新） | 11 个 handler 用例 |
+| `backend/tests/test_db.py` | 表清单与 schema 版本更新为 2 |
+
+### 关键行为
+
+- 创建 Workspace 时同事务插入同 id 的 profiles mirror（Q49），测试 `test_workspace_save_creates_profile_mirror` 断言。
+- 删除默认检查依赖并返回 `CONFLICT`；`force=true` 才级联。
+- 绑定不存在的场景返回 `BAD_PARAMS`。
+
+### 验证
+
+```text
+npm run verify → 0
+  test ✓ 69 | engine-contract ✓ 19 方法 | pytest ✓ 222 / 79.58%
+覆盖率门槛 77.90 → 79.50（ratchet 只升不降）
+```

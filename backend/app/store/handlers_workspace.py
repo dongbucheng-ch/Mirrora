@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from ..core.config import RuntimeConfig
+from ..core.errors import BadParams
+from ..core.protocol import method
+from .service_workspace import (
+    delete_workspace_by_id,
+    get_scenario,
+    list_scenarios,
+    list_workspaces,
+    save_workspace,
+)
+
+
+def _require_str(params: dict, key: str) -> str:
+    value = params.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise BadParams(f"缺少参数 {key}（非空字符串）")
+    return value
+
+
+@method("workspace.save")
+def workspace_save(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+
+    raw = params.get("workspace")
+    if not isinstance(raw, dict):
+        raise BadParams("workspace 必须是对象")
+
+    name = _require_str(raw, "name")
+
+    scenario_id = raw.get("scenarioId")
+    if scenario_id is not None and not isinstance(scenario_id, str):
+        raise BadParams("scenarioId 必须是字符串或 null")
+
+    workspace_id = raw.get("id")
+    if workspace_id is not None and not isinstance(workspace_id, str):
+        raise BadParams("id 必须是字符串或 null")
+
+    return {
+        "workspace": save_workspace(
+            cfg, workspace_id=workspace_id, name=name, scenario_id=scenario_id
+        )
+    }
+
+
+@method("workspace.list")
+def workspace_list(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    return {"workspaces": list_workspaces(cfg)}
+
+
+@method("workspace.delete")
+def workspace_delete(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    workspace_id = _require_str(params, "workspaceId")
+    force = params.get("force", False)
+    if not isinstance(force, bool):
+        raise BadParams("force 必须是布尔值")
+    delete_workspace_by_id(cfg, workspace_id, force=force)
+    return {"deleted": True}
+
+
+@method("scenario.list")
+def scenario_list(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    return {"scenarios": list_scenarios(cfg)}
+
+
+@method("scenario.get")
+def scenario_get(params: dict) -> dict:
+    cfg = RuntimeConfig.from_params(params)
+    scenario_id = _require_str(params, "scenarioId")
+    return {"scenario": get_scenario(cfg, scenario_id)}

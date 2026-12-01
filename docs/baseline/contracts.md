@@ -72,7 +72,7 @@ main 侧 49 个唯一通道（`ipcMain.handle/on` 39 + 主进程主动 `send`/`b
 - 引擎退出时 pending 全部 `INTERNAL`；最多重启 3 次、间隔 200 ms。
 - 方法名契约由 `ENGINE_METHODS` ↔ `@method` 双向校验。
 
-### 2.2 14 个方法
+### 2.2 19 个方法
 
 `ping`、`engine.manifest`、`db.migrate`、`profile.save`、`profile.list`、`profile.delete`、`doc.ingest`、`doc.list`、`doc.preview`、`doc.delete`、`retrieval.search`、`text.postprocess`、`text.invalidateLexicon`、`evidence.validate`。
 

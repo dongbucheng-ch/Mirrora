@@ -12,7 +12,7 @@
     "lint": "eslint --cache .",
     "lint:ci": "eslint --no-cache . --max-warnings 0",
     "test:py": "cd backend && ../.venv/bin/python -m pytest -q",
-    "test:py:cov": "cd backend && ../.venv/bin/python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=77.90",
+    "test:py:cov": "cd backend && ../.venv/bin/python -m pytest -q --cov=app --cov-report=term --cov-precision=2 --cov-fail-under=79.50",
     "lint:comments": ".venv/bin/python scripts/comment-audit/check_py.py",
     "comments:inventory": "node scripts/comment-audit/inventory.mjs",
     "comments:verify": "node scripts/comment-audit/verify.mjs",
