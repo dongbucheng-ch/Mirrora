@@ -92,7 +92,15 @@ def get_session(conn: sqlite3.Connection, session_id: str) -> sqlite3.Row | None
     return conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
 
 
-def list_sessions(conn: sqlite3.Connection, limit: int, offset: int) -> list[sqlite3.Row]:
+def list_sessions(
+    conn: sqlite3.Connection, limit: int, offset: int, workspace_id: str | None = None
+) -> list[sqlite3.Row]:
+    if workspace_id:
+        return conn.execute(
+            "SELECT * FROM sessions WHERE workspace_id = ? "
+            "ORDER BY updated_at DESC, created_at DESC LIMIT ? OFFSET ?",
+            (workspace_id, limit, offset),
+        ).fetchall()
     return conn.execute(
         "SELECT * FROM sessions ORDER BY updated_at DESC, created_at DESC LIMIT ? OFFSET ?",
         (limit, offset),

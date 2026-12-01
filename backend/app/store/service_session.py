@@ -167,9 +167,13 @@ def get_session(cfg: RuntimeConfig, session_id: str) -> dict:
         conn.close()
 
 
-def list_sessions(cfg: RuntimeConfig, limit: int, offset: int) -> list[dict]:
+def list_sessions(
+    cfg: RuntimeConfig, limit: int, offset: int, workspace_id: str | None = None
+) -> list[dict]:
     conn = connect(cfg.db_path)
     try:
-        return [_session_dict(r) for r in repo.list_sessions(conn, limit, offset)]
+        return [
+            _session_dict(r) for r in repo.list_sessions(conn, limit, offset, workspace_id)
+        ]
     finally:
         conn.close()

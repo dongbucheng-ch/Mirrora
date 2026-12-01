@@ -176,3 +176,20 @@ def test_list_rejects_bad_limit(db: str) -> None:
     res = call(db, "session.list", {"limit": 0})
     assert res["ok"] is False
     assert res["error"]["code"] == "BAD_PARAMS"
+
+
+def test_list_filters_by_workspace(db: str) -> None:
+    call(db, "session.save", {"session": session_payload(id="s1", workspaceId="w1")})
+    call(db, "session.save", {"session": session_payload(id="s2", workspaceId="w2")})
+
+    only_w1 = call(db, "session.list", {"limit": 10, "workspaceId": "w1"})
+    assert [s["id"] for s in only_w1["data"]["sessions"]] == ["s1"]
+
+    all_sessions = call(db, "session.list", {"limit": 10})
+    assert {s["id"] for s in all_sessions["data"]["sessions"]} == {"s1", "s2"}
+
+
+def test_list_rejects_non_string_workspace(db: str) -> None:
+    res = call(db, "session.list", {"limit": 10, "workspaceId": 123})
+    assert res["ok"] is False
+    assert res["error"]["code"] == "BAD_PARAMS"

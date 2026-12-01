@@ -20,13 +20,14 @@ import {
   onWizardDone,
   cancelWizard,
   closeRag,
-  openReport
+  openReport,
+  openRecords
 } from '../router'
 
 function openWorkspaceSessions(workspaceId: string): void {
   selectWorkspace(workspaceId)
-  openSessions()
   void selectProfile(workspaceId)
+  openRecords(workspaceId)
 }
 import { activeSession } from '../stores/sessions'
 import { selectWorkspace } from '../stores/workspaces'
@@ -91,6 +92,7 @@ function onBoundaryReset(): void {
         @back="view === 'rag' ? closeRag() : openSessions()"
         @open="openWorkspaceSessions"
         @open-report="openReport"
+        @start-new="startNew"
         @close="openSessions"
         @progress="emit('progress', $event)"
         @done="onWizardDone"

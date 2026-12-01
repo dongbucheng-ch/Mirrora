@@ -13,6 +13,7 @@ import {
 } from '../lib/sessionList'
 
 export const recordsState = reactive({
+  workspaceId: null as string | null,
   items: [] as SessionSummaryView[],
   read: { phase: 'idle', message: null, retryable: false } as AsyncState,
   detail: null as {
@@ -22,9 +23,13 @@ export const recordsState = reactive({
   } | null
 })
 
-export async function loadSessionRecords(): Promise<void> {
+export async function loadSessionRecords(workspaceId?: string | null): Promise<void> {
+  if (workspaceId !== undefined) recordsState.workspaceId = workspaceId
   recordsState.read = loading()
-  const res = await window.api.sessionList({ limit: 50 })
+  const res = await window.api.sessionList({
+    limit: 50,
+    workspaceId: recordsState.workspaceId ?? undefined
+  })
   if (!res.ok) {
     recordsState.read = failed(res.message)
     return

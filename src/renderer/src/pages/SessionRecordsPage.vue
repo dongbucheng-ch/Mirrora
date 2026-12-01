@@ -8,9 +8,13 @@ import {
   recordsState
 } from '../stores/sessionRecords'
 import { isLegacyState, isTerminal, stateLabel } from '../lib/sessionList'
+import { recordsWorkspaceId } from '../router'
 import { formatScore } from '../lib/reportView'
 
-const emit = defineEmits<{ (e: 'open-report', id: string): void }>()
+const emit = defineEmits<{
+  (e: 'open-report', id: string): void
+  (e: 'start-new'): void
+}>()
 
 const selected = ref<string | null>(null)
 
@@ -27,7 +31,11 @@ function back(): void {
 }
 
 onMounted(() => {
-  void loadSessionRecords()
+  void loadSessionRecords(recordsWorkspaceId.value)
+})
+
+watch(recordsWorkspaceId, (id) => {
+  void loadSessionRecords(id)
 })
 
 watch(
@@ -51,6 +59,10 @@ watch(
           @click="emit('open-report', selected)"
         >
           查看报告
+        </button>
+        <span v-if="!selected" class="head__gap" />
+        <button v-if="!selected" type="button" class="report-link" @click="emit('start-new')">
+          开始新面试
         </button>
       </header>
 
@@ -128,6 +140,9 @@ watch(
   max-width: 820px;
   margin: 0 auto;
   padding: 32px 24px;
+}
+.head__gap {
+  flex: 1;
 }
 .head {
   display: flex;

@@ -244,7 +244,7 @@ export interface EngineMethods {
   }
 
   'session.list': {
-    params: { dbPath: string; limit?: number; offset?: number }
+    params: { dbPath: string; limit?: number; offset?: number; workspaceId?: string }
     result: { sessions: SessionRecord[] }
   }
 

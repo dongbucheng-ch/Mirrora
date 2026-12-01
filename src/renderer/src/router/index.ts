@@ -38,7 +38,10 @@ export function navigate(key: NavView): void {
 
 export const reportSessionId = ref<string | null>(null)
 
-export function openRecords(): void {
+export const recordsWorkspaceId = ref<string | null>(null)
+
+export function openRecords(workspaceId?: string | null): void {
+  recordsWorkspaceId.value = workspaceId ?? null
   view.value = 'records'
 }
 

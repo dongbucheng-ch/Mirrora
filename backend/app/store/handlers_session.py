@@ -38,4 +38,8 @@ def session_list(params: dict) -> dict:
         raise BadParams("limit 必须是正整数")
     if not isinstance(offset, int) or offset < 0:
         raise BadParams("offset 必须是非负整数")
-    return {"sessions": list_sessions(cfg, limit, offset)}
+    workspace_id = params.get("workspaceId")
+    if workspace_id is not None and not isinstance(workspace_id, str):
+        raise BadParams("workspaceId 必须是字符串或 null")
+
+    return {"sessions": list_sessions(cfg, limit, offset, workspace_id)}

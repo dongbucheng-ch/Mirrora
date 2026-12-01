@@ -215,7 +215,11 @@ export const api = {
     return ipcRenderer.invoke('session:answer', input)
   },
 
-  sessionList(input?: { limit?: number; offset?: number }): Promise<Result<SessionRecord[]>> {
+  sessionList(input?: {
+    limit?: number
+    offset?: number
+    workspaceId?: string
+  }): Promise<Result<SessionRecord[]>> {
     return ipcRenderer.invoke('session:list', input)
   },
 
