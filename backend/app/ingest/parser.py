@@ -6,7 +6,6 @@ from pathlib import Path
 
 from ..core.errors import ParseFailed
 
-
 SUPPORTED_SUFFIXES: frozenset[str] = frozenset(
     {
         ".txt",
@@ -15,8 +14,6 @@ SUPPORTED_SUFFIXES: frozenset[str] = frozenset(
         ".docx",
     }
 )
-
-
 
 
 def parse_file(path: Path, *, max_bytes: int) -> str:
@@ -60,8 +57,6 @@ def parse_file(path: Path, *, max_bytes: int) -> str:
         raise ParseFailed(f"文件解析后没有有效文本: {path.name}")
 
     return text
-
-
 
 
 def _read_text(path: Path) -> str:
@@ -150,15 +145,13 @@ def _flatten_table(table) -> str:
     return "\n".join(rows)
 
 
-
-
 _FOLD_RANGES: tuple[tuple[int, int], ...] = (
-    (0x2E80, 0x2EFF),  
-    (0x2F00, 0x2FDF),  
-    (0xF900, 0xFAFF),  
-    (0xFF10, 0xFF19),  
-    (0xFF21, 0xFF3A),  
-    (0xFF41, 0xFF5A),  
+    (0x2E80, 0x2EFF),
+    (0x2F00, 0x2FDF),
+    (0xF900, 0xFAFF),
+    (0xFF10, 0xFF19),
+    (0xFF21, 0xFF3A),
+    (0xFF41, 0xFF5A),
 )
 
 

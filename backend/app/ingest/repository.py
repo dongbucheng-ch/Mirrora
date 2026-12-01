@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -8,7 +7,6 @@ from typing import Any, Sequence
 
 from ..core.logging import info
 from ..retrieval.tokenize import term_frequencies, tokenize
-
 
 
 def profile_exists(conn: sqlite3.Connection, profile_id: str) -> bool:
@@ -21,8 +19,6 @@ def document_exists(conn: sqlite3.Connection, document_id: str) -> bool:
         "SELECT 1 FROM documents WHERE id = ?", (document_id,)
     ).fetchone()
     return row is not None
-
-
 
 
 def set_status(conn: sqlite3.Connection, doc_id: str, status: str) -> None:
@@ -167,15 +163,33 @@ def delete_document(conn: sqlite3.Connection, document_id: str) -> int:
     return cur.rowcount
 
 
-
-
-def list_documents(conn: sqlite3.Connection, profile_id: str) -> list[sqlite3.Row]:
-    return conn.execute(
+def list_documents(conn: sqlite3.Connection, profile_id: str) -> list[dict]:
+    rows = conn.execute(
         "SELECT id, kind, filename, mime, bytes, char_count, chunk_count, "
-        "       status, error, created_at "
+        "       status, error, created_at, workspace_id, source_path "
         "FROM documents WHERE profile_id = ? ORDER BY created_at DESC",
         (profile_id,),
     ).fetchall()
+    out: list[dict] = []
+    for r in rows:
+        out.append(
+            {
+                "id": r["id"],
+                "kind": r["kind"],
+                "filename": r["filename"],
+                "mime": r["mime"],
+                "bytes": r["bytes"],
+                "charCount": r["char_count"],
+                "chunkCount": r["chunk_count"],
+                "status": r["status"],
+                "error": r["error"],
+                "createdAt": r["created_at"],
+                "workspaceId": r["workspace_id"],
+                "sourcePath": r["source_path"],
+                "unattached": r["workspace_id"] is None,
+            }
+        )
+    return out
 
 
 def list_chunks(

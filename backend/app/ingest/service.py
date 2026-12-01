@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import sqlite3
@@ -114,7 +113,7 @@ def ingest_file(
         return IngestResult(
             document_id=doc_id,
             chunk_count=len(chunk_texts),
-            qa_count=0,  
+            qa_count=0,
             char_count=char_count,
         )
 
@@ -168,7 +167,9 @@ def _write_in_transaction(
             source_root=source_root,
             content_hash=content_hash,
         )
-        repo.insert_chunks(conn, doc_id=doc_id, profile_id=profile_id, kind=kind, chunks=chunks)
+        repo.insert_chunks(
+            conn, doc_id=doc_id, profile_id=profile_id, kind=kind, chunks=chunks
+        )
         rag_fts.drop_document_chunks(conn, doc_id)
         rows = repo.chunk_rows_for_index(conn, doc_id)
         rag_fts.index_chunks(conn, chunk_rows=rows)
@@ -184,7 +185,10 @@ def _write_in_transaction(
 
 def _structured_chunks(path: Path, text: str, cfg: RuntimeConfig) -> list[ChunkRecord]:
     if path.suffix.lower() not in {".md", ".txt"}:
-        return [ChunkRecord(text=t, heading_path=[], content_type="paragraph") for t in chunk_text(text, cfg.chunk)]
+        return [
+            ChunkRecord(text=t, heading_path=[], content_type="paragraph")
+            for t in chunk_text(text, cfg.chunk)
+        ]
 
     from ..rag.markdown import parse_markdown
 

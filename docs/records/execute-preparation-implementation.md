@@ -584,3 +584,38 @@ EXIT=1
 npm run verify → 0（209 用例 / 27 方法 / pytest 85.34%）
 覆盖率门槛 84.50 → 85.30
 ```
+
+## 二十二、Execute ticket 19 实施记录（2026-12-01）
+
+- Ticket：`19 历史数据只读兼容`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/store/legacy.py`（新） | 当前状态白名单；`aborted` 等旧状态判为 legacy |
+| `backend/app/store/service_legacy_score.py`（新） | 只读读取旧 `turn_scores`，标注 `model: "legacy"` |
+| `backend/app/store/service_session.py` | 会话读取返回 `legacy` 标记与 `legacyScores` |
+| `backend/app/ingest/repository.py` | 文档列表返回 `workspaceId`/`sourcePath`/`unattached` |
+| `backend/app/ingest/handlers.py` | 直接透传仓储结果，不再手工映射 |
+| `src/shared/engine.ts` | `DocumentMeta` 增三个可选字段 |
+| `src/renderer/src/lib/legacy.ts`（新） | 历史状态徽标、只读判定、历史评分标签、未归属标签 |
+| `src/renderer/src/pages/SessionsPage.vue` | 历史状态徽标 |
+| 测试 | `test_legacy_read.py`（9）、`legacy.test.ts`（10） |
+
+### 关键行为
+
+- 旧 `aborted` 原值透传，只读展示，**写入路径不碰它**（测试断言读取前后 `state` 与 `turn_scores` 均未变）。
+- 旧 0–5 分评分归入 `legacyScores`，不进入新评分口径，不改写。
+- 无工作区归属的老资料标 `unattached: true`，仍可列出、预览与检索。
+
+### 与 ADR 裁定的一致性
+
+Q3 裁定「历史 `aborted` 保留原始状态，不映射为 `closed`/`interrupted`」。本片通过状态白名单实现：不在当前状态集内即为 legacy，原值不动。这与「映射成新状态」是相反做法，符合裁定。
+
+### 验证
+
+```text
+npm run verify → 0（219 用例 / 27 方法 / pytest 85.53%）
+覆盖率门槛 85.30 → 85.50
+```

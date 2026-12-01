@@ -53,6 +53,9 @@ export interface DocumentMeta {
   status: DocStatus
   error: string | null
   createdAt: string
+  workspaceId?: string | null
+  sourcePath?: string | null
+  unattached?: boolean
 }
 
 export interface Profile {

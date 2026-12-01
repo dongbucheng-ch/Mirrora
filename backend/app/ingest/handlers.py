@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -92,23 +91,6 @@ def doc_list(params: dict) -> dict:
 
     conn = connect(cfg.db_path)
     try:
-        rows = repo.list_documents(conn, profile_id)
-        return {
-            "documents": [
-                {
-                    "id": r["id"],
-                    "kind": r["kind"],
-                    "filename": r["filename"],
-                    "mime": r["mime"],
-                    "bytes": r["bytes"],
-                    "charCount": r["char_count"],
-                    "chunkCount": r["chunk_count"],
-                    "status": r["status"],
-                    "error": r["error"],
-                    "createdAt": r["created_at"],
-                }
-                for r in rows
-            ]
-        }
+        return {"documents": repo.list_documents(conn, profile_id)}
     finally:
         conn.close()

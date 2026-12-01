@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { sessions, selectSession, removeSession, activeId } from '../stores/sessions'
 import { state, loadProfiles } from '../stores/documents'
 import type { InterviewSession } from '../types'
+import { legacyStateBadge } from '../lib/legacy'
 
 const emit = defineEmits<{
   (e: 'start', id: string): void
@@ -156,6 +157,13 @@ onMounted(() => {
                 <div class="row__top">
                   <span class="row__name">{{ s.name }}</span>
                   <span v-if="s.status === 'ready'" class="badge badge--ok">就绪</span>
+                  <span
+                    v-if="legacyStateBadge(s.status)"
+                    class="badge badge--legacy"
+                    :title="legacyStateBadge(s.status)?.description"
+                  >
+                    {{ legacyStateBadge(s.status)?.label }}
+                  </span>
                   <span v-else class="badge">草稿</span>
                 </div>
                 <div class="row__meta tnum">
@@ -362,6 +370,10 @@ onMounted(() => {
   color: var(--text-3);
 }
 
+.badge--legacy {
+  background: var(--surface-2);
+  opacity: 0.75;
+}
 .badge--ok {
   background: color-mix(in srgb, var(--ok) 16%, transparent);
   color: var(--ok);

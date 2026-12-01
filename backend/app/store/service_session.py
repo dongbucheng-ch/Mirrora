@@ -6,7 +6,9 @@ from ..core.config import RuntimeConfig
 from ..core.errors import BadParams, NotFound
 from ..store import connect, now_iso
 from . import repository_session as repo
+from .legacy import mark_legacy
 from .rows import pick
+from .service_legacy_score import list_legacy_scores
 from .transaction import transaction
 
 
@@ -131,8 +133,10 @@ def get_session(cfg: RuntimeConfig, session_id: str) -> dict:
             raise NotFound(f"会话不存在: {session_id}")
         turns = repo.list_turns(conn, session_id)
         scores = repo.list_scores_v2(conn, [t["id"] for t in turns])
+        legacy_scores = list_legacy_scores(conn, [t["id"] for t in turns])
         return {
-            "session": _session_dict(row),
+            "session": mark_legacy(_session_dict(row)),
+            "legacyScores": legacy_scores,
             "turns": [
                 {
                     "id": t["id"],
