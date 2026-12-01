@@ -98,7 +98,11 @@ function clearFocus(): void {
           </div>
         </section>
 
-        <section v-if="coverage" class="coverage">
+        <p v-if="coverage && coverage.planned === 0" class="coverage__unavailable">
+          这场面试没有留下考察意图记录，覆盖统计不可用。
+        </p>
+
+        <section v-if="coverage && coverage.planned > 0" class="coverage">
           <div class="coverage__item">
             <span class="coverage__label">考察覆盖</span>
             <span class="coverage__value">{{ formatRatio(coverage.intentCoverage) }}</span>
@@ -222,6 +226,12 @@ h2 {
 .hint {
   opacity: 0.65;
 }
+.coverage__unavailable {
+  font-size: 12px;
+  color: var(--text-4);
+  margin: 0 0 16px;
+}
+
 .coverage {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

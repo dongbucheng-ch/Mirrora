@@ -13,6 +13,7 @@ import { readScenarioTeaching } from '../../shared/interview-config'
 import type { ScenarioBriefing } from '../llm/prompts'
 import { defaultScoringDimensions } from './report-source'
 import { isTerminalState, persistFailureNotice } from './termination'
+import { createIntentSync, type IntentSync } from './intent-sync'
 import type { ScoringDimension } from './scoring-v2'
 import type {
   DimensionScore,
@@ -115,6 +116,7 @@ interface RunnerState {
   snapshot: SessionSnapshot
   deps: RunnerDeps
   planning?: PlanningCoordinator
+  intentSync?: IntentSync
   qaByTurn: Map<string, { id: string; answer: string; keyPoints?: string[] }>
   chunksByTurn: Map<string, { id: string; text: string }[]>
 }
@@ -291,7 +293,10 @@ export function startSession(args: {
     deps: args.deps,
     qaByTurn: new Map(),
     chunksByTurn: new Map(),
-    planning
+    planning,
+    intentSync: planning
+      ? createIntentSync((message) => args.deps.emit({ type: 'notice', level: 'warn', message }))
+      : undefined
   }
   runners.set(sessionId, state)
 
@@ -300,7 +305,10 @@ export function startSession(args: {
   if (planning) {
     void planning
       .start()
-      .then(() => prepareFirstTurn(sessionId))
+      .then(async () => {
+        await state.intentSync?.save(sessionId, planning.getState().intents)
+        await prepareFirstTurn(sessionId)
+      })
       .catch(() => prepareFirstTurn(sessionId))
     return sessionId
   }
@@ -395,7 +403,9 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
 
     case 'askQuestion': {
       const turn = effect.turn
-      state.planning?.markAsked(state.planning.currentIntent()?.id ?? '')
+      const askedId = state.planning?.currentIntent()?.id ?? ''
+      state.planning?.markAsked(askedId)
+      if (askedId) void state.intentSync?.ask(sessionId, askedId)
       const generation = state.snapshot.generation ?? 1
       const segments = splitQuestion(turn.question)
       state.deps.emit({
@@ -477,6 +487,12 @@ async function applyEffect(sessionId: string, effect: SessionEffect): Promise<vo
           text: effect.turn.answerDisplay ?? effect.turn.answer,
           source: effect.turn.answerSource
         })
+        if (effect.turn.followupDepth === 0) {
+          const intents = state.planning?.getState().intents ?? []
+          const target = intents.find((i) => i.status === 'asked' && i.id === effect.turn.intentId)
+          const intentId = target?.id ?? intents.find((i) => i.status === 'asked')?.id
+          if (intentId) void state.intentSync?.complete(sessionId, intentId)
+        }
       }
       return
     }

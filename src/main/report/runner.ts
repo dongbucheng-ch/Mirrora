@@ -38,10 +38,11 @@ async function loadIntents(sessionId: string): Promise<QuestionIntent[]> {
       objective: i.objective,
       priority: i.priority,
       difficulty: i.difficulty ?? 'medium',
-      constraints: {},
+      constraints: i.constraints ?? {},
       status: i.status as QuestionIntent['status'],
       source: i.source as QuestionIntent['source'],
-      order: i.order
+      order: i.order,
+      statusReason: i.statusReason ?? undefined
     }))
   } catch {
     return []
