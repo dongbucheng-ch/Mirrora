@@ -467,3 +467,37 @@ npm run verify → 0（194 用例 / 27 方法 / pytest 82.39%）
 ```text
 npm run verify → 0（209 用例 / 27 方法 / pytest 83.44%）
 ```
+
+## 十九、Execute ticket 13 实施记录（2026-12-01）
+
+- Ticket：`13 Markdown 解析与结构化切片`
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `backend/app/rag/markdown.py`（新） | Markdown 结构化解析：标题层级、列表、代码块、段落；每块带字符区间与标题路径 |
+| `backend/app/rag/chunker.py`（新） | 按结构切片：标题/代码/列表各自成块，段落按目标长度合并 |
+| `backend/app/ingest/walker.py`（新） | 目录递归收集 `.md`/`.txt`，保留相对路径，路径越界拒绝 |
+| `backend/app/ingest/repository.py` | `insert_chunks` 接收结构化 `ChunkRecord` |
+| `backend/app/ingest/service.py` | Markdown/文本走结构化切片；写入改用 `transaction()` |
+| `backend/app/store/schema/006_rag_columns.sql`（新） | chunks 增标题路径/内容类型/字符区间；documents 增来源路径/哈希；两个索引 |
+| 测试 | `test_markdown.py`（10）、`test_chunker.py`（7）、`test_walker.py`（5）、`test_migrate_006.py`（7）、`test_handlers.py` +2 |
+
+### 编号说明
+
+迁移编号用 `006` 而非 ticket 里写的 `004`：`004`/`005` 序号已被占用（005 是报告投影），迁移版本必须单调递增。
+
+### 关键行为
+
+- 每个块都能用 `char_start`/`char_end` 精确回指原文（测试逐块断言 `source[start:end] == text`）。
+- 标题路径在遇到同级或更高级标题时正确回退（`# A → ## B → ## C` 下 `C` 的路径是 `[A, C]`）。
+- 目录导入保留相对路径；越界路径抛异常。
+- 非 Markdown（PDF/DOCX）仍走原纯文本切片，不回归。
+
+### 验证
+
+```text
+npm run verify → 0（209 用例 / 27 方法 / pytest 83.96%）
+覆盖率门槛 83.40 → 83.90
+```

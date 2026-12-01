@@ -11,9 +11,12 @@ from ..core.errors import BadParams, NotFound
 from ..core.logging import info, warn
 from ..core.protocol import emit_progress
 from ..store import connect, now_iso
+from ..rag.chunker import chunk_blocks
+from ..store.transaction import transaction
 from . import repository as repo
 from .chunker import chunk_text
 from .parser import parse_file
+from .repository import ChunkRecord
 
 VALID_KINDS = frozenset({"jd", "resume", "qa"})
 
@@ -58,7 +61,8 @@ def ingest_file(
 
         emit_progress({"status": "chunking", "percent": 0.35})
 
-        chunk_texts = chunk_text(text, cfg.chunk)
+        chunk_records = _structured_chunks(path, text, cfg)
+        chunk_texts = [c.text for c in chunk_records]
         if not chunk_texts:
             raise BadParams(f"文件切片后为空: {filename}")
 
@@ -78,7 +82,7 @@ def ingest_file(
             mime=mime,
             byte_size=byte_size,
             char_count=char_count,
-            chunk_texts=chunk_texts,
+            chunks=chunk_records,
             created=created,
         )
 
@@ -125,11 +129,10 @@ def _write_in_transaction(
     mime: str,
     byte_size: int,
     char_count: int,
-    chunk_texts: list[str],
+    chunks: list[ChunkRecord],
     created: str,
 ) -> None:
-    conn.execute("BEGIN")
-    try:
+    with transaction(conn):
         repo.insert_document(
             conn,
             doc_id=doc_id,
@@ -139,17 +142,31 @@ def _write_in_transaction(
             mime=mime,
             byte_size=byte_size,
             char_count=char_count,
-            chunk_count=len(chunk_texts),
+            chunk_count=len(chunks),
             created=created,
         )
-        repo.insert_chunks(
-            conn, doc_id=doc_id, profile_id=profile_id, kind=kind, texts=chunk_texts
+        repo.insert_chunks(conn, doc_id=doc_id, profile_id=profile_id, kind=kind, chunks=chunks)
+        repo.mark_ready(conn, doc_id, chunk_count=len(chunks))
+
+
+def _structured_chunks(path: Path, text: str, cfg: RuntimeConfig) -> list[ChunkRecord]:
+    if path.suffix.lower() not in {".md", ".txt"}:
+        return [ChunkRecord(text=t, heading_path=[], content_type="paragraph") for t in chunk_text(text, cfg.chunk)]
+
+    from ..rag.markdown import parse_markdown
+
+    blocks = parse_markdown(text)
+    structured = chunk_blocks(blocks, cfg.chunk)
+    return [
+        ChunkRecord(
+            text=c.text,
+            heading_path=c.heading_path,
+            content_type=c.content_type,
+            char_start=c.char_start,
+            char_end=c.char_end,
         )
-        repo.mark_ready(conn, doc_id, chunk_count=len(chunk_texts))
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
+        for c in structured
+    ]
 
 
 def _record_failure(

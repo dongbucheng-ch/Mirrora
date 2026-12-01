@@ -34,7 +34,7 @@ EXPECTED_TABLES = [
     "workspaces",
 ]
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 @pytest.fixture()

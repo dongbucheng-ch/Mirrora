@@ -389,3 +389,52 @@ def test_search_isolated_between_profiles(db: str, tmp_path: Path) -> None:
 
     res = call(db, "retrieval.search", {"profileId": p2, "query": "索引"})
     assert res["data"]["chunks"] == []
+
+
+MD = """# 简历
+
+负责订单系统。
+
+## 技能
+
+- Redis
+- MySQL
+"""
+
+
+def test_markdown_ingest_keeps_heading_path(db: str, profile_id: str, tmp_path: Path) -> None:
+    md = tmp_path / "resume.md"
+    md.write_text(MD, encoding="utf-8")
+
+    res = ingest(db, profile_id, md, kind="resume")
+    assert res["ok"], res
+
+    conn = connect(db)
+    try:
+        rows = conn.execute(
+            "SELECT heading_path, content_type, text FROM chunks ORDER BY ordinal"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    assert rows, "应当写入切片"
+    redis_row = next(r for r in rows if r["text"] == "Redis")
+    assert redis_row["heading_path"] == '["简历", "技能"]'
+    assert redis_row["content_type"] == "list"
+
+
+def test_markdown_chunks_point_back_to_source(db: str, profile_id: str, tmp_path: Path) -> None:
+    md = tmp_path / "resume.md"
+    md.write_text(MD, encoding="utf-8")
+    ingest(db, profile_id, md, kind="resume")
+
+    conn = connect(db)
+    try:
+        rows = conn.execute("SELECT text, char_start, char_end FROM chunks").fetchall()
+    finally:
+        conn.close()
+
+    for r in rows:
+        if r["char_start"] is None:
+            continue
+        assert MD[r["char_start"] : r["char_end"]] == r["text"]

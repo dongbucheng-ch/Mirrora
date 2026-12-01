@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import dataclass
 from typing import Any, Sequence
 
 from ..core.logging import info
@@ -66,34 +67,48 @@ def insert_document(
     )
 
 
+@dataclass(frozen=True)
+class ChunkRecord:
+    text: str
+    heading_path: list[str]
+    content_type: str
+    char_start: int | None = None
+    char_end: int | None = None
+
+
 def insert_chunks(
     conn: sqlite3.Connection,
     *,
     doc_id: str,
     profile_id: str,
     kind: str,
-    texts: Sequence[str],
+    chunks: Sequence[ChunkRecord],
 ) -> None:
     rows: list[tuple[Any, ...]] = []
-    for ordinal, text in enumerate(texts):
-        freqs = term_frequencies(tokenize(text))
+    for ordinal, chunk in enumerate(chunks):
+        freqs = term_frequencies(tokenize(chunk.text))
         rows.append(
             (
-                f"{doc_id}:{ordinal}",  
+                f"{doc_id}:{ordinal}",
                 doc_id,
                 profile_id,
                 kind,
                 ordinal,
-                text,
-                len(text),
+                chunk.text,
+                len(chunk.text),
                 json.dumps(freqs, ensure_ascii=False),
+                json.dumps(chunk.heading_path, ensure_ascii=False),
+                chunk.content_type,
+                chunk.char_start,
+                chunk.char_end,
             )
         )
 
     conn.executemany(
         "INSERT INTO chunks "
-        "(id, document_id, profile_id, kind, ordinal, text, char_count, term_freqs) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "(id, document_id, profile_id, kind, ordinal, text, char_count, term_freqs, "
+        "heading_path, content_type, char_start, char_end) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         rows,
     )
 
