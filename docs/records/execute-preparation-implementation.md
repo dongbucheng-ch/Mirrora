@@ -771,3 +771,34 @@ npm run verify → 0（266 用例 / 28 方法 / pytest 85.75%）
 npm run verify → 0（270 用例 / 28 方法 / pytest 85.75%）
 硬编码颜色：31 → 0
 ```
+
+## 二十七、Execute ticket 05 实施记录（2026-12-01，补做）
+
+- Ticket：`05 会话列表与只读回看`
+- 说明：该片在 04 完成后即解锁，但此前被遗漏，未随主链推进。补做时保持原有验收标准不变。
+
+### 变更
+
+| 文件 | 变更 |
+|---|---|
+| `src/main/ipc/interview.ts` | 新增 `session:list`、`session:get` 两个通道 |
+| `src/preload/index.ts` | `sessionList`、`sessionGet`；引入会话记录类型 |
+| `src/renderer/src/lib/sessionList.ts`（新） | 终态/历史态判定、状态文案、摘要构建、排序、详情整形 |
+| `src/renderer/src/stores/sessionRecords.ts`（新） | 列表与详情加载，复用 `AsyncState` 三态 |
+| `src/renderer/src/pages/SessionRecordsPage.vue`（新） | 记录列表 + 只读回看逐轮问答与评分 |
+| `src/renderer/src/router/index.ts`、`layout/AppMain.vue`、`components/ActivityBar.vue` | 新增 `records` 视图与导航项 |
+| `tests/unit/session-list.test.ts`（新） | 13 用例 |
+
+### 关键行为
+
+- 列表数据来自 `sessions` 表，按更新时间倒序，同时间按 id 稳定排序。
+- 四种终态显示「已结束」，历史 `aborted` 显示「历史」且列表项降透明度。
+- 点进记录只读查看每一轮的问题、回答与各维度评分；证据不足的维度标「证据不足」。
+- 空列表提示「还没有面试记录。完成一场面试后会出现在这里。」
+- 记录页与「会话」（档案）页分开导航，档案入口保留。
+
+### 验证
+
+```text
+npm run verify → 0（283 用例 / 28 方法 / pytest 85.75%）
+```

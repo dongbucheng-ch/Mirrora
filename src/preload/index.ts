@@ -10,6 +10,9 @@ import type {
   ProfileSummary,
   ReportRecord,
   RetrievedChunk,
+  SessionRecord,
+  SessionScoreRecord,
+  SessionTurnRecord,
   Scenario,
   Workspace
 } from '../shared/engine'
@@ -198,6 +201,20 @@ export const api = {
     source: 'voice' | 'text'
   }): Promise<Result<{ accepted: true }>> {
     return ipcRenderer.invoke('session:answer', input)
+  },
+
+  sessionList(input?: { limit?: number; offset?: number }): Promise<Result<SessionRecord[]>> {
+    return ipcRenderer.invoke('session:list', input)
+  },
+
+  sessionGet(sessionId: string): Promise<
+    Result<{
+      session: SessionRecord
+      turns: SessionTurnRecord[]
+      scores: SessionScoreRecord[]
+    }>
+  > {
+    return ipcRenderer.invoke('session:get', sessionId)
   },
 
   sessionClose(input: { sessionId: string }): Promise<Result<{ closed: true }>> {

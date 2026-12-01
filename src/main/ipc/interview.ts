@@ -193,6 +193,24 @@ export function registerInterviewIpc(): void {
     })
   )
 
+  ipcMain.handle('session:list', (_e, input?: { limit?: number; offset?: number }) =>
+    toResult(async () => {
+      const res = await engine.call('session.list', {
+        dbPath: dbPath(),
+        limit: input?.limit ?? 50,
+        offset: input?.offset ?? 0
+      })
+      return res.sessions
+    })
+  )
+
+  ipcMain.handle('session:get', (_e, sessionId: string) =>
+    toResult(async () => {
+      const res = await engine.call('session.get', { dbPath: dbPath(), sessionId })
+      return res
+    })
+  )
+
   ipcMain.handle('session:snapshot', (_e, sessionId: string) =>
     toResult(() => {
       const snap = getSnapshot(sessionId)

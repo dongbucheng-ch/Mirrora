@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import WorkspacesPage from '../pages/WorkspacesPage.vue'
 import ReportPage from '../pages/ReportPage.vue'
+import SessionRecordsPage from '../pages/SessionRecordsPage.vue'
 import SessionsPage from '../pages/SessionsPage.vue'
 import InterviewPage from '../pages/InterviewPage.vue'
 import RagPage from '../pages/RagPage.vue'
@@ -32,6 +33,7 @@ const PAGES = {
   sessions: SessionsPage,
   interview: InterviewPage,
   report: ReportPage,
+  records: SessionRecordsPage,
   rag: RagPage,
   settings: SettingsPage,
   setup: SetupWizard

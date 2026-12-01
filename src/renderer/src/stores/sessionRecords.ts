@@ -1,0 +1,58 @@
+import { reactive } from 'vue'
+import type { SessionRecord } from '../../../shared/engine'
+import { failed, loading, type AsyncState } from '../lib/asyncState'
+import {
+  groupTurns,
+  listStateFor,
+  scoresByTurn,
+  sortByUpdated,
+  toSummary,
+  type ScoreView,
+  type SessionSummaryView,
+  type TurnView
+} from '../lib/sessionList'
+
+export const recordsState = reactive({
+  items: [] as SessionSummaryView[],
+  read: { phase: 'idle', message: null, retryable: false } as AsyncState,
+  detail: null as {
+    summary: SessionSummaryView
+    turns: TurnView[]
+    scores: Record<string, ScoreView[]>
+  } | null
+})
+
+export async function loadSessionRecords(): Promise<void> {
+  recordsState.read = loading()
+  const res = await window.api.sessionList({ limit: 50 })
+  if (!res.ok) {
+    recordsState.read = failed(res.message)
+    return
+  }
+
+  const summaries: SessionSummaryView[] = []
+  for (const session of res.data as SessionRecord[]) {
+    summaries.push(toSummary(session, [], Boolean(session.totalScore)))
+  }
+  recordsState.items = sortByUpdated(summaries)
+  recordsState.read = listStateFor(recordsState.items)
+}
+
+export async function loadSessionDetail(sessionId: string): Promise<void> {
+  recordsState.detail = null
+  const res = await window.api.sessionGet(sessionId)
+  if (!res.ok) {
+    recordsState.read = failed(res.message)
+    return
+  }
+
+  recordsState.detail = {
+    summary: toSummary(res.data.session, res.data.turns, Boolean(res.data.session.totalScore)),
+    turns: groupTurns(res.data.turns),
+    scores: scoresByTurn(res.data.scores)
+  }
+}
+
+export function clearDetail(): void {
+  recordsState.detail = null
+}
