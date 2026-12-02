@@ -46,6 +46,48 @@ export function createSnapshot(args: {
 
 export function reduce(snapshot: SessionSnapshot, action: SessionAction): ReduceResult {
   const TERMINAL: SessionState[] = ['finished', 'closed', 'interrupted', 'failed']
+  if (snapshot.state === 'error') {
+    if (action.type === 'FINISH') {
+      return {
+        next: {
+          ...snapshot,
+          state: 'finished',
+          currentTurnId: null,
+          terminationReason: action.reason
+        },
+        effects: [{ kind: 'stopListen' }, { kind: 'finish', reason: action.reason }]
+      }
+    }
+    if (action.type === 'CLOSE') {
+      return {
+        next: { ...snapshot, state: 'closed', currentTurnId: null, terminationReason: 'user' },
+        effects: [{ kind: 'stopListen' }, { kind: 'stopSpeak' }, { kind: 'close' }]
+      }
+    }
+    if (action.type === 'INTERRUPT') {
+      return {
+        next: {
+          ...snapshot,
+          state: 'interrupted',
+          currentTurnId: null,
+          terminationReason: 'error'
+        },
+        effects: [{ kind: 'stopListen' }, { kind: 'stopSpeak' }, { kind: 'interrupt' }]
+      }
+    }
+    if (action.type === 'ERROR') {
+      return {
+        next: {
+          ...snapshot,
+          state: action.recoverable ? 'error' : 'failed',
+          error: { code: action.code, message: action.message, recoverable: action.recoverable }
+        },
+        effects: [{ kind: 'stopListen' }]
+      }
+    }
+    return ignore(snapshot, action, '会话已出错，只能结束')
+  }
+
   if (TERMINAL.includes(snapshot.state)) {
     if (action.type === 'ERROR') {
       return {

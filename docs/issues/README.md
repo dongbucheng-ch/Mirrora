@@ -29,3 +29,5 @@
 | [0019](0019-retrieval-routes-are-identical.md) | 两路检索是同一条路跑两遍，RRF 融合没有发生 | 中 | 待修 |
 | [0020](0020-chunks-by-turn-drops-kind.md) | `chunksByTurn` 丢掉 `kind`，`qaHit` 永远算不出来 | 中 | **已修**（2026-12-02） |
 | [0021](0021-qa-evidence-source-always-dropped.md) | `source=qa` 的证据必定被丢弃 | 高 | **已修**（2026-12-02） |
+| [0022](0022-error-state-deadlock.md) | 出错状态的会话既结束不了也挡着新面试 | 高 | **已修**（2026-12-02） |
+| [0023](0023-settings-footer-save-noop.md) | 设置页页脚的「保存」不写主进程 | 高 | **已修**（2026-12-02） |

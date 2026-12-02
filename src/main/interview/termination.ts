@@ -2,12 +2,22 @@ import type { SessionState } from './types'
 
 export const TERMINAL_STATES: SessionState[] = ['finished', 'closed', 'interrupted', 'failed']
 
+export const ABANDONED_STATES: SessionState[] = ['error']
+
 export function isTerminalState(state: string): boolean {
   return (TERMINAL_STATES as string[]).includes(state)
 }
 
+export function isAbandonedState(state: string): boolean {
+  return (ABANDONED_STATES as string[]).includes(state)
+}
+
+export function isSettledState(state: string): boolean {
+  return isTerminalState(state) || isAbandonedState(state)
+}
+
 export function normalizeOnStartup(state: string): SessionState | null {
-  if (isTerminalState(state)) return null
+  if (isSettledState(state)) return null
   return 'interrupted'
 }
 

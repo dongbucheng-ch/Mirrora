@@ -33,6 +33,7 @@ const turnIdx = ref(1)
 const total = ref(0)
 const effective = ref<EffectiveConfig | null>(null)
 const finished = ref(false)
+const failed = ref(false)
 const elapsed = ref('00:00')
 const messages = ref<Message[]>([])
 const currentTurnId = ref<string | null>(null)
@@ -386,6 +387,7 @@ onMounted(async () => {
   if (!res.ok) {
     errorMsg.value = res.message
     state.value = 'idle'
+    failed.value = true
     return
   }
 
@@ -446,6 +448,7 @@ defineExpose({ confirmLeave, leaveWithClose })
     </div>
 
     <div class="hud">
+      <span v-if="failed" class="hud__item hud__item--off">本场未能开始</span>
       <span v-if="effective?.scenario_name" class="hud__item">
         {{ effective.scenario_name }} v{{ effective.scenario_version }}
       </span>
@@ -458,6 +461,9 @@ defineExpose({ confirmLeave, leaveWithClose })
       </span>
       <span class="hud__gap" />
       <button v-if="sessionId" class="end-btn" type="button" @click="closeSession">结束面试</button>
+      <button v-else-if="failed" class="end-btn" type="button" @click="emit('closed', '')">
+        离开并清理
+      </button>
     </div>
 
     <ChatStream :messages="messages" :thinking="state === 'thinking'" />

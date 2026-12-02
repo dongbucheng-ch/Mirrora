@@ -6,6 +6,7 @@ import SettingGroup from '../../components/ui/SettingGroup.vue'
 import SettingRow from '../../components/ui/SettingRow.vue'
 import Select from '../../components/ui/Select.vue'
 import Slider from '../../components/ui/Slider.vue'
+import { buildLlmPatch } from '../../lib/llmSettings'
 
 const PROVIDERS = [
   { value: 'deepseek', label: 'DeepSeek' },
@@ -95,17 +96,9 @@ async function loadLlm(): Promise<void> {
 
 async function persistLlm(): Promise<void> {
   llmState.value.saving = true
+  llmState.value.lastTest = null
   try {
-    const patch: Record<string, string> = {
-      baseUrl: settings.model.baseUrl,
-      modelChat: settings.model.modelChat,
-      modelScore: settings.model.modelScore,
-      thinkingChat: settings.model.thinkingChat,
-      thinkingScore: settings.model.thinkingScore
-    }
-    if (newApiKey.value.trim()) patch.apiKey = newApiKey.value.trim()
-
-    const res = await window.api.settingsSetLlm(patch)
+    const res = await window.api.settingsSetLlm(buildLlmPatch(settings.model, newApiKey.value))
     if (res.ok) {
       llmState.value.hasApiKey = res.data.hasApiKey
       newApiKey.value = ''
@@ -121,6 +114,8 @@ async function persistLlm(): Promise<void> {
     llmState.value.saving = false
   }
 }
+
+defineExpose({ persistLlm })
 
 async function testConnection(): Promise<void> {
   llmState.value.testing = true

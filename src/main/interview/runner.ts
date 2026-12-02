@@ -12,7 +12,7 @@ import type { EffectiveConfig, ScenarioSnapshot } from '../../shared/interview-c
 import { readScenarioTeaching } from '../../shared/interview-config'
 import type { ScenarioBriefing } from '../llm/prompts'
 import { defaultScoringDimensions } from './report-source'
-import { isTerminalState, persistFailureNotice } from './termination'
+import { isSettledState, persistFailureNotice } from './termination'
 import { createIntentSync, type IntentSync } from './intent-sync'
 import type { ScoringDimension } from './scoring-v2'
 import type {
@@ -356,10 +356,20 @@ export function dispatch(sessionId: string, action: SessionAction): SessionSnaps
   return next
 }
 
+export function abandonSettledSessions(): number {
+  let dropped = 0
+  for (const [id, state] of runners) {
+    if (!isSettledState(state.snapshot.state)) continue
+    runners.delete(id)
+    dropped += 1
+  }
+  return dropped
+}
+
 export function markAllInterrupted(): string[] {
   const touched: string[] = []
   for (const [id, state] of runners) {
-    if (isTerminalState(state.snapshot.state)) continue
+    if (isSettledState(state.snapshot.state)) continue
     dispatch(id, { type: 'INTERRUPT' })
     touched.push(id)
   }
@@ -368,7 +378,7 @@ export function markAllInterrupted(): string[] {
 
 export function activeSessionId(): string | null {
   for (const [id, state] of runners) {
-    if (!isTerminalState(state.snapshot.state)) return id
+    if (!isSettledState(state.snapshot.state)) return id
   }
   return null
 }

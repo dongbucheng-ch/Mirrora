@@ -31,6 +31,7 @@ const COMPONENTS = {
 
 const current = computed(() => TABS.find((t) => t.id === active.value)!)
 const dirty = computed(() => isDirty())
+const modelPage = ref<{ persistLlm: () => Promise<void> } | null>(null)
 
 const initial = new URLSearchParams(location.search).get('tab') as TabId | null
 if (initial && TABS.some((t) => t.id === initial)) active.value = initial
@@ -39,7 +40,10 @@ watch(active, () => {
   document.querySelector('.content')?.scrollTo({ top: 0 })
 })
 
-function save(): void {
+async function save(): Promise<void> {
+  if (active.value === 'model' && modelPage.value) {
+    await modelPage.value.persistLlm()
+  }
   markSaved()
 }
 
@@ -94,7 +98,7 @@ function cancel(): void {
       </header>
 
       <div class="content scroll-thin">
-        <component :is="COMPONENTS[active]" />
+        <component :is="COMPONENTS[active]" :ref="active === 'model' ? 'modelPage' : undefined" />
       </div>
 
       <footer class="foot">

@@ -2,7 +2,7 @@ import { ipcMain, webContents } from 'electron'
 import type { FollowupLevel, Preset } from '../interview/types'
 import type { DocumentMeta, Workspace } from '../../shared/engine'
 import { resolveEffectiveConfig, type ScenarioSnapshot } from '../../shared/interview-config'
-import { activeSessionId } from '../interview/runner'
+import { activeSessionId, abandonSettledSessions } from '../interview/runner'
 import { checkDocumentsReady, checkNoActiveSession } from '../interview/start-preflight'
 import { generateReport } from '../report/runner'
 import { getLlmConfig } from '../llm/config-store'
@@ -156,6 +156,7 @@ export function registerInterviewIpc(): void {
         const cfg = getLlmConfig()
         if (!cfg.apiKey) throw fail('NO_API_KEY', '还没有配置 DeepSeek API Key，请先到设置页填写')
 
+        abandonSettledSessions()
         assertNoActiveSession()
         const workspace = await loadWorkspace(input.workspaceId)
         const scenario = await loadScenarioSnapshot(input)
